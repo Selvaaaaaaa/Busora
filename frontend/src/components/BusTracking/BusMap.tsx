@@ -8,6 +8,7 @@ import busMarkerUrl from '../../assets/bus-marker.svg';
 import markerShadow from 'leaflet/dist/images/marker-shadow.png';
 import { Bus } from '../../types';
 import { busLocationAPI, reverseGeocodeAPI } from '../../lib/api';
+import { API_BASE_URL } from '../../config';
 
 const busIcon = new L.Icon({
   iconUrl: busMarkerUrl,
@@ -52,7 +53,7 @@ interface BusMapProps {
 
 
 const BusMap: React.FC<BusMapProps> = ({ buses = [] }) => {
-  const wsUrlBase = import.meta.env.VITE_BACKEND_WS_URL || 'http://localhost:8000';
+  const wsUrlBase = API_BASE_URL.replace(/\/api\/?$/, '').replace(/^http/, 'ws');
   const { t } = useTranslation();
 
   // Use the hook for each bus to get live locations

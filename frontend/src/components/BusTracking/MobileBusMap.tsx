@@ -11,6 +11,7 @@ import { useRef } from 'react';
 import { Map as LeafletMap } from 'leaflet';
 import { busLocationAPI, reverseGeocodeAPI } from '../../lib/api';
 import api from '../../lib/api';
+import { API_BASE_URL } from '../../config';
 
 interface MobileBusMapProps {
   busId: string;
@@ -66,7 +67,7 @@ const MobileBusMap: React.FC<MobileBusMapProps> = ({ busId, route, bus, defaultZ
     return '';
   };
   // State for live bus location
-  const wsUrlBase = import.meta.env.VITE_BACKEND_WS_URL || 'http://localhost:8000';
+  const wsUrlBase = API_BASE_URL.replace(/\/api\/?$/, '').replace(/^http/, 'ws');
   const [wsFailed, setWsFailed] = useState(false);
   const [fallbackLocation, setFallbackLocation] = useState<any>(null);
   console.log('[MobileBusMap] wsUrlBase:', wsUrlBase, 'busId:', busId);
