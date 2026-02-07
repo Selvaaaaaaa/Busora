@@ -1,0 +1,22 @@
+# Node
+**/node_modules/
+**/dist/
+**/dist-ssr/
+
+# Python
+**/__pycache__/
+**/*.pyc
+**/.env
+**/.env.*
+
+# Flutter/Dart
+**/.dart_tool/
+**/build/
+**/.flutter-plugins-dependencies
+**/android/local.properties
+**/ios/Flutter/Generated.xcconfig
+**/ios/Flutter/flutter_export_environment.sh
+
+# IDEs
+**/.idea/
+**/.vscode/
