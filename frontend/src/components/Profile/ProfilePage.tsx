@@ -408,8 +408,7 @@ const ProfilePage: React.FC = () => {
                                 onChange={e => setLanguage(e.target.value)}
                             >
                                 <option value="en">English</option>
-                                <option value="hi">हिन्दी</option>
-                                <option value="pa">ਪੰਜਾਬੀ</option>
+                                <option value="ta">தமிழ்</option>
                             </select>
                         </div>
                         <button

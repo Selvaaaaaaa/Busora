@@ -3,8 +3,7 @@ import { useTranslation } from 'react-i18next';
 
 const LANGS = [
   { code: 'en', label: 'English' },
-  { code: 'hi', label: 'हिन्दी' },
-  { code: 'pa', label: 'ਪੰਜਾਬੀ' },
+  { code: 'ta', label: 'தமிழ்' },
 ];
 
 const LanguageSelector: React.FC = () => {

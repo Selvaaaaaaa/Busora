@@ -38,7 +38,7 @@ function About() {
   ];
 
   // Set lang attribute for Unicode font support
-  const langAttr = i18n.language === 'hi' ? 'hi' : i18n.language === 'pa' ? 'pa' : 'en';
+  const langAttr = i18n.language === 'ta' ? 'ta' : 'en';
 
   return (
     <div className="min-h-screen flex flex-col relative overflow-hidden bg-gradient-to-br from-blue-50 via-purple-100 to-pink-50 dark:from-gray-900 dark:via-gray-950 dark:to-gray-900" lang={langAttr}>
