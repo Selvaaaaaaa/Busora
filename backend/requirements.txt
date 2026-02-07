@@ -16,3 +16,4 @@ passlib
 PyJWT
 twilio
 jinja2
+slowapi
