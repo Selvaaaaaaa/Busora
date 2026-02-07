@@ -17,3 +17,5 @@ PyJWT
 twilio
 jinja2
 slowapi
+email-validator
+
