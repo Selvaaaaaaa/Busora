@@ -11,7 +11,8 @@ import { useRef } from 'react';
 import { Map as LeafletMap } from 'leaflet';
 import { busLocationAPI, reverseGeocodeAPI } from '../../lib/api';
 import api from '../../lib/api';
-import { API_BASE_URL } from '../../config';
+
+const API = import.meta.env.VITE_API_BASE_URL;
 
 interface MobileBusMapProps {
   busId: string;
@@ -67,7 +68,7 @@ const MobileBusMap: React.FC<MobileBusMapProps> = ({ busId, route, bus, defaultZ
     return '';
   };
   // State for live bus location
-  const wsUrlBase = API_BASE_URL.replace(/\/api\/?$/, '').replace(/^http/, 'ws');
+  const wsUrlBase = API.replace(/\/api\/?$/, '').replace(/^http/, 'ws');
   const [wsFailed, setWsFailed] = useState(false);
   const [fallbackLocation, setFallbackLocation] = useState<any>(null);
   console.log('[MobileBusMap] wsUrlBase:', wsUrlBase, 'busId:', busId);
@@ -115,7 +116,7 @@ const MobileBusMap: React.FC<MobileBusMapProps> = ({ busId, route, bus, defaultZ
     async function fetchEta() {
       if (busLocation && route) {
         try {
-          const res = await api.post('/bus-eta', {
+          const res = await api.post(`${API}/bus-eta`, {
             bus_lat: busLocation.latitude,
             bus_lon: busLocation.longitude,
             speed: bus?.speed,

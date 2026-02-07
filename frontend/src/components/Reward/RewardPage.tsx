@@ -3,6 +3,8 @@ import { useAuth } from '../../contexts/AuthContext';
 import { useTranslation } from 'react-i18next';
 import api from '../../lib/api';
 
+const API = import.meta.env.VITE_API_BASE_URL;
+
 const RewardPage: React.FC = () => {
   const { user } = useAuth();
   const { t } = useTranslation();
@@ -11,7 +13,7 @@ const RewardPage: React.FC = () => {
 
   useEffect(() => {
     if (!user) return;
-    api.get(`/users/${user.id}/rewards`).then(res => {
+    api.get(`${API}/users/${user.id}/rewards`).then(res => {
       setPoints(res.data.points || 0);
       setLoading(false);
     }).catch(() => setLoading(false));

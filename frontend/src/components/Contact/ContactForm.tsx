@@ -6,6 +6,8 @@ import toast, { Toaster } from 'react-hot-toast';
 import { useTranslation } from 'react-i18next';
 import logoUrl from '/logo.png';
 
+const API = import.meta.env.VITE_API_BASE_URL;
+
 const ContactForm: React.FC = () => {
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
@@ -30,7 +32,7 @@ const ContactForm: React.FC = () => {
     debounce(async () => {
       setLoading(true);
       try {
-        const res = await fetch('/api/contact', {
+        const res = await fetch(`${API}/contact`, {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({ name, email, message }),

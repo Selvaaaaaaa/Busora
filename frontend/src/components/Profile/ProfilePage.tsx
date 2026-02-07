@@ -8,6 +8,8 @@ import api from '../../lib/api';
 import toast from 'react-hot-toast';
 import debounce from 'lodash.debounce';
 
+const API = import.meta.env.VITE_API_BASE_URL;
+
 const ProfilePage: React.FC = () => {
     const { user } = useAuth();
     const { t, i18n } = useTranslation();
@@ -114,7 +116,7 @@ const ProfilePage: React.FC = () => {
     useEffect(() => {
         if (!user) return;
 
-        api.get(`/users/${user.id}/profile`).then(res => {
+        api.get(`${API}/users/${user.id}/profile`).then(res => {
             const data = res.data;
             setEmail(data.email || '');
             setFirstName(data.firstName || '');

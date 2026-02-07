@@ -3,6 +3,8 @@ import api from '../../lib/api';
 import { User } from '../../types';
 import { Loader2, Trash2, UserCheck, UserX, Ban, ShieldCheck } from 'lucide-react';
 
+const API = import.meta.env.VITE_API_BASE_URL;
+
 const roleOptions = [
   { value: 'user', label: 'User' },
   { value: 'officer', label: 'Officer' },
@@ -34,7 +36,7 @@ const AdminUsers: React.FC = () => {
     setAddError('');
     try {
       // Send all required fields
-      const res = await api.post('/users', addForm);
+      const res = await api.post(`${API}/users`, addForm);
       setUsers(users => [...users, res.data]);
       setAddModal(false);
       setAddForm({ firstName: '', lastName: '', email: '', password: '', phone: '', role: 'user' });
@@ -56,7 +58,7 @@ const AdminUsers: React.FC = () => {
   const handleBlock = async (id: string, blocked: boolean) => {
     setBlockLoading(id);
     try {
-      await api.patch(`/users/${id}/block`, null, { params: { blocked: !blocked } });
+      await api.patch(`${API}/users/${id}/block`, null, { params: { blocked: !blocked } });
       setUsers(users => users.map(u => u.id === id ? { ...u, blocked: !blocked } : u));
     } catch {
       alert('Failed to update block status.');
@@ -69,7 +71,7 @@ const AdminUsers: React.FC = () => {
     setLoading(true);
     setError('');
     try {
-      const res = await api.get('/users');
+      const res = await api.get(`${API}/users`);
       setUsers(res.data);
     } catch {
       setError('Failed to fetch users.');
@@ -86,7 +88,7 @@ const AdminUsers: React.FC = () => {
     if (!window.confirm('Delete this user?')) return;
     setActionLoading(id);
     try {
-      await api.delete(`/users/${id}`);
+      await api.delete(`${API}/users/${id}`);
       setUsers(users => users.filter(u => u.id !== id));
     } catch {
       alert('Failed to delete user.');
@@ -107,7 +109,7 @@ const AdminUsers: React.FC = () => {
     if (!modal) return;
     setActionLoading(modal.id);
     try {
-      await api.patch(`/users/${modal.id}/role`, null, { params: { role: modal.newRole } });
+      await api.patch(`${API}/users/${modal.id}/role`, null, { params: { role: modal.newRole } });
       setUsers(users => users.map(u => u.id === modal.id ? { ...u, role: modal.newRole } : u));
       setModal(null);
     } catch {
@@ -120,7 +122,7 @@ const AdminUsers: React.FC = () => {
   const handleVerifyDriver = async (id: string, verified: boolean) => {
     setActionLoading(id);
     try {
-      await api.patch(`/users/${id}/verify-driver`, null, { params: { verified } });
+      await api.patch(`${API}/users/${id}/verify-driver`, null, { params: { verified } });
       setUsers(users => users.map(u => u.id === id ? { ...u, driverVerified: verified } : u));
     } catch {
       alert('Failed to update driver verification.');

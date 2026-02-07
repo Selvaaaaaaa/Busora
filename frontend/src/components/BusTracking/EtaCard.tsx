@@ -2,6 +2,8 @@ import React from 'react';
 import api from '../../lib/api';
 import { useTranslation } from 'react-i18next';
 
+const API = import.meta.env.VITE_API_BASE_URL;
+
 interface EtaCardProps {
   eta: string;
   busNumber: string; // for display only
@@ -78,12 +80,12 @@ const EtaCard: React.FC<EtaCardProps> = ({ eta, busNumber, busId, nextStop, loca
         return;
       }
       try {
-        const busRes = await api.get(`/buses/${busId}`);
+        const busRes = await api.get(`${API}/buses/${busId}`);
         const busData = busRes.data;
         if (busData?.driver && busData.driver.name) {
           setResolvedDriverName(busData.driver.name);
         } else if (busData?.driverId) {
-          const userRes = await api.get(`/users/${busData.driverId}`);
+          const userRes = await api.get(`${API}/users/${busData.driverId}`);
           const user = userRes.data;
           if (user && (user.firstName || user.lastName)) {
             setResolvedDriverName(`${user.firstName || ''} ${user.lastName || ''}`.trim() || t('eta_card.na', 'N/A'));
@@ -117,10 +119,10 @@ const EtaCard: React.FC<EtaCardProps> = ({ eta, busNumber, busId, nextStop, loca
         return;
       }
       try {
-        const busRes = await api.get(`/buses/${busId}`);
+        const busRes = await api.get(`${API}/buses/${busId}`);
         const busData = busRes.data;
         if (busData && busData.currentLocation && busData.route) {
-          const res = await api.post('/bus-eta', {
+          const res = await api.post(`${API}/bus-eta`, {
             bus_lat: busData.currentLocation.latitude,
             bus_lon: busData.currentLocation.longitude,
             speed: busData.speed,

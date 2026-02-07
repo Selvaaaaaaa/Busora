@@ -1,3 +1,5 @@
+const API = import.meta.env.VITE_API_BASE_URL;
+
 // Timetable API
 export const timetableAPI = {
   /**
@@ -8,7 +10,7 @@ export const timetableAPI = {
     const formData = new FormData();
     // The backend expects the file field to be named 'file'
     formData.append('file', file, 'bus_timetable.pdf');
-    const response = await api.post('/timetable/upload', formData, {
+    const response = await api.post(`${API}/timetable/upload`, formData, {
       headers: { 'Content-Type': 'multipart/form-data' },
     });
     return response.data;
@@ -20,7 +22,7 @@ export const timetableAPI = {
    */
   getTimetableUrl: (): string => {
     // This returns the backend endpoint, which redirects to Firebase Storage
-    return `${api.defaults.baseURL}/timetable/bus_timetable.pdf`;
+    return `${API}/timetable/bus_timetable.pdf`;
   },
 };
 /**
@@ -32,7 +34,7 @@ export const reverseGeocodeAPI = {
    */
   getAddress: async (lat: number, lon: number) => {
     try {
-      const res = await api.get(`/reverse-geocode?lat=${lat}&lon=${lon}`);
+      const res = await api.get(`${API}/reverse-geocode?lat=${lat}&lon=${lon}`);
       return res.data;
     } catch {
       return { display_name: `${lat}, ${lon}`, address: {} };
@@ -43,7 +45,6 @@ export const reverseGeocodeAPI = {
 import axios from 'axios';
 import { toast } from 'react-hot-toast';
 import { User, Feedback, Notification, Reward, Achievement, AdminAnalytics, UserReward, UserAchievement } from '../types';
-import { API_BASE_URL } from '../config';
 import { MSG_SESSION_EXPIRED } from '../constants';
 import { isTokenExpired, getCookie } from './utils';
 
@@ -62,7 +63,7 @@ async function refreshAccessToken(): Promise<string | null> {
       // Read CSRF token from cookie
       const csrfToken = getCookie('csrf_token');
       const res = await axios.post(
-        `${API_BASE_URL}/auth/refresh-token`,
+        `${API}/auth/refresh-token`,
         {},
         {
           headers: {
@@ -92,12 +93,9 @@ async function refreshAccessToken(): Promise<string | null> {
 }
 
 
-// API_BASE_URL moved to config.ts
-
-
 // Axios instance with interceptors
 const api = axios.create({
-  baseURL: API_BASE_URL,
+  baseURL: API,
   timeout: 10000,
   headers: {
     'Content-Type': 'application/json',
@@ -141,69 +139,69 @@ api.interceptors.response.use(
 
 export const userSettingsAPI = {
   sendDeleteAccountOtp: async (userId: string) => {
-    const res = await api.post(`/users/${userId}/delete-account/send-otp`);
+    const res = await api.post(`${API}/users/${userId}/delete-account/send-otp`);
     return res.data;
   },
   saveSettings: async (userId: string, settings: any) => {
-    const res = await api.post(`/users/${userId}/settings`, settings);
+    const res = await api.post(`${API}/users/${userId}/settings`, settings);
     return res.data;
   },
   loadSettings: async (userId: string) => {
-    const res = await api.get(`/users/${userId}/settings`);
+    const res = await api.get(`${API}/users/${userId}/settings`);
     return res.data;
   },
   saveProfile: async (userId: string, profile: { firstName: string; lastName: string; email: string; language: string }) => {
-    const res = await api.patch(`/users/${userId}/profile`, profile);
+    const res = await api.patch(`${API}/users/${userId}/profile`, profile);
     return res.data;
   },
   resetPassword: async (userId: string, currentPassword: string, newPassword: string) => {
-    const res = await api.post(`/users/${userId}/reset-password`, { currentPassword, newPassword });
+    const res = await api.post(`${API}/users/${userId}/reset-password`, { currentPassword, newPassword });
     return res.data;
   },
   // Toggle 2FA
   toggle2FA: async (userId: string, enabled: boolean) => {
-    const res = await api.post(`/users/${userId}/2fa`, { enabled });
+    const res = await api.post(`${API}/users/${userId}/2fa`, { enabled });
     return res.data;
   },
   // Update profile photo
   updateProfilePhoto: async (userId: string, photoUrl: string) => {
-    const res = await api.patch(`/users/${userId}/profile-photo`, { photoUrl });
+    const res = await api.patch(`${API}/users/${userId}/profile-photo`, { photoUrl });
     return res.data;
   },
   // Update phone number
   updatePhone: async (userId: string, phone: string) => {
-    const res = await api.patch(`/users/${userId}/phone`, { phone });
+    const res = await api.patch(`${API}/users/${userId}/phone`, { phone });
     return res.data;
   },
   // Update address/details
   updateDetails: async (userId: string, details: any) => {
-    const res = await api.patch(`/users/${userId}/details`, details);
+    const res = await api.patch(`${API}/users/${userId}/details`, details);
     return res.data;
   },
   // Update notification preferences
   updateNotificationPreferences: async (userId: string, prefs: any) => {
-    const res = await api.patch(`/users/${userId}/notification-preferences`, prefs);
+    const res = await api.patch(`${API}/users/${userId}/notification-preferences`, prefs);
     return res.data;
   },
   // Get activity log
   getActivityLog: async (userId: string) => {
-    const res = await api.get(`/users/${userId}/activity-log`);
+    const res = await api.get(`${API}/users/${userId}/activity-log`);
     return res.data;
   },
   // Delete account (with OTPs)
   deleteAccount: async (userId: string, emailOtp: string, twofaOtp: string) => {
-    const res = await api.post(`/users/${userId}/delete-account`, { emailOtp, twofaOtp });
+    const res = await api.post(`${API}/users/${userId}/delete-account`, { emailOtp, twofaOtp });
     return res.data;
   },
 };
 // User SOS/Incident API
 export const sosAPI = {
   sendSOS: async (data: { user_id: string; message?: string }) => {
-    const res = await api.post('/sos', data);
+    const res = await api.post(`${API}/sos`, data);
     return res.data;
   },
   sendIncident: async (formData: FormData) => {
-    const res = await api.post('/incident', formData, { headers: { 'Content-Type': 'multipart/form-data' } });
+    const res = await api.post(`${API}/incident`, formData, { headers: { 'Content-Type': 'multipart/form-data' } });
     return res.data;
   },
 };
@@ -221,14 +219,14 @@ export const userDashboardAnalyticsAPI = {
     }
     const userId = user?.id;
     if (!userId) throw new Error('User not logged in');
-    const res = await api.get(`/user-dashboard-analytics?user_id=${encodeURIComponent(userId)}`);
+    const res = await api.get(`${API}/user-dashboard-analytics?user_id=${encodeURIComponent(userId)}`);
     return res.data;
   },
 };
 // Get all bus locations from realtime database
 export const busLocationAPI = {
   getAllLocations: async () => {
-    const res = await api.get('/bus-locations-realtime');
+    const res = await api.get(`${API}/bus-locations-realtime`);
     return res.data;
   },
 };
@@ -236,26 +234,26 @@ export const busLocationAPI = {
 
 export const userAPI = {
   getDrivers: async (): Promise<User[]> => {
-    const res = await api.get('/users');
+    const res = await api.get(`${API}/users`);
     return (res.data || []).filter((u: any) => u.role === 'driver');
   },
 };
 
 export const routeAPI = {
   getRoutes: async (): Promise<any[]> => {
-    const res = await api.get('/routes');
+    const res = await api.get(`${API}/routes`);
     return res.data;
   },
   addRoute: async (route: any): Promise<any> => {
-    const res = await api.post('/routes', route);
+    const res = await api.post(`${API}/routes`, route);
     return res.data;
   },
   deleteRoute: async (routeId: string): Promise<any> => {
-    const res = await api.delete(`/routes/${routeId}`);
+    const res = await api.delete(`${API}/routes/${routeId}`);
     return res.data;
   },
   updateRoute: async (routeId: string, route: any): Promise<any> => {
-    const res = await api.patch(`/routes/${routeId}`, route);
+    const res = await api.patch(`${API}/routes/${routeId}`, route);
     return res.data;
   },
 };
@@ -267,7 +265,7 @@ export const authAPI = {
    */
   login: async (email: string, password: string): Promise<{ user: User; access_token: string; refresh_token: string }> => {
     try {
-      const response = await api.post('/auth/login', { email, password });
+      const response = await api.post(`${API}/auth/login`, { email, password });
       return response.data;
     } catch (error: any) {
       // Consistent error handling
@@ -280,7 +278,7 @@ export const authAPI = {
    */
   register: async (userData: any): Promise<{ user: User; access_token: string; refresh_token: string }> => {
     try {
-      const response = await api.post('/auth/register', userData);
+      const response = await api.post(`${API}/auth/register`, userData);
       return response.data;
     } catch (error: any) {
       throw error;
@@ -292,7 +290,7 @@ export const authAPI = {
    */
   sendOtp: async (email: string, purpose: 'register' | 'forgot_password'): Promise<boolean> => {
   try {
-    await api.post('/auth/send-otp', { email, purpose });
+    await api.post(`${API}/auth/send-otp`, { email, purpose });
     return true;  // <-- important
   } catch (error: any) {
     console.error("OTP API ERROR:", error);
@@ -306,7 +304,7 @@ export const authAPI = {
    */
   verifyOtp: async (email: string, otp: string, purpose: 'register' | 'forgot_password'): Promise<any> => {
     try {
-      const res = await api.post('/auth/verify-otp', { email, otp, purpose });
+      const res = await api.post(`${API}/auth/verify-otp`, { email, otp, purpose });
 
 
       if (!res.data.success) {
@@ -325,7 +323,7 @@ export const authAPI = {
    */
   resetPassword: async (email: string, otp: string, new_password: string): Promise<any> => {
     try {
-      return await api.post('/auth/reset-password', { email, otp, new_password });
+      return await api.post(`${API}/auth/reset-password`, { email, otp, new_password });
     } catch (error: any) {
       throw error;
     }
@@ -346,39 +344,39 @@ export const authAPI = {
 // Bus API
 export const busAPI = {
   getBuses: async (): Promise<any[]> => {
-    const res = await api.get('/buses');
+    const res = await api.get(`${API}/buses`);
     return res.data;
   },
   getBus: async (id: string): Promise<any> => {
-    const res = await api.get(`/buses/${id}`);
+    const res = await api.get(`${API}/buses/${id}`);
     return res.data;
   },
   addBus: async (bus: any): Promise<any> => {
-    const res = await api.post('/buses', bus);
+    const res = await api.post(`${API}/buses`, bus);
     return res.data;
   },
   updateBus: async (id: string, bus: any): Promise<any> => {
-    const res = await api.patch(`/buses/${id}`, bus);
+    const res = await api.patch(`${API}/buses/${id}`, bus);
     return res.data;
   },
   deleteBus: async (id: string): Promise<any> => {
-    const res = await api.delete(`/buses/${id}`);
+    const res = await api.delete(`${API}/buses/${id}`);
     return res.data;
   },
   assignDriver: async (busId: string, driverId: string): Promise<any> => {
-    const res = await api.post(`/buses/${busId}/assign-driver`, null, { params: { driver_id: driverId } });
+    const res = await api.post(`${API}/buses/${busId}/assign-driver`, null, { params: { driver_id: driverId } });
     return res.data;
   },
   assignRoute: async (busId: string, routeId: string): Promise<any> => {
-    const res = await api.post(`/buses/${busId}/assign-route`, null, { params: { route_id: routeId } });
+    const res = await api.post(`${API}/buses/${busId}/assign-route`, null, { params: { route_id: routeId } });
     return res.data;
   },
   assignRoutes: async (busId: string, routeIds: string[]): Promise<any> => {
-    const res = await api.post(`/buses/${busId}/assign-routes`, { route_ids: routeIds });
+    const res = await api.post(`${API}/buses/${busId}/assign-routes`, { route_ids: routeIds });
     return res.data;
   },
   changeStatus: async (busId: string, status: string): Promise<any> => {
-    const res = await api.post(`/buses/${busId}/change-status`, null, { params: { status } });
+    const res = await api.post(`${API}/buses/${busId}/change-status`, null, { params: { status } });
     return res.data;
   },
 };
@@ -388,23 +386,23 @@ import type { FeedbackForm } from '../types';
 
 export const feedbackAPI = {
   submitFeedback: async (feedback: FeedbackForm) => {
-    const response = await api.post('/feedback', feedback);
+    const response = await api.post(`${API}/feedback`, feedback);
     return response.data;
   },
 
   getFeedback: async (userId?: string): Promise<Feedback[]> => {
     // If userId is provided, filter by user; else return all (admin)
-    const response = await api.get('/feedback', userId ? { params: { user_id: userId } } : undefined);
+    const response = await api.get(`${API}/feedback`, userId ? { params: { user_id: userId } } : undefined);
     return response.data;
   },
 
   updateFeedbackStatus: async (id: string, status: string) => {
-    const response = await api.patch(`/feedback/${id}/status`, { status });
+    const response = await api.patch(`${API}/feedback/${id}/status`, { status });
     return response.data;
   },
 
   deleteFeedback: async (id: string) => {
-    const response = await api.delete(`/feedback/${id}`);
+    const response = await api.delete(`${API}/feedback/${id}`);
     return response.data;
   },
 };
@@ -413,25 +411,25 @@ export const feedbackAPI = {
 export const lostFoundAPI = {
   // Report a lost/found item (user)
   reportItem: async (item: Omit<import('../types').LostFoundItem, 'id' | 'dateReported'>): Promise<import('../types').LostFoundItem> => {
-    const response = await api.post('/lostfound', item);
+    const response = await api.post(`${API}/lostfound`, item);
     return response.data;
   },
 
   // Get all lost/found items (admin)
   getItems: async (): Promise<import('../types').LostFoundItem[]> => {
-    const response = await api.get('/lostfound');
+    const response = await api.get(`${API}/lostfound`);
     return response.data;
   },
 
   // Update item status (admin)
   updateItemStatus: async (id: string, status: 'open' | 'matched' | 'returned' | 'closed'): Promise<import('../types').LostFoundItem> => {
-    const response = await api.patch(`/lostfound/${id}/status`, { status });
+    const response = await api.patch(`${API}/lostfound/${id}/status`, { status });
     return response.data;
   },
 
   // Delete item (admin)
   deleteItem: async (id: string): Promise<void> => {
-    await api.delete(`/lostfound/${id}`);
+    await api.delete(`${API}/lostfound/${id}`);
   },
 };
 
@@ -441,31 +439,31 @@ export const notificationAPI = {
   // For real-time, use useRealtimeNotifications hook
   getNotifications: async (userType: string, userId: string): Promise<Notification[]> => {
     // This is a fallback for SSR or admin tools; for UI, use the real-time hook
-    const url = `${API_BASE_URL}/notifications/list`;
+    const url = `${API}/notifications/list`;
     const res = await api.post(url, { user_type: userType, user_id: userId });
     return res.data.notifications || [];
   },
 
   send: async (userType: string, userId: string, notification: Partial<Notification>) => {
-    const url = `/notifications/send`;
+    const url = `${API}/notifications/send`;
     const res = await api.post(url, { user_type: userType, user_id: userId, notification });
     return res.data;
   },
 
   markAsRead: async (userType: string, userId: string, notificationId: string): Promise<void> => {
-    const url = `/notifications/mark-read`;
+    const url = `${API}/notifications/mark-read`;
     await api.post(url, { user_type: userType, user_id: userId, notification_id: notificationId });
   },
 
   markAllAsRead: async (userType: string, userId: string): Promise<void> => {
-    const url = `/notifications/mark-all-read`;
+    const url = `${API}/notifications/mark-all-read`;
     await api.post(url, { user_type: userType, user_id: userId });
   },
 
   // Delete a notification (new)
   deleteNotification: async (userType: string, userId: string, notificationId: string): Promise<void> => {
     // Adjust the endpoint as per your backend
-    const url = `/notifications/delete`;
+    const url = `${API}/notifications/delete`;
     await api.post(url, { user_type: userType, user_id: userId, notification_id: notificationId });
   },
 };
@@ -573,7 +571,7 @@ export const achievementsAPI = {
 // Admin API
 export const adminAPI = {
   getAnalytics: async (): Promise<AdminAnalytics> => {
-    const response = await api.get('/analytics');
+    const response = await api.get(`${API}/analytics`);
     return response.data;
   },
 
@@ -590,27 +588,27 @@ export const adminAPI = {
 // SOS and Incident Reports API
 export const adminSOSAPI = {
   getSOSReports: async () => {
-    const res = await api.get('/sos-reports');
+    const res = await api.get(`${API}/sos-reports`);
     return res.data;
   },
   updateSOSReport: async (id: string, status: string) => {
-    const res = await api.patch(`/sos-reports/${id}?status=${encodeURIComponent(status)}`);
+    const res = await api.patch(`${API}/sos-reports/${id}?status=${encodeURIComponent(status)}`);
     return res.data;
   },
   deleteSOSReport: async (id: string) => {
-    const res = await api.delete(`/sos-reports/${id}`);
+    const res = await api.delete(`${API}/sos-reports/${id}`);
     return res.data;
   },
   getIncidentReports: async () => {
-    const res = await api.get('/incident-reports');
+    const res = await api.get(`${API}/incident-reports`);
     return res.data;
   },
   updateIncidentReport: async (id: string, status: string) => {
-    const res = await api.patch(`/incident-reports/${id}?status=${encodeURIComponent(status)}`);
+    const res = await api.patch(`${API}/incident-reports/${id}?status=${encodeURIComponent(status)}`);
     return res.data;
   },
   deleteIncidentReport: async (id: string) => {
-    const res = await api.delete(`/incident-reports/${id}`);
+    const res = await api.delete(`${API}/incident-reports/${id}`);
     return res.data;
   },
 };

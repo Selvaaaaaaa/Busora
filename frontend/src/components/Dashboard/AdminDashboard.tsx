@@ -25,6 +25,7 @@ import { Link } from 'react-router-dom';
 import BusMap from '../BusTracking/BusMap';
 import NotificationBell from '../notification/NotificationBell';
 
+const API = import.meta.env.VITE_API_BASE_URL;
 
 const AdminDashboard: React.FC = () => {
   const { user } = useAuth();
@@ -49,7 +50,7 @@ const AdminDashboard: React.FC = () => {
       try {
         const [analyticsData, feedbackStatsData] = await Promise.all([
           adminAPI.getAnalytics(),
-          api.get('/feedback/stats').then(res => res.data)
+          api.get(`${API}/feedback/stats`).then(res => res.data)
         ]);
         setAnalytics(analyticsData);
         setFeedbackStats(feedbackStatsData);

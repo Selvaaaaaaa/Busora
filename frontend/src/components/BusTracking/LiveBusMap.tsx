@@ -11,6 +11,8 @@ import endIconUrl from '../../assets/end-marker.png';
 import { busLocationAPI, reverseGeocodeAPI } from '../../lib/api';
 import api from '../../lib/api';
 
+const API = import.meta.env.VITE_API_BASE_URL;
+
 const liveBusIcon = new L.Icon({
   iconUrl: busMarkerUrl,
   iconSize: [40, 40],
@@ -95,7 +97,7 @@ const LiveBusMap: React.FC<LiveBusMapProps> = ({ busId, route, bus }) => {
       const driverId = (bus as any)?.driverId;
       if (driverId) {
         try {
-          const res = await api.get(`/users/${driverId}`);
+          const res = await api.get(`${API}/users/${driverId}`);
           if (res.data && (res.data.firstName || res.data.lastName)) {
             setDriverName(`${res.data.firstName || ''} ${res.data.lastName || ''}`.trim() || 'N/A');
           } else if (res.data && res.data.name) {
@@ -113,12 +115,7 @@ const LiveBusMap: React.FC<LiveBusMapProps> = ({ busId, route, bus }) => {
     fetchDriver();
   }, [bus]);
   const { t } = useTranslation();
-  const useLocal = false; // true = local, false = Render
-  const localIp = '192.168.1.5'; // Change to your PC's IP
-  const localPort = 8000;
-  const localWsUrl = `ws://${localIp}:${localPort}`;
-  const renderWsUrl = 'wss://yatraone-backend.onrender.com/api';
-  const wsUrlBase = useLocal ? localWsUrl : renderWsUrl;
+  const wsUrlBase = API.replace(/\/api\/?$/, '').replace(/^http/, 'ws');
   const [wsFailed, setWsFailed] = React.useState(false);
   const [fallbackLocation, setFallbackLocation] = React.useState<any>(null);
   console.log('[LiveBusMap] wsUrlBase:', wsUrlBase, 'busId:', busId);
@@ -175,7 +172,7 @@ const LiveBusMap: React.FC<LiveBusMapProps> = ({ busId, route, bus }) => {
     async function fetchEta() {
       try {
         const routeId = route && ('id' in route ? route.id : undefined) || bus?.route;
-        const res = await api.post('/bus-eta', {
+        const res = await api.post(`${API}/bus-eta`, {
           bus_lat: loc.latitude,
           bus_lon: loc.longitude,
           speed: loc.speed,

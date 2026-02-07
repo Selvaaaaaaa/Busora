@@ -1,5 +1,7 @@
 import React, { useState } from 'react';
 
+const API = import.meta.env.VITE_API_BASE_URL;
+
 const NOTIF_TYPES = [
   { value: 'push', label: 'Push Notification' },
   { value: 'email', label: 'Email' },
@@ -28,7 +30,7 @@ const NotificationSender: React.FC = () => {
     setSuccess('');
     setLoading(true);
     try {
-      const res = await fetch('/api/notify', {
+      const res = await fetch(`${API}/notify`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({

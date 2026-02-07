@@ -2,6 +2,8 @@
 import { useEffect, useState } from 'react';
 import api, { reverseGeocodeAPI, busLocationAPI } from '../../lib/api';
 
+const API = import.meta.env.VITE_API_BASE_URL;
+
 // Fetches live bus location from /bus-locations-realtime and uses it for ETA, address, and status
 export function useEtaCardData(bus: any, route: any) {
   const [eta, setEta] = useState('N/A');
@@ -38,7 +40,7 @@ export function useEtaCardData(bus: any, route: any) {
       const loc = liveLocation || bus;
       if (loc && route && loc.latitude && loc.longitude) {
         try {
-          const res = await api.post('/bus-eta', {
+          const res = await api.post(`${API}/bus-eta`, {
             bus_lat: loc.latitude,
             bus_lon: loc.longitude,
             speed: loc.speed,
