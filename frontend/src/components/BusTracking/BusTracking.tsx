@@ -50,6 +50,39 @@ async function reverseGeocode(lat: number, lon: number) {
   }
 }
 
+function formatStopLabel(stop: unknown): string {
+  if (typeof stop === 'string') return stop;
+  if (stop && typeof stop === 'object') {
+    const maybeStop = stop as {
+      name?: string;
+      latitude?: number;
+      longitude?: number;
+      lat?: number;
+      lng?: number;
+    };
+    if (maybeStop.name) return maybeStop.name;
+    const lat = typeof maybeStop.latitude === 'number' ? maybeStop.latitude : maybeStop.lat;
+    const lng = typeof maybeStop.longitude === 'number' ? maybeStop.longitude : maybeStop.lng;
+    if (typeof lat === 'number' && typeof lng === 'number') {
+      return `${lat}, ${lng}`;
+    }
+  }
+  return '';
+}
+
+function getDriverDisplayName(driver?: User | null, bus?: any): string {
+  if (driver) {
+    const name = [driver.firstName, driver.lastName].filter(Boolean).join(' ');
+    if (name) return name;
+  }
+  const busDriver = bus?.driver;
+  if (busDriver) {
+    const name = busDriver.name || [busDriver.firstName, busDriver.lastName].filter(Boolean).join(' ');
+    if (name) return name;
+  }
+  return bus?.driverName || bus?.driver_name || '';
+}
+
 const BusTrackingDashboard: React.FC = () => {
   const { t } = useTranslation();
   // State for buses, routes, filters, selection
@@ -202,10 +235,11 @@ const BusTrackingDashboard: React.FC = () => {
                       <option value="">{t('bus_tracking.select_bus', 'Select Bus')}</option>
                       {busesForSelectedRoute.map(bus => {
                         const driver = drivers.find(d => d.id === bus.driverId);
+                        const driverName = getDriverDisplayName(driver, bus);
                         return (
                           <option key={bus.id} value={bus.id}>
                             {bus.busNumber} | {bus.status?.toUpperCase() || '-'}
-                            {driver ? ` | Driver: ${driver.firstName} ${driver.lastName}` : ''}
+                            {driverName ? ` | Driver: ${driverName}` : ''}
                             {typeof bus.currentOccupancy === 'number' && typeof bus.capacity === 'number' ? ` | ${bus.currentOccupancy}/${bus.capacity}` : ''}
                           </option>
                         );
@@ -260,7 +294,7 @@ const BusTrackingDashboard: React.FC = () => {
                     if (etaCardData.busStatus === 'reached_destination') return 'Reached';
                     return '-';
                   })()}
-                  driverName={selectedBus?.driver?.name || selectedBus?.driverName || 'N/A'}
+                  driverName={getDriverDisplayName(selectedDriver, selectedBus) || 'N/A'}
                   avgSpeed={etaCardData.avgSpeed}
                 />
               </div>
@@ -396,6 +430,9 @@ function RouteDetailsPanel({ bus, route }: { bus?: BusType; route?: Route }) {
     return <div className="text-gray-400 text-center py-8 text-base font-semibold">{t('bus_tracking.select_route_and_bus', 'Please select a route and bus to see details.')}</div>;
   }
   const stops = route.stops || [];
+  const stopLabels = stops
+    .map(formatStopLabel)
+    .filter(Boolean);
   return (
     <div className="space-y-4">
       <div className="flex flex-col gap-1">
@@ -422,7 +459,7 @@ function RouteDetailsPanel({ bus, route }: { bus?: BusType; route?: Route }) {
       </div>
       <div className="flex flex-col gap-1">
         <span className="text-xs text-gray-500">{t('bus_tracking.stops', 'Stops')}</span>
-        <span className="font-medium text-gray-800">{stops.length > 0 ? stops.join(', ') : '-'}</span>
+        <span className="font-medium text-gray-800">{stopLabels.length > 0 ? stopLabels.join(', ') : '-'}</span>
       </div>
     </div>
   );

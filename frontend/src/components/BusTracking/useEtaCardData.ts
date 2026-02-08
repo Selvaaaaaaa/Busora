@@ -13,6 +13,26 @@ export function useEtaCardData(bus: any, route: any) {
   const [upcomingStop, setUpcomingStop] = useState('');
   const [liveLocation, setLiveLocation] = useState<any>(null);
 
+  const formatStopLabel = (stop: unknown): string => {
+    if (typeof stop === 'string') return stop;
+    if (stop && typeof stop === 'object') {
+      const maybeStop = stop as {
+        name?: string;
+        latitude?: number;
+        longitude?: number;
+        lat?: number;
+        lng?: number;
+      };
+      if (maybeStop.name) return maybeStop.name;
+      const lat = typeof maybeStop.latitude === 'number' ? maybeStop.latitude : maybeStop.lat;
+      const lng = typeof maybeStop.longitude === 'number' ? maybeStop.longitude : maybeStop.lng;
+      if (typeof lat === 'number' && typeof lng === 'number') {
+        return `${lat}, ${lng}`;
+      }
+    }
+    return '';
+  };
+
   // Fetch live location for selected bus
   useEffect(() => {
     if (!bus || !bus.id) {
@@ -120,13 +140,13 @@ export function useEtaCardData(bus: any, route: any) {
       setUpcomingStop("");
     } else if (startDist < 100) {
       setBusStatus("just_started");
-      setUpcomingStop(route.stops?.[0] || "");
+      setUpcomingStop(formatStopLabel(route.stops?.[0]) || "");
     } else {
       setBusStatus("en_route");
       if (route.stops && route.stops.length > 0) {
         let nextStop = "";
         for (const stop of route.stops) {
-          if (!nextStop) nextStop = stop;
+          if (!nextStop) nextStop = formatStopLabel(stop);
         }
         setUpcomingStop(nextStop);
       } else {
