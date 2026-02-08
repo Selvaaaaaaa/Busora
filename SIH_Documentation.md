@@ -14,7 +14,9 @@
 
 ---
 
-## Executive Summary
+## 1. Executive Summary
+**Busora** is a comprehensive solution designed to address the inefficiencies in today's public bus systems.
+By leveraging real-time tracking, AI-based demand forecasting, and a gamified user experience, Busora aims to increase public transport adoption, reduce congestion, and improve commuter safety.
 
 ### Problem Overview
 Small and Tier-2 cities in India lack real-time public transport tracking, leading to unpredictability, overcrowding, and reduced usage of buses.

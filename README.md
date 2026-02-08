@@ -29,47 +29,78 @@
 ---
 
 
-## 🚍 Project Overview
-A modern, secure, and scalable public transport management platform. Features include:
-- Real-time bus tracking
-- User registration/login with OTP & JWT
-- Admin dashboard & analytics
-- Feedback, lost & found, rewards, notifications
-- Progressive Web App (PWA) support for offline/low-bandwidth use
-- React Query for API caching and performance
-- Config/constants files for maintainability
-- Advanced security: HTTPS, JWT refresh, CSRF, CORS whitelist, rate limiting, password policy
-- **Driver App:**
-  - Secure login/signup, JWT, userId
-  - Online/offline toggle for driver status
-  - Real-time location updates (manual/auto)
-  - Assigned bus info, error/status feedback
-  - Only allows updates when online and assigned
+## Busora - Smart Public Transport Platform
 
-## 🏗️ Architecture
-```mermaid
-graph TD
-  subgraph "Frontend (Vercel)"
-    A[React + TS SPA + PWA + React Query]
-    A -->|REST| B
-  end
-  subgraph "Backend (Render)"
-    B[FastAPI + CSRF + CORS]
-    B -->|Firebase SDK| C[Firebase]
-    B -->|DB| D[Postgres/Firestore]
-  end
-  A -.->|HTTPS| B
-  B -->|Email/SMS| E[SMTP/3rd Party]
+**Busora** is a Next-Gen Public Transport Management System designed to modernize bus travel with real-time tracking, AI-driven analytics, and a seamless commuter experience.
 
-```
+![Busora Banner](https://via.placeholder.com/1200x400?text=Busora+Dashboard) *(Replace with actual banner)*
 
+## 🚀 Features
+- **Live Bus Tracking**: Real-time location updates using WebSocket & Flutter Driver App.
+- **AI-Powered ETA**: Predict arrival times based on traffic and historical data.
+- **Smart Conductor App**: Ticket scanning, passenger counting, and digital payments.
+- **Admin Dashboard**: Route management, fleet monitoring, and analytics.
+- **Gamified Rewards**: Earn points for eco-friendly travel and community reporting.
+- **Safety First**: SOS alerts, incident reporting, and safe route verification.
 
 ## 🛠️ Tech Stack
-| Layer      | Tech                                    |
-|------------|-----------------------------------------|
-| Frontend   | React, TypeScript, Tailwind, Vite, PWA, React Query |
-| Backend    | FastAPI, Python, Firebase, Pydantic, CSRF, CORS     |
-| Auth       | JWT, OTP, bcrypt, python-jose           |
+- **Frontend**: React, TypeScript, Tailwind CSS, Vite
+- **Backend**: FastAPI (Python), Firestore (NoSQL), Redis (Caching)
+- **Mobile App**: Flutter (Driver & Conductor Apps)
+- **Maps**: Leaflet / Mapbox / OpenStreetMap
+- **AI/ML**: TensorFlow / Scikit-Learn (for ETA & Demand Prediction)
+
+## 📂 Project Structure
+```bash
+/backend         # FastAPI Server & AI Models
+/frontend        # React Admin & User Dashboard
+/driver_app      # Flutter App for Drivers
+/conductor_app   # Flutter App for Conductors (Upcoming)
+```
+
+## 🔧 Setup & Installation
+
+### Prerequisites
+- Python 3.9+
+- Node.js 18+
+- Flutter SDK 3.0+
+- Firebase Project Credentials
+
+### 1. Backend Setup
+```bash
+cd backend
+python -m venv venv
+source venv/bin/activate  # On Windows: venv\Scripts\activate
+pip install -r requirements.txt
+uvicorn app.main:app --reload
+```
+
+### 2. Frontend Setup
+```bash
+cd frontend
+npm install
+npm run dev
+```
+
+### 3. Mobile App (Driver)
+```bash
+cd driver_app
+flutter pub get
+flutter run
+```
+
+## 🤝 Contribution
+1. Fork the repo
+2. Create feature branch (`git checkout -b feature/NewFeature`)
+3. Commit changes (`git commit -m 'Add NewFeature'`)
+4. Push to branch (`git push origin feature/NewFeature`)
+5. Open a Pull Request
+
+## 📧 Contact
+For support or queries, email us at **busora.app@gmail.com**.
+
+---
+Made with ❤️ by Team Busora for SIH 2024.
 | DB         | Firebase, (optionally Postgres/Firestore)|
 | Monitoring | Sentry, Prometheus (optional)           |
 | CI/CD      | GitHub Actions, Vercel, Render          |

@@ -1,6 +1,6 @@
-# YatraOne Driver App
+# Busora Driver App
 
-A modern Flutter app for bus drivers to securely log in, view assigned buses, and update their real-time location to the YatraOne backend (which syncs with Firebase Realtime Database). Includes online/offline status, robust authentication, and a user-friendly dashboard.
+A modern Flutter app for bus drivers to securely log in, view assigned buses, and update their real-time location to the Busora backend (which syncs with Firebase Realtime Database). Includes online/offline status, robust authentication, and a user-friendly dashboard.
 
 ## Features
 - Secure login and signup (JWT, userId management)
@@ -17,7 +17,7 @@ A modern Flutter app for bus drivers to securely log in, view assigned buses, an
 - Flutter 3.x
 - Dart 3.x
 - Android/iOS device or emulator
-- YatraOne backend running and accessible
+- Busora backend running and accessible
 
 ### Setup
 1. Clone the repo:
@@ -65,7 +65,7 @@ driver_app/
 - Location updates are only sent when online
 
 ## Backend Integration
-- Requires YatraOne backend (FastAPI) with endpoints:
+- Requires Busora backend (FastAPI) with endpoints:
   - `/auth/login`, `/auth/register`
   - `/buses` (GET)
   - `/bus-locations-realtime/update` (POST)
@@ -76,4 +76,4 @@ driver_app/
 - Modular, maintainable codebase for easy upgrades
 
 ## Contact
-For support, contact the YatraOne admin team at support@yatraone.com.
+For support, contact the Busora admin team at busora.app@gmail.com.

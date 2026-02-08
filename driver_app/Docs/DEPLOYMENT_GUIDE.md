@@ -1,4 +1,4 @@
-# YatraOne Driver App - Deployment Guide
+# Busora Driver App - Deployment Guide
 
 ## Prerequisites
 - Flutter SDK (latest stable)
@@ -35,4 +35,4 @@
 - For production, enable crash reporting and analytics as needed.
 
 ## Support
-Contact support@yatraone.com for deployment or technical issues.
+Contact busora.app@gmail.com for deployment or technical issues.

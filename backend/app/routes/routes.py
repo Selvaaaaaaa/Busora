@@ -15,7 +15,7 @@ def geocode_address(address):
         "limit": 1
     }
     try:
-        response = requests.get(url, params=params, headers={"User-Agent": "YatraOne/1.0"}, timeout=5)
+        response = requests.get(url, params=params, headers={"User-Agent": "Busora/1.0"}, timeout=5)
         data = response.json()
         if data:
             return float(data[0]["lat"]), float(data[0]["lon"])

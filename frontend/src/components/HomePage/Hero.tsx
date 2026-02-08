@@ -46,7 +46,7 @@ function ExperienceJourneySlider({ t, sliderImages }: ExperienceJourneySliderPro
         {t('hero.experience_journey_title', 'Experience the Journey')}
       </h2>
       <p className="text-center text-lg text-gray-700 mb-6 animate-fade-in delay-100">
-        {t('hero.experience_journey_desc', 'See how YatraOne transforms your daily commute with real visuals from our platform.')}
+        {t('hero.experience_journey_desc', 'See how Busora transforms your daily commute with real visuals from our platform.')}
       </p>
       <div className="relative w-full h-64 sm:h-80 rounded-3xl overflow-hidden shadow-2xl group">
         {/* Carousel with overlay captions */}
@@ -218,7 +218,7 @@ function Hero() {
         content: (
           <>
             <p className="mb-3 text-base text-gray-700 dark:text-gray-200">
-              Experience the future of public transit with YatraOne’s live bus tracking. Watch your bus move in real-time on a dynamic map, get instant ETAs, and plan your journey with confidence. Our advanced GPS and smart algorithms ensure you’re always in the know—no more waiting in uncertainty!
+              Experience the future of public transit with Busora’s live bus tracking. Watch your bus move in real-time on a dynamic map, get instant ETAs, and plan your journey with confidence. Our advanced GPS and smart algorithms ensure you’re always in the know—no more waiting in uncertainty!
             </p>
             <ul className="list-disc list-inside text-sm text-gray-600 dark:text-gray-300 mb-2">
               <li>Real-time location updates every few seconds</li>
@@ -290,7 +290,7 @@ function Hero() {
         content: (
           <>
             <p className="mb-3 text-base text-gray-700 dark:text-gray-200">
-              Plan smarter with YatraOne’s AI-powered ETA engine and always up-to-date timetables. Get accurate arrival predictions, live schedule changes, and downloadable PDFs for offline planning.
+              Plan smarter with Busora’s AI-powered ETA engine and always up-to-date timetables. Get accurate arrival predictions, live schedule changes, and downloadable PDFs for offline planning.
             </p>
             <ul className="list-disc list-inside text-sm text-gray-600 dark:text-gray-300 mb-2">
               <li>AI-driven ETA based on live traffic and analytics</li>
@@ -312,7 +312,7 @@ function Hero() {
         content: (
           <>
             <p className="mb-3 text-base text-gray-700 dark:text-gray-200">
-              Join India’s most vibrant commuter community! Earn points for every eco-friendly ride, unlock exclusive rewards, and connect with fellow travelers. YatraOne is more than a transit app—it’s a movement for smarter, greener, and safer journeys.
+              Join India’s most vibrant commuter community! Earn points for every eco-friendly ride, unlock exclusive rewards, and connect with fellow travelers. Busora is more than a transit app—it’s a movement for smarter, greener, and safer journeys.
             </p>
             <ul className="list-disc list-inside text-sm text-gray-600 dark:text-gray-300 mb-2">
               <li>Points for every ride and green action</li>
@@ -364,7 +364,7 @@ function Hero() {
         </div>
         {/* Main Hero Card */}
         <div className="mx-3 mt-8 rounded-3xl shadow-2xl border border-white/40 bg-white/80 dark:bg-gray-900/80 backdrop-blur-2xl p-7 relative z-10 animate-fade-in-up flex flex-col items-center w-full max-w-lg">
-          <h1 className="text-5xl font-extrabold leading-tight bg-gradient-to-r from-blue-600 via-purple-600 to-emerald-600 bg-clip-text text-transparent drop-shadow-lg animate-fade-in">{t('hero.brand_title', 'YatraOne')}</h1>
+          <h1 className="text-5xl font-extrabold leading-tight bg-gradient-to-r from-blue-600 via-purple-600 to-emerald-600 bg-clip-text text-transparent drop-shadow-lg animate-fade-in">{t('hero.brand_title', 'Busora')}</h1>
           <span className="text-xl font-bold text-blue-700 block animate-fade-in delay-100">{t('hero.brand_subtitle', 'Smart, Safe & Rewarding Bus Journeys')}</span>
           <p className="text-base text-gray-700 leading-relaxed max-w-md mx-auto animate-fade-in delay-200">
             {t('hero.brand_desc', 'Experience India’s next-gen transit platform:')}<span className="font-bold text-blue-700"> {t('hero.brand_live_tracking', 'Live Tracking')}</span>,<span className="font-bold text-red-500"> {t('hero.brand_sos_safety', 'SOS Safety')}</span>,<span className="font-bold text-emerald-600"> {t('hero.brand_smart_analytics', 'Smart Analytics')}</span>, {t('hero.brand_and', 'and')} <span className="font-bold text-purple-600">{t('hero.brand_rewards', 'Rewards')}</span>.
@@ -453,83 +453,83 @@ function Hero() {
                   {t('hero.view_timetable', 'View Timetable')}
                 </button>
               </div>
-      {/* Timetable Modal - always rendered so it works globally */}
-      <Dialog open={timetableModalOpen} onClose={() => setTimetableModalOpen(false)} className="fixed z-50 inset-0 flex items-center justify-center">
-        <div className="fixed inset-0 bg-black/40 backdrop-blur-sm" aria-hidden="true" onClick={() => setTimetableModalOpen(false)} />
-        <div className="relative bg-white dark:bg-gray-900 rounded-3xl shadow-2xl max-w-md w-full mx-auto p-0 z-10 animate-fade-in-up overflow-hidden">
-          {/* Modal Header with Icon and Gradient */}
-          <div className="flex flex-col items-center justify-center py-8 px-6 bg-gradient-to-r from-blue-600 via-cyan-500 to-emerald-500">
-            <span className="mb-2 p-4 rounded-full bg-white/20 shadow-lg">
-              <svg width="40" height="40" fill="none" viewBox="0 0 24 24" stroke="currentColor" className="text-white">
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M12 4v16m8-8H4" />
-              </svg>
-            </span>
-            <h3 className="text-2xl font-extrabold mb-1 text-white drop-shadow-lg text-center">
-              {t('hero.timetable_title', 'Bus Timetable')}
-            </h3>
-          </div>
-          {/* Modal Content */}
-          <div className="relative p-8 pt-6 flex flex-col items-center">
-            <button
-              className="absolute top-3 right-3 text-gray-400 hover:text-blue-600"
-              onClick={() => setTimetableModalOpen(false)}
-              aria-label={t('hero.close', 'Close')}
-            >
-              <X size={24} />
-            </button>
-            {isTimetablePresent ? (
-              timetableExists === null ? (
-                <div className="text-base text-gray-500 my-8">{t('hero.timetable_loading', 'Checking for timetable...')}</div>
-              ) : timetableExists ? (
-                <>
-                  <iframe src={timetablePdfUrl} title="Timetable PDF" className="w-full h-96 mb-4 border rounded" />
-                  <button
-                    type="button"
-                    className="w-full px-6 py-3 rounded-xl bg-gradient-to-r from-blue-600 to-cyan-400 text-white font-bold shadow hover:from-blue-700 hover:to-cyan-500 transition-colors text-center"
-                    onClick={async () => {
-                      if (!timetablePdfUrl) return;
-                      try {
-                        const res = await fetch(timetablePdfUrl);
-                        if (!res.ok) throw new Error('File not found');
-                        const blob = await res.blob();
-                        const url = window.URL.createObjectURL(blob);
-                        const a = document.createElement('a');
-                        a.href = url;
-                        a.download = 'bus_timetable.pdf';
-                        document.body.appendChild(a);
-                        a.click();
-                        a.remove();
-                        window.URL.revokeObjectURL(url);
-                      } catch (err) {
-                        alert(t('hero.timetable_not_present', 'Timetable is not present'));
-                      }
-                    }}
-                  >
-                    {t('hero.download_timetable', 'Download Timetable')}
-                  </button>
-                </>
-              ) : (
-                <div className="text-lg text-red-500 font-semibold mt-4 mb-2">{t('hero.timetable_not_uploaded', 'Timetable not uploaded yet')}</div>
-              )
-            ) : (
-              <div className="text-lg text-red-500 font-semibold mt-4 mb-2">{t('hero.timetable_not_uploaded', 'Timetable not uploaded yet')}</div>
-            )}
-            <button
-              className="mt-4 w-full px-6 py-3 rounded-xl bg-gradient-to-r from-blue-600 to-emerald-600 text-white font-bold shadow hover:from-blue-700 hover:to-emerald-700 transition-colors text-center"
-              onClick={() => setTimetableModalOpen(false)}
-            >
-              {t('hero.close', 'Close')}
-            </button>
-          </div>
-        </div>
-      </Dialog>
+              {/* Timetable Modal - always rendered so it works globally */}
+              <Dialog open={timetableModalOpen} onClose={() => setTimetableModalOpen(false)} className="fixed z-50 inset-0 flex items-center justify-center">
+                <div className="fixed inset-0 bg-black/40 backdrop-blur-sm" aria-hidden="true" onClick={() => setTimetableModalOpen(false)} />
+                <div className="relative bg-white dark:bg-gray-900 rounded-3xl shadow-2xl max-w-md w-full mx-auto p-0 z-10 animate-fade-in-up overflow-hidden">
+                  {/* Modal Header with Icon and Gradient */}
+                  <div className="flex flex-col items-center justify-center py-8 px-6 bg-gradient-to-r from-blue-600 via-cyan-500 to-emerald-500">
+                    <span className="mb-2 p-4 rounded-full bg-white/20 shadow-lg">
+                      <svg width="40" height="40" fill="none" viewBox="0 0 24 24" stroke="currentColor" className="text-white">
+                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M12 4v16m8-8H4" />
+                      </svg>
+                    </span>
+                    <h3 className="text-2xl font-extrabold mb-1 text-white drop-shadow-lg text-center">
+                      {t('hero.timetable_title', 'Bus Timetable')}
+                    </h3>
+                  </div>
+                  {/* Modal Content */}
+                  <div className="relative p-8 pt-6 flex flex-col items-center">
+                    <button
+                      className="absolute top-3 right-3 text-gray-400 hover:text-blue-600"
+                      onClick={() => setTimetableModalOpen(false)}
+                      aria-label={t('hero.close', 'Close')}
+                    >
+                      <X size={24} />
+                    </button>
+                    {isTimetablePresent ? (
+                      timetableExists === null ? (
+                        <div className="text-base text-gray-500 my-8">{t('hero.timetable_loading', 'Checking for timetable...')}</div>
+                      ) : timetableExists ? (
+                        <>
+                          <iframe src={timetablePdfUrl} title="Timetable PDF" className="w-full h-96 mb-4 border rounded" />
+                          <button
+                            type="button"
+                            className="w-full px-6 py-3 rounded-xl bg-gradient-to-r from-blue-600 to-cyan-400 text-white font-bold shadow hover:from-blue-700 hover:to-cyan-500 transition-colors text-center"
+                            onClick={async () => {
+                              if (!timetablePdfUrl) return;
+                              try {
+                                const res = await fetch(timetablePdfUrl);
+                                if (!res.ok) throw new Error('File not found');
+                                const blob = await res.blob();
+                                const url = window.URL.createObjectURL(blob);
+                                const a = document.createElement('a');
+                                a.href = url;
+                                a.download = 'bus_timetable.pdf';
+                                document.body.appendChild(a);
+                                a.click();
+                                a.remove();
+                                window.URL.revokeObjectURL(url);
+                              } catch (err) {
+                                alert(t('hero.timetable_not_present', 'Timetable is not present'));
+                              }
+                            }}
+                          >
+                            {t('hero.download_timetable', 'Download Timetable')}
+                          </button>
+                        </>
+                      ) : (
+                        <div className="text-lg text-red-500 font-semibold mt-4 mb-2">{t('hero.timetable_not_uploaded', 'Timetable not uploaded yet')}</div>
+                      )
+                    ) : (
+                      <div className="text-lg text-red-500 font-semibold mt-4 mb-2">{t('hero.timetable_not_uploaded', 'Timetable not uploaded yet')}</div>
+                    )}
+                    <button
+                      className="mt-4 w-full px-6 py-3 rounded-xl bg-gradient-to-r from-blue-600 to-emerald-600 text-white font-bold shadow hover:from-blue-700 hover:to-emerald-700 transition-colors text-center"
+                      onClick={() => setTimetableModalOpen(false)}
+                    >
+                      {t('hero.close', 'Close')}
+                    </button>
+                  </div>
+                </div>
+              </Dialog>
 
-      {/* Toast */}
-      {toast && (
-        <div className="fixed bottom-8 left-1/2 -translate-x-1/2 bg-red-600 text-white px-6 py-3 rounded-xl shadow-lg z-[9999] animate-fade-in">
-          {toast}
-        </div>
-      )}
+              {/* Toast */}
+              {toast && (
+                <div className="fixed bottom-8 left-1/2 -translate-x-1/2 bg-red-600 text-white px-6 py-3 rounded-xl shadow-lg z-[9999] animate-fade-in">
+                  {toast}
+                </div>
+              )}
             </div>
           </div>
         </section>
@@ -571,7 +571,7 @@ function Hero() {
               className="space-y-6 bg-white rounded-3xl shadow-2xl p-10 border border-gray-100"
             >
               <h1 className="text-5xl lg:text-6xl font-extrabold leading-tight bg-gradient-to-r from-blue-600 via-purple-600 to-emerald-600 bg-clip-text text-transparent">
-                {t('hero.brand_title', 'YatraOne')}
+                {t('hero.brand_title', 'Busora')}
               </h1>
               <span className="text-2xl font-bold text-blue-700">
                 {t('hero.brand_subtitle', 'Smart, Safe & Rewarding Bus Journeys')}
@@ -679,49 +679,49 @@ function Hero() {
                 </button>
               </div>
               {/* Feature Modal moved to global render below */}
-      {/* Global Feature Modal for both mobile and desktop */}
-      <Dialog
-        open={modalOpen !== null}
-        onClose={() => setModalOpen(null)}
-        className="fixed z-50 inset-0 flex items-center justify-center"
-      >
-        {modalOpen !== null && (
-          <>
-            <div className="fixed inset-0 bg-black/40 backdrop-blur-sm" aria-hidden="true" onClick={() => setModalOpen(null)} />
-            <div className="relative bg-white dark:bg-gray-900 rounded-3xl shadow-2xl max-w-md w-full mx-auto p-0 z-10 animate-fade-in-up overflow-hidden">
-              {/* Modal Header with Icon and Gradient */}
-              <div className={`flex flex-col items-center justify-center py-8 px-6 bg-gradient-to-r ${features[modalOpen].color}`}>
-                <span className="mb-2 p-4 rounded-full bg-white/20 shadow-lg">
-                  {features[modalOpen].icon &&
-                    React.createElement(features[modalOpen].icon, { size: 40, className: "text-white" })}
-                </span>
-                <h3 className="text-2xl font-extrabold mb-1 text-white drop-shadow-lg text-center">
-                  {features[modalOpen].modal.heading}
-                </h3>
-              </div>
-              {/* Modal Content */}
-              <div className="relative p-8 pt-6">
-                <button
-                  className="absolute top-3 right-3 text-gray-400 hover:text-blue-600"
-                  onClick={() => setModalOpen(null)}
-                  aria-label={t('hero.close', 'Close')}
-                >
-                  <X size={24} />
-                </button>
-                <div className="mb-2">
-                  {features[modalOpen].modal.content}
-                </div>
-                <button
-                  className="mt-4 w-full px-6 py-3 rounded-xl bg-gradient-to-r from-blue-600 to-emerald-600 text-white font-bold shadow hover:from-blue-700 hover:to-emerald-700 transition-colors text-center"
-                  onClick={() => setModalOpen(null)}
-                >
-                  {t('hero.close', 'Close')}
-                </button>
-              </div>
-            </div>
-          </>
-        )}
-      </Dialog>
+              {/* Global Feature Modal for both mobile and desktop */}
+              <Dialog
+                open={modalOpen !== null}
+                onClose={() => setModalOpen(null)}
+                className="fixed z-50 inset-0 flex items-center justify-center"
+              >
+                {modalOpen !== null && (
+                  <>
+                    <div className="fixed inset-0 bg-black/40 backdrop-blur-sm" aria-hidden="true" onClick={() => setModalOpen(null)} />
+                    <div className="relative bg-white dark:bg-gray-900 rounded-3xl shadow-2xl max-w-md w-full mx-auto p-0 z-10 animate-fade-in-up overflow-hidden">
+                      {/* Modal Header with Icon and Gradient */}
+                      <div className={`flex flex-col items-center justify-center py-8 px-6 bg-gradient-to-r ${features[modalOpen].color}`}>
+                        <span className="mb-2 p-4 rounded-full bg-white/20 shadow-lg">
+                          {features[modalOpen].icon &&
+                            React.createElement(features[modalOpen].icon, { size: 40, className: "text-white" })}
+                        </span>
+                        <h3 className="text-2xl font-extrabold mb-1 text-white drop-shadow-lg text-center">
+                          {features[modalOpen].modal.heading}
+                        </h3>
+                      </div>
+                      {/* Modal Content */}
+                      <div className="relative p-8 pt-6">
+                        <button
+                          className="absolute top-3 right-3 text-gray-400 hover:text-blue-600"
+                          onClick={() => setModalOpen(null)}
+                          aria-label={t('hero.close', 'Close')}
+                        >
+                          <X size={24} />
+                        </button>
+                        <div className="mb-2">
+                          {features[modalOpen].modal.content}
+                        </div>
+                        <button
+                          className="mt-4 w-full px-6 py-3 rounded-xl bg-gradient-to-r from-blue-600 to-emerald-600 text-white font-bold shadow hover:from-blue-700 hover:to-emerald-700 transition-colors text-center"
+                          onClick={() => setModalOpen(null)}
+                        >
+                          {t('hero.close', 'Close')}
+                        </button>
+                      </div>
+                    </div>
+                  </>
+                )}
+              </Dialog>
             </div>
           </div>
         </motion.div>
@@ -744,8 +744,8 @@ function Hero() {
         <div className="max-w-7xl mx-auto px-4 grid grid-cols-1 md:grid-cols-4 gap-8">
           {/* Logo + Brand Info */}
           <div className="flex flex-col items-start">
-            <img src="/logo.png" alt="YatraOne Logo" className="h-10 mb-1" />
-            <h3 className="text-xl font-bold text-white mb-2">{t('footer.brand_title', 'YatraOne')}</h3>
+            <img src="/logo.png" alt="Busora Logo" className="h-10 mb-1" />
+            <h3 className="text-xl font-bold text-white mb-2">{t('footer.brand_title', 'Busora')}</h3>
             <p className="text-sm">
               {t('footer.brand_desc', 'Smart, safe & rewarding bus journeys for the future of public transit. We connect cities and communities efficiently.')}
             </p>
@@ -766,7 +766,7 @@ function Hero() {
           <div>
             <h4 className="text-sm font-semibold text-white mb-4">{t('footer.contact', 'Contact')}</h4>
             <ul className="space-y-2 text-sm">
-              <li>{t('footer.email', 'Email')}: <a href="mailto:support@yatraone.com" className="hover:text-blue-400 transition">arya119000@gmail.com</a></li>
+              <li>{t('footer.email', 'Email')}: <a href="mailto:busora.app@gmail.com" className="hover:text-blue-400 transition">busora.app@gmail.com</a></li>
               <li>{t('footer.phone', 'Phone')}: <a href="tel:+1234567890" className="hover:text-blue-400 transition">+91 9258728706</a></li>
               <li>{t('footer.address', 'Address')}: Invertis University , Bareilly</li>
             </ul>

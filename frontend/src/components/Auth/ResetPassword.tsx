@@ -128,7 +128,7 @@ const ResetPassword: React.FC = () => {
         >
           <div className="text-center">
             <Link to="/" className="inline-flex items-center space-x-2 mb-6">
-              <img src={Logo} alt="YatraOne Logo" className="h-16 w-auto mb-2 inline-block drop-shadow-lg" />
+              <img src={Logo} alt="Busora Logo" className="h-16 w-auto mb-2 inline-block drop-shadow-lg" />
             </Link>
             {/* Step Indicator */}
             <div className="flex justify-center gap-2 mb-4">

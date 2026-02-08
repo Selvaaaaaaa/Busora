@@ -124,7 +124,7 @@ function LoginForm() {
             <Link to="/" className="inline-flex items-center space-x-2 mb-6">
               <img
                 src={Logo}
-                alt="YatraOne Logo"
+                alt="Busora Logo"
                 className="h-16 w-auto mb-2 inline-block drop-shadow-lg"
               />
             </Link>
@@ -134,9 +134,8 @@ function LoginForm() {
               {[1, 2, 3].map((s) => (
                 <div
                   key={s}
-                  className={`h-2 w-8 rounded-full ${
-                    s === 1 ? 'bg-blue-600' : 'bg-gray-200'
-                  } transition-all`}
+                  className={`h-2 w-8 rounded-full ${s === 1 ? 'bg-blue-600' : 'bg-gray-200'
+                    } transition-all`}
                 />
               ))}
             </div>

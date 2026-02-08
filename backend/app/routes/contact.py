@@ -14,7 +14,7 @@ def contact_us(data: ContactRequest):
     try:
         send_template_email(
             to_email=data.email,
-            subject="Contact Request Received - YatraOne",
+            subject="Contact Request Received - Busora",
             template_name="contact_user.html",
             context={"name": data.name, "message": data.message}
         )

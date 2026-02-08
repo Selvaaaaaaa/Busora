@@ -1,4 +1,4 @@
-# YatraOne Driver App - Judge Q&A
+# Busora Driver App - Judge Q&A
 
 ## What is the purpose of this app?
 This app is designed for public transport drivers to securely manage their routes, report incidents, receive notifications, and access analytics, in compliance with SIH requirements.
@@ -79,4 +79,4 @@ This app is designed for public transport drivers to securely manage their route
 - For production, enable crash reporting and analytics as needed.
 
 ## Support
-Contact support@yatraone.com for deployment or technical issues.
+Contact busora.app@gmail.com for deployment or technical issues.

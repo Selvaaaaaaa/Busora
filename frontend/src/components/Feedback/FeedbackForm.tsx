@@ -47,17 +47,17 @@ const FeedbackForm: React.FC = () => {
           type: type as any,
           subject,
           message,
-          priority: 'medium', // or set as needed: 'low' | 'medium' | 'high' | 'urgent'
+          priority: 'medium' as const, // or set as needed: 'low' | 'medium' | 'high' | 'urgent'
           attachments: [],    // or set as needed
         };
         await feedbackAPI.submitFeedback(feedbackPayload);
-  toast.success(t('feedbackform_success', 'Feedback submitted successfully!'));
+        toast.success(t('feedbackform_success', 'Feedback submitted successfully!'));
         setSubject('');
         setMessage('');
         setType('complaint');
         setTimeout(() => navigate('/dashboard'), 1500);
       } catch (err: any) {
-  toast.error(t('feedbackform_error_failed', 'Failed to submit feedback. Please try again.'));
+        toast.error(t('feedbackform_error_failed', 'Failed to submit feedback. Please try again.'));
       } finally {
         setLoading(false);
       }
@@ -107,7 +107,7 @@ const FeedbackForm: React.FC = () => {
         >
           <div className="text-center">
             <Link to="/dashboard" className="inline-flex items-center space-x-2 mb-6">
-              <img src={Logo} alt="YatraOne Logo" className="h-16 w-auto mb-2 inline-block drop-shadow-lg" />
+              <img src={Logo} alt="Busora Logo" className="h-16 w-auto mb-2 inline-block drop-shadow-lg" />
             </Link>
             {/* Step Indicator */}
             <div className="flex justify-center gap-2 mb-4">

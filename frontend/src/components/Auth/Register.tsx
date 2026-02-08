@@ -200,8 +200,8 @@ const Register: React.FC = () => {
         <HeroNav />
       </div>
 
-  {/* Main Form */}
-  <div className="flex-1 flex items-center justify-center py-12 px-4 sm:px-6 lg:px-8 relative">
+      {/* Main Form */}
+      <div className="flex-1 flex items-center justify-center py-12 px-4 sm:px-6 lg:px-8 relative">
         <Toaster position="top-center" />
         {showConfetti && <Confetti width={window.innerWidth} height={window.innerHeight} />}
 
@@ -213,7 +213,7 @@ const Register: React.FC = () => {
         >
           <div className="text-center">
             <Link to="/" className="inline-flex items-center space-x-2 mb-6">
-              <img src={Logo} alt="YatraOne Logo" className="h-16 w-auto mb-2 inline-block drop-shadow-lg" />
+              <img src={Logo} alt="Busora Logo" className="h-16 w-auto mb-2 inline-block drop-shadow-lg" />
             </Link>
 
             {/* Step Indicator */}

@@ -11,7 +11,7 @@ function HeroNav() {
             <div className="max-w-7xl mx-auto px-4 sm:px-8 lg:px-12">
                 <div className="flex justify-between items-center h-20">
                     <Link to="/" className="flex items-center gap-3 group">
-                        <img src={Logo} alt="YatraOne Logo" className="h-14 w-auto mb-2 inline-block drop-shadow-xl rounded-xl" />
+                        <img src={Logo} alt="Busora Logo" className="h-14 w-auto mb-2 inline-block drop-shadow-xl rounded-xl" />
                     </Link>
                     {/* Hide LanguageSelector on mobile */}
                     <div className="hidden md:block">

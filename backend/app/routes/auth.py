@@ -86,7 +86,7 @@ def register(data: RegisterRequest, request: Request):
         from app.email_utils import send_template_email
         send_template_email(
             to_email=data.email,
-            subject="Welcome to YatraOne Public Transport!",
+            subject="Welcome to Busora Public Transport!",
             template_name="welcome.html",
             context={
                 "name": f"{data.firstName} {data.lastName}",

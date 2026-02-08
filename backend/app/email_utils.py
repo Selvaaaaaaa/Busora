@@ -70,13 +70,13 @@ def send_template_email(to_email: str, subject: str, template_name: str, context
 
 def send_otp_email(to_email: str, name: str, otp: str, purpose: str = "register"):
     if purpose == "register":
-        subject = 'Your OTP Code for YatraOne Registration'
+        subject = 'Your OTP Code for Busora Registration'
         template_name = 'otp_email.html'
     elif purpose == "forgot_password":
-        subject = 'Reset Your YatraOne Password'
+        subject = 'Reset Your Busora Password'
         template_name = 'otp_email_forgot.html'
     else:
-        subject = 'Your OTP Code for YatraOne'
+        subject = 'Your OTP Code for Busora'
         template_name = 'otp_email.html'
 
     send_template_email(
