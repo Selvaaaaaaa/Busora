@@ -115,15 +115,18 @@ async def generic_exception_handler(request: Request, exc: Exception):
 
 # Harden CORS: always use whitelist except for explicit local dev
 env = os.getenv("ENV", "development")
+allowed_origins = [o.rstrip('/') for o in os.getenv("ALLOWED_ORIGINS", "").split(",") if o]
 if env == "development":
-    origins = ["*"]
+    origins = allowed_origins or ["*"]
+    allow_credentials = bool(allowed_origins)
 else:
-    origins = [o.rstrip('/') for o in os.getenv("ALLOWED_ORIGINS", "").split(",") if o]
+    origins = allowed_origins
+    allow_credentials = True
 
 app.add_middleware(
     CORSMiddleware,
     allow_origins=origins,
-    allow_credentials=True,
+    allow_credentials=allow_credentials,
     allow_methods=["*"],
     allow_headers=["*"],
 )
