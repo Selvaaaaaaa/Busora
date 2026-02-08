@@ -156,6 +156,8 @@ class _SignupScreenState extends State<SignupScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final media = MediaQuery.of(context);
+    final horizontalPadding = media.size.width < 360 ? 16.0 : 24.0;
     return Scaffold(
       appBar: AppBar(
         title: Text('Driver Signup',
@@ -163,210 +165,132 @@ class _SignupScreenState extends State<SignupScreen> {
         centerTitle: true,
         elevation: 0,
       ),
-      body: Center(
-        child: SingleChildScrollView(
-          child: Padding(
-            padding: const EdgeInsets.all(24.0),
-            child: Card(
-              elevation: 3,
-              shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(28)),
-              child: Padding(
-                padding:
-                    const EdgeInsets.symmetric(vertical: 32, horizontal: 24),
-                child: Form(
-                  key: _formKey,
-                  child: Column(
-                    mainAxisSize: MainAxisSize.min,
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: [
-                      Icon(Icons.person_add,
-                          size: 56,
-                          color: Theme.of(context).colorScheme.primary,
-                          semanticLabel: 'Signup Icon'),
-                      const SizedBox(height: 20),
-                      Text('Create Driver Account',
-                          style: Theme.of(context).textTheme.headlineMedium,
-                          textAlign: TextAlign.center),
-                      const SizedBox(height: 28),
-                      Row(
+      body: SafeArea(
+        child: Center(
+          child: SingleChildScrollView(
+            child: Padding(
+              padding: EdgeInsets.symmetric(
+                  horizontal: horizontalPadding, vertical: 24),
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(maxWidth: 520),
+                child: Card(
+                  elevation: 3,
+                  shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(28)),
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(
+                        vertical: 32, horizontal: 24),
+                    child: Form(
+                      key: _formKey,
+                      child: Column(
+                        mainAxisSize: MainAxisSize.min,
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
                         children: [
-                          Expanded(
-                            child: TextFormField(
-                              controller: _firstNameController,
-                              style: Theme.of(context).textTheme.bodyLarge,
-                              decoration: InputDecoration(
-                                labelText: 'First Name',
-                                prefixIcon: const Icon(Icons.person_outline),
-                                border: OutlineInputBorder(
-                                    borderRadius: BorderRadius.circular(16)),
-                                filled: true,
-                              ),
-                              validator: (v) => v == null || v.isEmpty
-                                  ? 'Enter first name'
-                                  : null,
-                            ),
-                          ),
-                          const SizedBox(width: 12),
-                          Expanded(
-                            child: TextFormField(
-                              controller: _lastNameController,
-                              style: Theme.of(context).textTheme.bodyLarge,
-                              decoration: InputDecoration(
-                                labelText: 'Last Name',
-                                border: OutlineInputBorder(
-                                    borderRadius: BorderRadius.circular(16)),
-                                filled: true,
-                              ),
-                              validator: (v) => v == null || v.isEmpty
-                                  ? 'Enter last name'
-                                  : null,
-                            ),
-                          ),
-                        ],
-                      ),
-                      const SizedBox(height: 16),
-                      TextFormField(
-                        controller: _emailController,
-                        style: Theme.of(context).textTheme.bodyLarge,
-                        decoration: InputDecoration(
-                          labelText: 'Email',
-                          prefixIcon: const Icon(Icons.email_outlined),
-                          border: OutlineInputBorder(
-                              borderRadius: BorderRadius.circular(16)),
-                          filled: true,
-                        ),
-                        validator: (v) =>
-                            v == null || v.isEmpty ? 'Enter email' : null,
-                        keyboardType: TextInputType.emailAddress,
-                        autofillHints: const [AutofillHints.email],
-                      ),
-                      const SizedBox(height: 16),
-                      TextFormField(
-                        controller: _phoneController,
-                        style: Theme.of(context).textTheme.bodyLarge,
-                        decoration: InputDecoration(
-                          labelText: 'Phone',
-                          prefixIcon: const Icon(Icons.phone_outlined),
-                          border: OutlineInputBorder(
-                              borderRadius: BorderRadius.circular(16)),
-                          filled: true,
-                        ),
-                        validator: (v) =>
-                            v == null || v.isEmpty ? 'Enter phone' : null,
-                        keyboardType: TextInputType.phone,
-                        autofillHints: const [AutofillHints.telephoneNumber],
-                      ),
-                      const SizedBox(height: 16),
-                      TextFormField(
-                        controller: _passwordController,
-                        style: Theme.of(context).textTheme.bodyLarge,
-                        decoration: InputDecoration(
-                          labelText: 'Password',
-                          prefixIcon: const Icon(Icons.lock_outline),
-                          border: OutlineInputBorder(
-                              borderRadius: BorderRadius.circular(16)),
-                          filled: true,
-                        ),
-                        obscureText: true,
-                        validator: (v) =>
-                            v == null || v.isEmpty ? 'Enter password' : null,
-                        autofillHints: const [AutofillHints.newPassword],
-                      ),
-                      const SizedBox(height: 16),
-                      if (!_otpSent)
-                        SizedBox(
-                          width: double.infinity,
-                          child: ElevatedButton(
-                            onPressed: _sendOtp,
-                            style: Theme.of(context)
-                                .elevatedButtonTheme
-                                .style
-                                ?.copyWith(
-                                  minimumSize: WidgetStateProperty.all(
-                                      const Size.fromHeight(48)),
+                          Icon(Icons.person_add,
+                              size: 56,
+                              color: Theme.of(context).colorScheme.primary,
+                              semanticLabel: 'Signup Icon'),
+                          const SizedBox(height: 20),
+                          Text('Create Driver Account',
+                              style: Theme.of(context).textTheme.headlineMedium,
+                              textAlign: TextAlign.center),
+                          const SizedBox(height: 28),
+                          Row(
+                            children: [
+                              Expanded(
+                                child: TextFormField(
+                                  controller: _firstNameController,
+                                  style: Theme.of(context).textTheme.bodyLarge,
+                                  decoration: InputDecoration(
+                                    labelText: 'First Name',
+                                    prefixIcon:
+                                        const Icon(Icons.person_outline),
+                                    border: OutlineInputBorder(
+                                        borderRadius:
+                                            BorderRadius.circular(16)),
+                                    filled: true,
+                                  ),
+                                  validator: (v) => v == null || v.isEmpty
+                                      ? 'Enter first name'
+                                      : null,
                                 ),
-                            child: const Text('Send OTP'),
-                          ),
-                        ),
-                      if (_otpSent && !_otpVerified) ...[
-                        TextFormField(
-                          controller: _otpController,
-                          style: Theme.of(context).textTheme.bodyLarge,
-                          decoration: InputDecoration(
-                            labelText: 'Enter OTP',
-                            prefixIcon: const Icon(Icons.lock_outline),
-                            border: OutlineInputBorder(
-                                borderRadius: BorderRadius.circular(16)),
-                            filled: true,
-                          ),
-                          validator: (v) =>
-                              v == null || v.isEmpty ? 'Enter OTP' : null,
-                          keyboardType: TextInputType.number,
-                        ),
-                        const SizedBox(height: 16),
-                        SizedBox(
-                          width: double.infinity,
-                          child: ElevatedButton(
-                            onPressed: _verifyOtp,
-                            style: Theme.of(context)
-                                .elevatedButtonTheme
-                                .style
-                                ?.copyWith(
-                                  minimumSize: WidgetStateProperty.all(
-                                      const Size.fromHeight(48)),
+                              ),
+                              const SizedBox(width: 12),
+                              Expanded(
+                                child: TextFormField(
+                                  controller: _lastNameController,
+                                  style: Theme.of(context).textTheme.bodyLarge,
+                                  decoration: InputDecoration(
+                                    labelText: 'Last Name',
+                                    border: OutlineInputBorder(
+                                        borderRadius:
+                                            BorderRadius.circular(16)),
+                                    filled: true,
+                                  ),
+                                  validator: (v) => v == null || v.isEmpty
+                                      ? 'Enter last name'
+                                      : null,
                                 ),
-                            child: const Text('Verify OTP'),
+                              ),
+                            ],
                           ),
-                        ),
-                      ],
-                      if (_otpVerified)
-                        const Text('OTP Verified!',
-                            style: TextStyle(
-                                color: Colors.green,
-                                fontWeight: FontWeight.bold)),
-                      if (_otpError != null)
-                        AnimatedSwitcher(
-                          duration: const Duration(milliseconds: 300),
-                          child: Text(_otpError!,
-                              key: ValueKey(_otpError),
-                              style: TextStyle(
-                                  color: Theme.of(context).colorScheme.error,
-                                  fontWeight: FontWeight.w600)),
-                        ),
-                      const SizedBox(height: 20),
-                      if (_error != null) ...[
-                        AnimatedSwitcher(
-                          duration: const Duration(milliseconds: 300),
-                          child: Text(_error!,
-                              key: ValueKey(_error),
-                              style: TextStyle(
-                                  color: Theme.of(context).colorScheme.error,
-                                  fontWeight: FontWeight.w600)),
-                        ),
-                        const SizedBox(height: 10),
-                      ],
-                      _loading
-                          ? const Center(child: CircularProgressIndicator())
-                          : SizedBox(
+                          const SizedBox(height: 16),
+                          TextFormField(
+                            controller: _emailController,
+                            style: Theme.of(context).textTheme.bodyLarge,
+                            decoration: InputDecoration(
+                              labelText: 'Email',
+                              prefixIcon: const Icon(Icons.email_outlined),
+                              border: OutlineInputBorder(
+                                  borderRadius: BorderRadius.circular(16)),
+                              filled: true,
+                            ),
+                            validator: (v) =>
+                                v == null || v.isEmpty ? 'Enter email' : null,
+                            keyboardType: TextInputType.emailAddress,
+                            autofillHints: const [AutofillHints.email],
+                          ),
+                          const SizedBox(height: 16),
+                          TextFormField(
+                            controller: _phoneController,
+                            style: Theme.of(context).textTheme.bodyLarge,
+                            decoration: InputDecoration(
+                              labelText: 'Phone',
+                              prefixIcon: const Icon(Icons.phone_outlined),
+                              border: OutlineInputBorder(
+                                  borderRadius: BorderRadius.circular(16)),
+                              filled: true,
+                            ),
+                            validator: (v) =>
+                                v == null || v.isEmpty ? 'Enter phone' : null,
+                            keyboardType: TextInputType.phone,
+                            autofillHints: const [
+                              AutofillHints.telephoneNumber
+                            ],
+                          ),
+                          const SizedBox(height: 16),
+                          TextFormField(
+                            controller: _passwordController,
+                            style: Theme.of(context).textTheme.bodyLarge,
+                            decoration: InputDecoration(
+                              labelText: 'Password',
+                              prefixIcon: const Icon(Icons.lock_outline),
+                              border: OutlineInputBorder(
+                                  borderRadius: BorderRadius.circular(16)),
+                              filled: true,
+                            ),
+                            obscureText: true,
+                            validator: (v) => v == null || v.isEmpty
+                                ? 'Enter password'
+                                : null,
+                            autofillHints: const [AutofillHints.newPassword],
+                          ),
+                          const SizedBox(height: 16),
+                          if (!_otpSent)
+                            SizedBox(
                               width: double.infinity,
-                              child: ElevatedButton.icon(
-                                icon: const Icon(Icons.person_add),
-                                label: const Text('Signup'),
-                                onPressed: _otpVerified
-                                    ? () async {
-                                        await _signup();
-                                        if (!mounted) return;
-                                        if (_error == null && !_loading) {
-                                          ScaffoldMessenger.of(context)
-                                              .showSnackBar(
-                                            const SnackBar(
-                                                content: Text(
-                                                    'Signup successful! Pending admin approval.')),
-                                          );
-                                        }
-                                      }
-                                    : null,
+                              child: ElevatedButton(
+                                onPressed: _sendOtp,
                                 style: Theme.of(context)
                                     .elevatedButtonTheme
                                     .style
@@ -374,20 +298,112 @@ class _SignupScreenState extends State<SignupScreen> {
                                       minimumSize: WidgetStateProperty.all(
                                           const Size.fromHeight(48)),
                                     ),
+                                child: const Text('Send OTP'),
                               ),
                             ),
-                      TextButton(
-                        onPressed: () =>
-                            Navigator.pushReplacementNamed(context, '/login'),
-                        style: TextButton.styleFrom(
-                          textStyle: Theme.of(context)
-                              .textTheme
-                              .bodyMedium
-                              ?.copyWith(fontWeight: FontWeight.w600),
-                        ),
-                        child: const Text('Already have an account? Login'),
+                          if (_otpSent && !_otpVerified) ...[
+                            TextFormField(
+                              controller: _otpController,
+                              style: Theme.of(context).textTheme.bodyLarge,
+                              decoration: InputDecoration(
+                                labelText: 'Enter OTP',
+                                prefixIcon: const Icon(Icons.lock_outline),
+                                border: OutlineInputBorder(
+                                    borderRadius: BorderRadius.circular(16)),
+                                filled: true,
+                              ),
+                              validator: (v) =>
+                                  v == null || v.isEmpty ? 'Enter OTP' : null,
+                              keyboardType: TextInputType.number,
+                            ),
+                            const SizedBox(height: 16),
+                            SizedBox(
+                              width: double.infinity,
+                              child: ElevatedButton(
+                                onPressed: _verifyOtp,
+                                style: Theme.of(context)
+                                    .elevatedButtonTheme
+                                    .style
+                                    ?.copyWith(
+                                      minimumSize: WidgetStateProperty.all(
+                                          const Size.fromHeight(48)),
+                                    ),
+                                child: const Text('Verify OTP'),
+                              ),
+                            ),
+                          ],
+                          if (_otpVerified)
+                            const Text('OTP Verified!',
+                                style: TextStyle(
+                                    color: Colors.green,
+                                    fontWeight: FontWeight.bold)),
+                          if (_otpError != null)
+                            AnimatedSwitcher(
+                              duration: const Duration(milliseconds: 300),
+                              child: Text(_otpError!,
+                                  key: ValueKey(_otpError),
+                                  style: TextStyle(
+                                      color:
+                                          Theme.of(context).colorScheme.error,
+                                      fontWeight: FontWeight.w600)),
+                            ),
+                          const SizedBox(height: 20),
+                          if (_error != null) ...[
+                            AnimatedSwitcher(
+                              duration: const Duration(milliseconds: 300),
+                              child: Text(_error!,
+                                  key: ValueKey(_error),
+                                  style: TextStyle(
+                                      color:
+                                          Theme.of(context).colorScheme.error,
+                                      fontWeight: FontWeight.w600)),
+                            ),
+                            const SizedBox(height: 10),
+                          ],
+                          _loading
+                              ? const Center(child: CircularProgressIndicator())
+                              : SizedBox(
+                                  width: double.infinity,
+                                  child: ElevatedButton.icon(
+                                    icon: const Icon(Icons.person_add),
+                                    label: const Text('Signup'),
+                                    onPressed: _otpVerified
+                                        ? () async {
+                                            await _signup();
+                                            if (!mounted) return;
+                                            if (_error == null && !_loading) {
+                                              ScaffoldMessenger.of(context)
+                                                  .showSnackBar(
+                                                const SnackBar(
+                                                    content: Text(
+                                                        'Signup successful! Pending admin approval.')),
+                                              );
+                                            }
+                                          }
+                                        : null,
+                                    style: Theme.of(context)
+                                        .elevatedButtonTheme
+                                        .style
+                                        ?.copyWith(
+                                          minimumSize: WidgetStateProperty.all(
+                                              const Size.fromHeight(48)),
+                                        ),
+                                  ),
+                                ),
+                          TextButton(
+                            onPressed: () => Navigator.pushReplacementNamed(
+                                context, '/login'),
+                            style: TextButton.styleFrom(
+                              textStyle: Theme.of(context)
+                                  .textTheme
+                                  .bodyMedium
+                                  ?.copyWith(fontWeight: FontWeight.w600),
+                            ),
+                            child: const Text('Already have an account? Login'),
+                          ),
+                        ],
                       ),
-                    ],
+                    ),
                   ),
                 ),
               ),
