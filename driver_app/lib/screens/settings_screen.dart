@@ -26,7 +26,8 @@ class _SettingsScreenState extends State<SettingsScreen> {
 
     return Scaffold(
       appBar: AppBar(
-        title: Text('Settings', style: Theme.of(context).textTheme.headlineMedium),
+        title:
+            Text('Settings', style: Theme.of(context).textTheme.headlineMedium),
         centerTitle: true,
         elevation: 0,
       ),
@@ -36,18 +37,24 @@ class _SettingsScreenState extends State<SettingsScreen> {
             padding: const EdgeInsets.all(24.0),
             child: Card(
               elevation: 3,
-              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(28)),
+              shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(28)),
               child: Padding(
-                padding: const EdgeInsets.symmetric(vertical: 32, horizontal: 24),
+                padding:
+                    const EdgeInsets.symmetric(vertical: 32, horizontal: 24),
                 child: Column(
                   mainAxisSize: MainAxisSize.min,
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
                     Row(
                       children: [
-                        Icon(Icons.settings, size: 48, color: colorScheme.primary, semanticLabel: 'Settings Icon'),
+                        Icon(Icons.settings,
+                            size: 48,
+                            color: colorScheme.primary,
+                            semanticLabel: 'Settings Icon'),
                         const SizedBox(width: 16),
-                        Text('Settings', style: Theme.of(context).textTheme.titleLarge),
+                        Text('Settings',
+                            style: Theme.of(context).textTheme.titleLarge),
                       ],
                     ),
                     const SizedBox(height: 28),
@@ -57,11 +64,16 @@ class _SettingsScreenState extends State<SettingsScreen> {
                       onChanged: (val) {
                         notificationService.enabled = val;
                         ScaffoldMessenger.of(context).showSnackBar(
-                          SnackBar(content: Text(val ? 'Notifications enabled' : 'Notifications disabled')),
+                          SnackBar(
+                              content: Text(val
+                                  ? 'Notifications enabled'
+                                  : 'Notifications disabled')),
                         );
                       },
-                      secondary: const Icon(Icons.notifications_active_outlined),
-                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+                      secondary:
+                          const Icon(Icons.notifications_active_outlined),
+                      shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(16)),
                       tileColor: colorScheme.surfaceContainerHighest,
                     ),
                     const Divider(),
@@ -71,19 +83,25 @@ class _SettingsScreenState extends State<SettingsScreen> {
                       onChanged: (val) {
                         offlineService.offlineMode = val;
                         ScaffoldMessenger.of(context).showSnackBar(
-                          SnackBar(content: Text(val ? 'Offline mode enabled' : 'Offline mode disabled')),
+                          SnackBar(
+                              content: Text(val
+                                  ? 'Offline mode enabled'
+                                  : 'Offline mode disabled')),
                         );
                       },
                       secondary: const Icon(Icons.cloud_off_outlined),
-                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+                      shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(16)),
                       tileColor: colorScheme.surfaceContainerHighest,
                     ),
                     const Divider(),
                     ListTile(
                       leading: const Icon(Icons.text_fields_rounded),
                       title: const Text('Text Size'),
-                      subtitle: Text('Current: ${textScale.toStringAsFixed(1)}x'),
-                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+                      subtitle:
+                          Text('Current: ${textScale.toStringAsFixed(1)}x'),
+                      shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(16)),
                       tileColor: colorScheme.surfaceContainerHighest,
                       onTap: () {
                         showDialog(
@@ -96,30 +114,42 @@ class _SettingsScreenState extends State<SettingsScreen> {
                                 ListTile(
                                   title: const Text('Small'),
                                   onTap: () {
-                                    MediaQuery.of(context).textScaler.scale(0.8);
+                                    MediaQuery.of(context)
+                                        .textScaler
+                                        .scale(0.8);
                                     Navigator.pop(ctx);
                                     ScaffoldMessenger.of(context).showSnackBar(
-                                      const SnackBar(content: Text('Text size set to Small')),
+                                      const SnackBar(
+                                          content:
+                                              Text('Text size set to Small')),
                                     );
                                   },
                                 ),
                                 ListTile(
                                   title: const Text('Normal'),
                                   onTap: () {
-                                    MediaQuery.of(context).textScaler.scale(1.0);
+                                    MediaQuery.of(context)
+                                        .textScaler
+                                        .scale(1.0);
                                     Navigator.pop(ctx);
                                     ScaffoldMessenger.of(context).showSnackBar(
-                                      const SnackBar(content: Text('Text size set to Normal')),
+                                      const SnackBar(
+                                          content:
+                                              Text('Text size set to Normal')),
                                     );
                                   },
                                 ),
                                 ListTile(
                                   title: const Text('Large'),
                                   onTap: () {
-                                    MediaQuery.of(context).textScaler.scale(1.2);
+                                    MediaQuery.of(context)
+                                        .textScaler
+                                        .scale(1.2);
                                     Navigator.pop(ctx);
                                     ScaffoldMessenger.of(context).showSnackBar(
-                                      const SnackBar(content: Text('Text size set to Large')),
+                                      const SnackBar(
+                                          content:
+                                              Text('Text size set to Large')),
                                     );
                                   },
                                 ),
@@ -133,8 +163,11 @@ class _SettingsScreenState extends State<SettingsScreen> {
                     ListTile(
                       leading: const Icon(Icons.language_rounded),
                       title: const Text('Language'),
-                      subtitle: Text(currentLocale.languageCode == 'en' ? 'English' : 'Hindi'),
-                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+                      subtitle: Text(currentLocale.languageCode == 'en'
+                          ? 'English'
+                          : 'Tamil'),
+                      shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(16)),
                       tileColor: colorScheme.surfaceContainerHighest,
                       onTap: () {
                         showDialog(
@@ -147,20 +180,26 @@ class _SettingsScreenState extends State<SettingsScreen> {
                                 ListTile(
                                   title: const Text('English'),
                                   onTap: () {
-                                    localizationService.currentLocale = const Locale('en');
+                                    localizationService.currentLocale =
+                                        const Locale('en');
                                     Navigator.pop(context);
                                     ScaffoldMessenger.of(context).showSnackBar(
-                                      const SnackBar(content: Text('Language set to English')),
+                                      const SnackBar(
+                                          content:
+                                              Text('Language set to English')),
                                     );
                                   },
                                 ),
                                 ListTile(
-                                  title: const Text('Hindi'),
+                                  title: const Text('Tamil'),
                                   onTap: () {
-                                    localizationService.currentLocale = const Locale('hi');
+                                    localizationService.currentLocale =
+                                        const Locale('ta');
                                     Navigator.pop(context);
                                     ScaffoldMessenger.of(context).showSnackBar(
-                                      const SnackBar(content: Text('Language set to Hindi')),
+                                      const SnackBar(
+                                          content:
+                                              Text('Language set to Tamil')),
                                     );
                                   },
                                 ),

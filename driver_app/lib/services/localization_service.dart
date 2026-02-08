@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 
 class LocalizationService extends ChangeNotifier {
   Locale _currentLocale = const Locale('en');
-  List<Locale> supportedLocales = [const Locale('en'), const Locale('hi')];
+  List<Locale> supportedLocales = [const Locale('en'), const Locale('ta')];
   List<LocalizationsDelegate> delegates = [];
 
   Locale get currentLocale => _currentLocale;
