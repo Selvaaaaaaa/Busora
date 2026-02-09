@@ -67,7 +67,7 @@ function About() {
       </div>
 
       {/* Hero Section */}
-      <section className="relative pt-32 pb-16 px-4 sm:px-6 lg:px-8 text-center">
+      <section className="relative pt-24 lg:pt-32 pb-16 px-4 sm:px-6 lg:px-8 text-center">
         <div className="max-w-4xl mx-auto">
           <img
             src="/logo.png"
@@ -75,7 +75,7 @@ function About() {
             className="mx-auto mb-6 h-16 w-auto drop-shadow-lg"
           />
 
-          <h1 className="text-5xl md:text-6xl font-extrabold bg-gradient-to-r from-blue-600 via-purple-600 to-emerald-600 bg-clip-text text-transparent drop-shadow-lg mb-6">
+          <h1 className="text-4xl md:text-5xl lg:text-6xl font-extrabold bg-gradient-to-r from-blue-600 via-purple-600 to-emerald-600 bg-clip-text text-transparent drop-shadow-lg mb-6">
             {t("about_title", "About YatraOne")}
           </h1>
           <p className="text-lg md:text-xl text-gray-700 font-medium leading-relaxed">
@@ -143,12 +143,12 @@ function About() {
       {/* Why Choose Us Section */}
       <section className="relative px-4 sm:px-6 lg:px-8 pb-24">
         <div className="max-w-5xl mx-auto text-center">
-            <h2 className="text-3xl font-bold text-blue-700 mb-6">
-              {t("about_why_title", "Why Choose YatraOne?")}
-            </h2>
-            <p className="text-gray-700 leading-relaxed text-lg">
-              {t("about_why_desc", "Unlike traditional transport apps, YatraOne combines safety, rewards, and analytics to create a truly holistic travel experience. From your first ride of the day to the last, our platform ensures peace of mind and a sense of contribution4towards both your personal journey and the planet.")}
-            </p>
+          <h2 className="text-3xl font-bold text-blue-700 mb-6">
+            {t("about_why_title", "Why Choose YatraOne?")}
+          </h2>
+          <p className="text-gray-700 leading-relaxed text-lg">
+            {t("about_why_desc", "Unlike traditional transport apps, YatraOne combines safety, rewards, and analytics to create a truly holistic travel experience. From your first ride of the day to the last, our platform ensures peace of mind and a sense of contribution4towards both your personal journey and the planet.")}
+          </p>
         </div>
       </section>
 
@@ -160,6 +160,11 @@ function About() {
         >
           <span className="text-2xl">←</span> {t("Back", "Back")}
         </button>
+      </div>
+
+      {/* Footer */}
+      <div className="mt-auto">
+        <Footer />
       </div>
     </div>
   );

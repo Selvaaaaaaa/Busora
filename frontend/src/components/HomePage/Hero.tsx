@@ -356,17 +356,17 @@ function Hero() {
       </div>
 
       {/* Mobile Hero Section */}
-      <div className="block lg:hidden min-h-screen flex flex-col justify-center items-center relative pt-20 pb-8 px-0">
+      <div className="block lg:hidden min-h-screen flex flex-col justify-center items-center relative pt-12 pb-8 px-0">
         {/* Glassy overlay for extra pop */}
         <div className="absolute inset-0 z-0 pointer-events-none">
           <div className="absolute inset-0 bg-gradient-to-br from-blue-100/60 via-purple-100/40 to-emerald-100/40 dark:from-blue-900/40 dark:via-purple-900/30 dark:to-emerald-900/30" />
           <div className="absolute bottom-0 left-0 w-full h-1/3 bg-gradient-to-t from-white/80 to-transparent dark:from-gray-900/80" />
         </div>
         {/* Main Hero Card */}
-        <div className="mx-3 mt-8 rounded-3xl shadow-2xl border border-white/40 bg-white/80 dark:bg-gray-900/80 backdrop-blur-2xl p-7 relative z-10 animate-fade-in-up flex flex-col items-center w-full max-w-lg">
-          <h1 className="text-5xl font-extrabold leading-tight bg-gradient-to-r from-blue-600 via-purple-600 to-emerald-600 bg-clip-text text-transparent drop-shadow-lg animate-fade-in">{t('hero.brand_title', 'Busora')}</h1>
-          <span className="text-xl font-bold text-blue-700 block animate-fade-in delay-100">{t('hero.brand_subtitle', 'Smart, Safe & Rewarding Bus Journeys')}</span>
-          <p className="text-base text-gray-700 leading-relaxed max-w-md mx-auto animate-fade-in delay-200">
+        <div className="mx-3 mt-4 rounded-3xl shadow-2xl border border-white/40 bg-white/80 dark:bg-gray-900/80 backdrop-blur-2xl p-6 relative z-10 animate-fade-in-up flex flex-col items-center w-full max-w-lg">
+          <h1 className="text-4xl font-extrabold leading-tight bg-gradient-to-r from-blue-600 via-purple-600 to-emerald-600 bg-clip-text text-transparent drop-shadow-lg animate-fade-in">{t('hero.brand_title', 'Busora')}</h1>
+          <span className="text-lg font-bold text-blue-700 block animate-fade-in delay-100">{t('hero.brand_subtitle', 'Smart, Safe & Rewarding Bus Journeys')}</span>
+          <p className="text-sm text-gray-700 leading-relaxed max-w-md mx-auto animate-fade-in delay-200 mt-2">
             {t('hero.brand_desc', 'Experience India’s next-gen transit platform:')}<span className="font-bold text-blue-700"> {t('hero.brand_live_tracking', 'Live Tracking')}</span>,<span className="font-bold text-red-500"> {t('hero.brand_sos_safety', 'SOS Safety')}</span>,<span className="font-bold text-emerald-600"> {t('hero.brand_smart_analytics', 'Smart Analytics')}</span>, {t('hero.brand_and', 'and')} <span className="font-bold text-purple-600">{t('hero.brand_rewards', 'Rewards')}</span>.
           </p>
           <div className="flex flex-col gap-4 mt-8 w-full items-center">
