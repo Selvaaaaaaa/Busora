@@ -73,4 +73,87 @@ jobs:
       - name: Run tests (if present)
         run: pytest || echo "⚠️ No tests found"
 
-  
+  # =======================
+  # Driver App (Flutter)
+  # =======================
+  driver_app:
+    name: Driver App CI (Flutter)
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: driver_app
+    outputs:
+      changed: ${{ steps.filter.outputs.driver_app }}
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Check for driver_app changes
+        uses: dorny/paths-filter@v3
+        id: filter
+        with:
+          filters: |
+            driver_app:
+              - 'driver_app/**'
+
+      - name: Setup Flutter
+        if: steps.filter.outputs.driver_app == 'true'
+        uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+
+      - name: Install dependencies
+        if: steps.filter.outputs.driver_app == 'true'
+        run: flutter pub get
+
+      - name: Static analysis
+        if: steps.filter.outputs.driver_app == 'true'
+        run: flutter analyze
+
+      - name: Build APK (release)
+        if: steps.filter.outputs.driver_app == 'true'
+        run: flutter build apk --release --dart-define=API_BASE_URL=${{ secrets.API_BASE_URL }}
+
+      - name: Upload APK artifact
+        if: steps.filter.outputs.driver_app == 'true'
+        uses: actions/upload-artifact@v4
+        with:
+          name: driver-app-release-apk
+          path: driver_app/build/app/outputs/flutter-apk/app-release.apk
+
+  # =======================
+  # Release APK (only on push to main + driver_app changes)
+  # =======================
+  release_apk:
+    name: Release APK
+    needs: driver_app
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main' && needs.driver_app.outputs.changed == 'true'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Download APK artifact
+        uses: actions/download-artifact@v4
+        with:
+          name: driver-app-release-apk
+
+      - name: Get version from pubspec
+        id: version
+        run: |
+          VERSION=$(grep '^version:' driver_app/pubspec.yaml | sed 's/version: //')
+          echo "version=$VERSION" >> "$GITHUB_OUTPUT"
+
+      - name: Create GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: driver-app-v${{ steps.version.outputs.version }}-${{ github.run_number }}
+          name: Driver App v${{ steps.version.outputs.version }} (Build ${{ github.run_number }})
+          body: |
+            Automated release from CI.
+            Commit: ${{ github.sha }}
+          files: app-release.apk
