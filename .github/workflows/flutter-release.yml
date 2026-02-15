@@ -29,7 +29,7 @@ jobs:
         run: flutter analyze
 
       - name: Build APK (release)
-        run: flutter build apk --release
+        run: flutter build apk --debug --dart-define=API_BASE_URL=${{ secrets.API_BASE_URL }}
 
       - name: Create GitHub Release
         uses: softprops/action-gh-release@v2

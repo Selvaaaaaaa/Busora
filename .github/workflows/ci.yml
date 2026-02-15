@@ -73,37 +73,4 @@ jobs:
       - name: Run tests (if present)
         run: pytest || echo "⚠️ No tests found"
 
-  # =======================
-  # Driver App (Flutter)
-  # =======================
-  driver_app:
-    name: Driver App CI (Flutter)
-    runs-on: ubuntu-latest
-
-    defaults:
-      run:
-        working-directory: driver_app
-
-    steps:
-      - name: Checkout repository
-        uses: actions/checkout@v4
-
-      - name: Setup Flutter
-        uses: subosito/flutter-action@v2
-        with:
-          channel: stable
-
-      - name: Install dependencies
-        run: flutter pub get
-
-      - name: Static analysis
-        run: flutter analyze
-
-      - name: Build APK (debug)
-        run: flutter build apk --debug --dart-define=API_BASE_URL=${{ secrets.API_BASE_URL }}
-
-      - name: Upload APK artifact
-        uses: actions/upload-artifact@v4
-        with:
-          name: driver-app-debug-apk
-          path: driver_app/build/app/outputs/flutter-apk/app-debug.apk
+  
