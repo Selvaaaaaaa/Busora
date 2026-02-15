@@ -251,10 +251,10 @@ class _MainScreenState extends State<MainScreen> {
         centerTitle: true,
         elevation: 0,
       ),
-      body: WillPopScope(
-        onWillPop: () async {
-          await SystemNavigator.pop();
-          return false;
+      body: PopScope(
+        canPop: false,
+        onPopInvokedWithResult: (didPop, result) async {
+          if (!didPop) await SystemNavigator.pop();
         },
         child: SafeArea(
           child: Center(
@@ -290,7 +290,7 @@ class _MainScreenState extends State<MainScreen> {
                               Switch.adaptive(
                                 value: _online,
                                 onChanged: (val) => _toggleOnline(val),
-                                activeColor:
+                                activeTrackColor:
                                     Theme.of(context).colorScheme.primary,
                               ),
                               const SizedBox(width: 8),
@@ -469,7 +469,7 @@ class _QuickAccessButton extends StatelessWidget {
     final iconSize = (size * 0.36).clamp(22.0, 32.0);
     final fontSize = (size * 0.16).clamp(11.0, 14.0);
     return Material(
-      color: Theme.of(context).colorScheme.primary.withOpacity(0.08),
+      color: Theme.of(context).colorScheme.primary.withValues(alpha: 0.08),
       borderRadius: BorderRadius.circular(20),
       child: InkWell(
         onTap: onTap,

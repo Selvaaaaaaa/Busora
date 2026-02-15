@@ -342,14 +342,16 @@ class _ProfileScreenState extends State<ProfileScreen> {
                                       future: DriverService.getActivityLog(
                                           _profile!['id']),
                                       builder: (context, snapshot) {
-                                        if (!snapshot.hasData)
+                                        if (!snapshot.hasData) {
                                           return const Padding(
                                               padding: EdgeInsets.all(8),
                                               child:
                                                   CircularProgressIndicator());
+                                        }
                                         final logs = snapshot.data!;
-                                        if (logs.isEmpty)
+                                        if (logs.isEmpty) {
                                           return const Text('No activity yet');
+                                        }
                                         return Column(
                                           children: logs
                                               .map((log) => ListTile(
