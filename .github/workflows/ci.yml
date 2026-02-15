@@ -4,6 +4,12 @@ on:
   push:
     branches: [ main ]
   pull_request:
+  workflow_dispatch:
+    inputs:
+      force_driver_build:
+        description: 'Force driver app build & release'
+        type: boolean
+        default: true
 
 jobs:
   # =======================
@@ -99,25 +105,25 @@ jobs:
               - 'driver_app/**'
 
       - name: Setup Flutter
-        if: steps.filter.outputs.driver_app == 'true'
+        if: steps.filter.outputs.driver_app == 'true' || github.event_name == 'workflow_dispatch'
         uses: subosito/flutter-action@v2
         with:
           channel: stable
 
       - name: Install dependencies
-        if: steps.filter.outputs.driver_app == 'true'
+        if: steps.filter.outputs.driver_app == 'true' || github.event_name == 'workflow_dispatch'
         run: flutter pub get
 
       - name: Static analysis
-        if: steps.filter.outputs.driver_app == 'true'
+        if: steps.filter.outputs.driver_app == 'true' || github.event_name == 'workflow_dispatch'
         run: flutter analyze
 
       - name: Build APK (release)
-        if: steps.filter.outputs.driver_app == 'true'
+        if: steps.filter.outputs.driver_app == 'true' || github.event_name == 'workflow_dispatch'
         run: flutter build apk --release --dart-define=API_BASE_URL=${{ secrets.API_BASE_URL }}
 
       - name: Upload APK artifact
-        if: steps.filter.outputs.driver_app == 'true'
+        if: steps.filter.outputs.driver_app == 'true' || github.event_name == 'workflow_dispatch'
         uses: actions/upload-artifact@v4
         with:
           name: driver-app-release-apk
@@ -129,7 +135,7 @@ jobs:
   release_apk:
     name: Release APK
     needs: driver_app
-    if: github.event_name == 'push' && github.ref == 'refs/heads/main' && needs.driver_app.outputs.changed == 'true'
+    if: (github.event_name == 'push' && github.ref == 'refs/heads/main' && needs.driver_app.outputs.changed == 'true') || github.event_name == 'workflow_dispatch'
     runs-on: ubuntu-latest
     permissions:
       contents: write
