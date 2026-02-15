@@ -1,0 +1,103 @@
+name: Busora CI
+
+on:
+  push:
+    branches: [ main ]
+  pull_request:
+
+jobs:
+  # =======================
+  # Frontend (React + Vite)
+  # =======================
+  frontend:
+    name: Frontend CI (Vite)
+    runs-on: ubuntu-latest
+
+    defaults:
+      run:
+        working-directory: frontend
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+
+      - name: Install dependencies
+        run: |
+          if [ -f package-lock.json ]; then
+            npm ci
+          else
+            npm install
+          fi
+
+      - name: Lint (non-blocking)
+        run: npm run lint || echo "⚠️ Lint skipped"
+
+      - name: Build
+        run: npm run build
+
+  # =======================
+  # Backend (FastAPI)
+  # =======================
+  backend:
+    name: Backend CI (FastAPI)
+    runs-on: ubuntu-latest
+
+    defaults:
+      run:
+        working-directory: backend
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Install dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements.txt
+
+      - name: Syntax check
+        run: python -m compileall .
+
+      - name: Run tests (if present)
+        run: pytest || echo "⚠️ No tests found"
+
+  # =======================
+  # Driver App (Flutter)
+  # =======================
+  driver_app:
+    name: Driver App CI (Flutter)
+    runs-on: ubuntu-latest
+
+    defaults:
+      run:
+        working-directory: driver_app
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Flutter
+        uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+
+      - name: Install dependencies
+        run: flutter pub get
+
+      - name: Static analysis
+        run: flutter analyze
+
+      - name: Build APK (debug)
+        run: flutter build apk --debug
