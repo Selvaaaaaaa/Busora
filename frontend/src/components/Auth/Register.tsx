@@ -35,7 +35,7 @@ const Register: React.FC = () => {
   const [otpVerified, setOtpVerified] = useState(false);
   const [showTerms, setShowTerms] = useState(false);
   const [showPrivacy, setShowPrivacy] = useState(false);
-  const _timerRef = useRef<ReturnType<typeof setTimeout> | null>(null);  
+  const _timerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const navigate = useNavigate();
   const { register } = useAuth();
   const { sendOtp, verifyOtp } = authAPI;
@@ -167,39 +167,15 @@ const Register: React.FC = () => {
     setFormData(prev => ({ ...prev, [name]: type === 'checkbox' ? checked : value }));
   };
 
-  // Floating label class helper
-  const floatingLabelClass = (value: string) =>
-    `absolute left-10 transition-all duration-200 pointer-events-none ${value ? '-top-2 text-sm text-blue-600' : 'top-3 text-gray-400 text-base'
-    }`;
-
   return (
-    <div className="min-h-screen flex flex-col relative overflow-hidden bg-gradient-to-br from-blue-50 via-purple-100 to-pink-50 dark:from-gray-900 dark:via-gray-950 dark:to-gray-900">
-      {/* Animated glassy gradient background, like Login */}
-      <div className="pointer-events-none select-none absolute inset-0 z-0 overflow-hidden">
-        <div className="absolute -top-32 left-1/2 -translate-x-1/2 w-[120vw] h-96 bg-gradient-to-r from-blue-300/30 via-purple-300/20 to-pink-300/30 blur-3xl animate-gradient-wave rounded-full"></div>
-        {[...Array(18)].map((_, i) => (
-          <div
-            key={i}
-            className="absolute rounded-full opacity-40 animate-pulse"
-            style={{
-              width: `${12 + Math.random() * 16}px`,
-              height: `${12 + Math.random() * 16}px`,
-              left: `${Math.random() * 100}%`,
-              top: `${Math.random() * 100}%`,
-              background: `radial-gradient(circle at 50% 50%, #fff7, #fff0 70%)`,
-              filter: 'blur(1.5px)',
-              animationDelay: `${Math.random() * 2}s`,
-            }}
-          />
-        ))}
-      </div>
+    <div className="min-h-screen flex flex-col bg-slate-900">
       {/* Navbar */}
       <div className="w-full z-50">
         <HeroNav />
       </div>
 
       {/* Main Form */}
-      <div className="flex-1 flex items-center justify-center py-12 px-4 sm:px-6 lg:px-8 relative">
+      <div className="flex-1 flex items-center justify-center py-12 px-4 sm:px-6 lg:px-8">
         <Toaster position="top-center" />
         {showConfetti && <Confetti width={window.innerWidth} height={window.innerHeight} />}
 
@@ -207,11 +183,11 @@ const Register: React.FC = () => {
           initial={{ opacity: 0, y: 20 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ duration: 0.8 }}
-          className="max-w-md w-full space-y-8 bg-white/90 backdrop-blur-xl rounded-3xl shadow-2xl border border-gray-200 p-8"
+          className="max-w-md w-full bg-slate-800 border border-slate-700 rounded-2xl shadow-lg p-8"
         >
           <div className="text-center">
             <Link to="/" className="inline-flex items-center space-x-2 mb-6">
-              <img src={Logo} alt="Busora Logo" className="h-16 w-auto mb-2 inline-block drop-shadow-lg" />
+              <img src={Logo} alt="Busora Logo" className="h-8 w-auto mb-2 inline-block" />
             </Link>
 
             {/* Step Indicator */}
@@ -219,257 +195,297 @@ const Register: React.FC = () => {
               {[1, 2, 3].map((s) => (
                 <div
                   key={s}
-                  className={`h-2 w-8 rounded-full ${step === s ? 'bg-blue-600' : 'bg-gray-200'} transition-all`}
+                  className={`h-1.5 w-8 rounded-full ${step === s ? 'bg-blue-600' : 'bg-slate-700'} transition-all`}
                 />
               ))}
             </div>
 
-            <h2 className="text-3xl font-bold text-gray-900">{t('register_title', 'Create your account')}</h2>
-            <p className="mt-2 text-gray-600">{t('register_subtitle', 'Join thousands of smart commuters')}</p>
+            <h2 className="text-2xl font-bold text-white">{t('register_title', 'Create your account')}</h2>
+            <p className="mt-2 text-sm text-slate-400">{t('register_subtitle', 'Join thousands of smart commuters')}</p>
           </div>
 
-          <motion.div
-            initial={{ opacity: 0, scale: 0.95 }}
-            animate={{ opacity: 1, scale: 1 }}
-            transition={{ delay: 0.1, duration: 0.5 }}
-            className="bg-white rounded-2xl shadow-xl p-8 border border-gray-200"
-          >
-            <form onSubmit={handleRegister} className="space-y-6">
-              {/* Name */}
-              <div className="grid grid-cols-2 gap-4">
+          <form onSubmit={handleRegister} className="mt-8 space-y-5">
+            {/* Name */}
+            <div className="grid grid-cols-2 gap-4">
+              <div>
+                <label className="block text-xs font-medium text-slate-400 uppercase tracking-wider mb-1">
+                  {t('register_first_name', 'First Name *')}
+                </label>
                 <div className="relative">
-                  <label className={floatingLabelClass(formData.firstName)}>{t('register_first_name', 'First Name *')}</label>
-                  <User className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400 w-5 h-5" />
+                  <User className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-500 w-4 h-4" />
                   <input
                     type="text"
                     name="firstName"
                     value={formData.firstName}
                     onChange={handleChange}
-                    placeholder=" "
-                    className={`w-full pl-10 pr-4 py-3 border ${formData.firstName ? 'border-green-400' : 'border-gray-300'} rounded-lg focus:ring-2 focus:ring-blue-400 focus:border-blue-400 ${isLoading ? 'opacity-60 cursor-not-allowed' : ''}`}
-                    required
-                    disabled={isLoading}
-                  />
-                </div>
-                <div className="relative">
-                  <label className={floatingLabelClass(formData.lastName)}>{t('register_last_name', 'Last Name *')}</label>
-                  <input
-                    type="text"
-                    name="lastName"
-                    value={formData.lastName}
-                    onChange={handleChange}
-                    placeholder=" "
-                    className={`w-full pl-4 pr-4 py-3 border ${formData.lastName ? 'border-green-400' : 'border-gray-300'} rounded-lg focus:ring-2 focus:ring-blue-400 focus:border-blue-400 ${isLoading ? 'opacity-60 cursor-not-allowed' : ''}`}
+                    placeholder={t('register_first_name', 'First Name *')}
+                    className={`w-full pl-10 pr-4 py-2.5 bg-slate-900 border border-slate-700 rounded-lg text-white text-sm placeholder-slate-500 focus:outline-none focus:border-blue-500 focus:ring-1 focus:ring-blue-500 transition-colors ${isLoading ? 'opacity-60 cursor-not-allowed' : ''}`}
                     required
                     disabled={isLoading}
                   />
                 </div>
               </div>
+              <div>
+                <label className="block text-xs font-medium text-slate-400 uppercase tracking-wider mb-1">
+                  {t('register_last_name', 'Last Name *')}
+                </label>
+                <input
+                  type="text"
+                  name="lastName"
+                  value={formData.lastName}
+                  onChange={handleChange}
+                  placeholder={t('register_last_name', 'Last Name *')}
+                  className={`w-full px-4 py-2.5 bg-slate-900 border border-slate-700 rounded-lg text-white text-sm placeholder-slate-500 focus:outline-none focus:border-blue-500 focus:ring-1 focus:ring-blue-500 transition-colors ${isLoading ? 'opacity-60 cursor-not-allowed' : ''}`}
+                  required
+                  disabled={isLoading}
+                />
+              </div>
+            </div>
 
-              {/* Email with Send OTP */}
-              <div className="relative flex items-center">
-                <div className="flex-1">
-                  <label className={floatingLabelClass(formData.email)}>{t('register_email', 'Email *')}</label>
-                  <Mail className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400 w-5 h-5" />
+            {/* Email with Send OTP */}
+            <div>
+              <label className="block text-xs font-medium text-slate-400 uppercase tracking-wider mb-1">
+                {t('register_email', 'Email *')}
+              </label>
+              <div className="flex items-center gap-2">
+                <div className="relative flex-1">
+                  <Mail className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-500 w-4 h-4" />
                   <input
                     type="email"
                     name="email"
                     value={formData.email}
                     onChange={handleChange}
-                    placeholder=" "
-                    className={`w-full pl-10 pr-4 py-3 border ${formData.email ? 'border-green-400' : 'border-gray-300'} rounded-lg focus:ring-2 focus:ring-blue-400 focus:border-blue-400 ${isLoading ? 'opacity-60 cursor-not-allowed' : ''}`}
+                    placeholder={t('register_email', 'Email *')}
+                    className={`w-full pl-10 pr-4 py-2.5 bg-slate-900 border border-slate-700 rounded-lg text-white text-sm placeholder-slate-500 focus:outline-none focus:border-blue-500 focus:ring-1 focus:ring-blue-500 transition-colors ${isLoading ? 'opacity-60 cursor-not-allowed' : ''}`}
                     required
                     disabled={otpSent || isLoading}
                   />
                 </div>
                 <button
                   type="button"
-                  className="ml-2 px-3 py-2 bg-blue-600 text-white rounded-lg text-sm font-semibold disabled:opacity-60"
+                  className="px-3 py-2.5 bg-blue-600 hover:bg-blue-700 text-white rounded-lg text-xs font-semibold transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
                   onClick={handleSendOtp}
                   disabled={isLoading || otpSent}
                 >
                   {otpSent ? t('register_otp_sent', 'OTP Sent') : isLoading ? t('register_sending_otp', 'Sending...') : t('register_send_otp', 'Send OTP')}
                 </button>
               </div>
+            </div>
 
-              {/* OTP input (show only if OTP sent and not verified) */}
-              {otpSent && !otpVerified && (
-                <div className="flex items-center gap-2">
-                  <input
-                    type="text"
-                    value={otp}
-                    onChange={e => setOtp(e.target.value)}
-                    className={`w-full px-4 py-3 border ${otp.length === 6 ? 'border-green-400' : 'border-gray-300'} rounded-lg focus:ring-2 focus:ring-blue-400 focus:border-blue-400 ${verifyingOtp ? 'opacity-60 cursor-not-allowed' : ''}`}
-                    placeholder={t('register_otp_placeholder', 'Enter OTP')}
-                    required
-                    disabled={verifyingOtp}
-                  />
-                  <button
-                    type="button"
-                    className="px-3 py-2 bg-green-600 text-white rounded-lg text-sm font-semibold disabled:opacity-60"
-                    onClick={handleOtpVerify}
-                    disabled={verifyingOtp}
-                  >
-                    {verifyingOtp ? t('register_verifying_otp', 'Verifying...') : t('register_verify_otp', 'Verify OTP')}
-                  </button>
-                  <button
-                    type="button"
-                    className="px-2 py-2 bg-gray-200 text-gray-700 rounded-lg text-xs font-semibold"
-                    onClick={() => {
-                      setOtpSent(false);
-                      setOtp('');
-                      setOtpVerified(false);
-                    }}
-                    disabled={verifyingOtp}
-                  >
-                    {t('register_change_email', 'Change Email')}
-                  </button>
-                </div>
-              )}
+            {/* OTP input (show only if OTP sent and not verified) */}
+            {otpSent && !otpVerified && (
+              <div className="flex items-center gap-2">
+                <input
+                  type="text"
+                  value={otp}
+                  onChange={e => setOtp(e.target.value)}
+                  className={`w-full px-4 py-2.5 bg-slate-900 border border-slate-700 rounded-lg text-white text-sm placeholder-slate-500 focus:outline-none focus:border-blue-500 focus:ring-1 focus:ring-blue-500 transition-colors ${verifyingOtp ? 'opacity-60 cursor-not-allowed' : ''}`}
+                  placeholder={t('register_otp_placeholder', 'Enter OTP')}
+                  required
+                  disabled={verifyingOtp}
+                />
+                <button
+                  type="button"
+                  className="px-3 py-2.5 bg-emerald-600 hover:bg-emerald-700 text-white rounded-lg text-xs font-semibold transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+                  onClick={handleOtpVerify}
+                  disabled={verifyingOtp}
+                >
+                  {verifyingOtp ? t('register_verifying_otp', 'Verifying...') : t('register_verify_otp', 'Verify OTP')}
+                </button>
+                <button
+                  type="button"
+                  className="px-2 py-2.5 bg-slate-700 hover:bg-slate-600 text-slate-300 rounded-lg text-xs font-semibold transition-colors"
+                  onClick={() => {
+                    setOtpSent(false);
+                    setOtp('');
+                    setOtpVerified(false);
+                  }}
+                  disabled={verifyingOtp}
+                >
+                  {t('register_change_email', 'Change Email')}
+                </button>
+              </div>
+            )}
 
-              {/* OTP verified message */}
-              {otpVerified && (
-                <div className="text-green-600 text-sm font-semibold mb-2">
-                  {t('register_otp_verified', 'OTP verified! You can now complete registration.')}
-                </div>
-              )}
+            {/* OTP verified message */}
+            {otpVerified && (
+              <div className="text-emerald-400 text-xs font-semibold">
+                {t('register_otp_verified', 'OTP verified! You can now complete registration.')}
+              </div>
+            )}
 
-              {/* Phone */}
+            {/* Phone */}
+            <div>
+              <label className="block text-xs font-medium text-slate-400 uppercase tracking-wider mb-1">
+                {t('register_phone', 'Phone Number *')}
+              </label>
               <div className="relative">
-                <label className={floatingLabelClass(formData.phone)}>{t('register_phone', 'Phone Number *')}</label>
-                <Phone className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400 w-5 h-5" />
+                <Phone className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-500 w-4 h-4" />
                 <input
                   type="tel"
                   name="phone"
                   value={formData.phone}
                   onChange={handleChange}
-                  placeholder=" "
-                  className={`w-full pl-10 pr-4 py-3 border ${formData.phone.length >= 10 ? 'border-green-400' : 'border-gray-300'} rounded-lg focus:ring-2 focus:ring-blue-400 focus:border-blue-400 ${isLoading ? 'opacity-60 cursor-not-allowed' : ''}`}
+                  placeholder={t('register_phone', 'Phone Number *')}
+                  className={`w-full pl-10 pr-4 py-2.5 bg-slate-900 border border-slate-700 rounded-lg text-white text-sm placeholder-slate-500 focus:outline-none focus:border-blue-500 focus:ring-1 focus:ring-blue-500 transition-colors ${isLoading ? 'opacity-60 cursor-not-allowed' : ''}`}
                   required
                   disabled={isLoading}
                 />
               </div>
+            </div>
 
-              {/* Password */}
-              <div className="grid grid-cols-1 gap-4">
+            {/* Password */}
+            <div className="space-y-4">
+              <div>
+                <label className="block text-xs font-medium text-slate-400 uppercase tracking-wider mb-1">
+                  {t('register_password', 'Password *')}
+                </label>
                 <div className="relative">
-                  <label className={floatingLabelClass(formData.password)}>{t('register_password', 'Password *')}</label>
-                  <Lock className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400 w-5 h-5" />
+                  <Lock className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-500 w-4 h-4" />
                   <input
                     type={showPassword ? 'text' : 'password'}
                     name="password"
                     value={formData.password}
                     onChange={handleChange}
-                    placeholder=" "
-                    className={`w-full pl-10 pr-12 py-3 border ${formData.password.length >= 8 ? 'border-green-400' : 'border-gray-300'} rounded-lg focus:ring-2 focus:ring-blue-400 focus:border-blue-400 ${isLoading ? 'opacity-60 cursor-not-allowed' : ''}`}
+                    placeholder={t('register_password', 'Password *')}
+                    className={`w-full pl-10 pr-10 py-2.5 bg-slate-900 border border-slate-700 rounded-lg text-white text-sm placeholder-slate-500 focus:outline-none focus:border-blue-500 focus:ring-1 focus:ring-blue-500 transition-colors ${isLoading ? 'opacity-60 cursor-not-allowed' : ''}`}
                     required
                     disabled={isLoading}
                   />
                   <button
                     type="button"
                     onClick={() => setShowPassword(!showPassword)}
-                    className="absolute right-3 top-1/2 transform -translate-y-1/2 text-gray-400 hover:text-gray-600"
+                    className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-500 hover:text-slate-300 transition-colors"
                     tabIndex={-1}
                     disabled={isLoading}
                   >
-                    {showPassword ? <EyeOff className="w-5 h-5" /> : <Eye className="w-5 h-5" />}
+                    {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
                   </button>
                 </div>
+                {/* Password strength bar */}
+                {formData.password && (
+                  <div className="mt-2 flex gap-1">
+                    {(() => {
+                      let strength = 0;
+                      if (formData.password.length >= 8) strength++;
+                      if (/[A-Z]/.test(formData.password)) strength++;
+                      if (/[0-9]/.test(formData.password)) strength++;
+                      if (/[!@#$%^&*()_+\-=[\]{};':",.<>/?]/.test(formData.password)) strength++;
+                      const colors = ['bg-red-500', 'bg-orange-500', 'bg-yellow-500', 'bg-emerald-500'];
+                      return [0, 1, 2, 3].map(i => (
+                        <div
+                          key={i}
+                          className={`h-1 flex-1 rounded-full ${i < strength ? colors[strength - 1] : 'bg-slate-700'} transition-colors`}
+                        />
+                      ));
+                    })()}
+                  </div>
+                )}
+              </div>
+              <div>
+                <label className="block text-xs font-medium text-slate-400 uppercase tracking-wider mb-1">
+                  {t('register_confirm_password', 'Confirm Password *')}
+                </label>
                 <div className="relative">
-                  <label className={floatingLabelClass(formData.confirmPassword)}>{t('register_confirm_password', 'Confirm Password *')}</label>
-                  <Lock className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400 w-5 h-5" />
+                  <Lock className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-500 w-4 h-4" />
                   <input
                     type={showConfirmPassword ? 'text' : 'password'}
                     name="confirmPassword"
                     value={formData.confirmPassword}
                     onChange={handleChange}
-                    placeholder=" "
-                    className={`w-full pl-10 pr-12 py-3 border ${(formData.confirmPassword && formData.confirmPassword === formData.password) ? 'border-green-400' : 'border-gray-300'} rounded-lg focus:ring-2 focus:ring-blue-400 focus:border-blue-400 ${isLoading ? 'opacity-60 cursor-not-allowed' : ''}`}
+                    placeholder={t('register_confirm_password', 'Confirm Password *')}
+                    className={`w-full pl-10 pr-10 py-2.5 bg-slate-900 border border-slate-700 rounded-lg text-white text-sm placeholder-slate-500 focus:outline-none focus:border-blue-500 focus:ring-1 focus:ring-blue-500 transition-colors ${isLoading ? 'opacity-60 cursor-not-allowed' : ''}`}
                     required
                     disabled={isLoading}
                   />
                   <button
                     type="button"
                     onClick={() => setShowConfirmPassword(!showConfirmPassword)}
-                    className="absolute right-3 top-1/2 transform -translate-y-1/2 text-gray-400 hover:text-gray-600"
+                    className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-500 hover:text-slate-300 transition-colors"
                     tabIndex={-1}
                     disabled={isLoading}
                   >
-                    {showConfirmPassword ? <EyeOff className="w-5 h-5" /> : <Eye className="w-5 h-5" />}
+                    {showConfirmPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
                   </button>
                 </div>
+                {formData.confirmPassword && formData.confirmPassword !== formData.password && (
+                  <p className="text-red-400 text-xs mt-1">{t('register_passwords_mismatch', 'Passwords do not match')}</p>
+                )}
+                {formData.confirmPassword && formData.confirmPassword === formData.password && (
+                  <p className="text-emerald-400 text-xs mt-1">{t('register_passwords_match', 'Passwords match')}</p>
+                )}
               </div>
+            </div>
 
-              {/* Terms */}
-              <div className="flex items-start">
-                <input
-                  type="checkbox"
-                  name="agreeToTerms"
-                  checked={formData.agreeToTerms}
-                  onChange={handleChange}
-                  className="mt-1 w-4 h-4 text-blue-600 border-gray-300 rounded focus:ring-blue-500"
-                  required
-                  disabled={isLoading}
-                />
-                <p className="ml-3 text-sm text-gray-600">
-                  {t('register_agree_to', 'I agree to the')}{' '}
-                  <button
-                    type="button"
-                    className="text-blue-600 underline"
-                    onClick={() => setShowTerms(true)}
-                  >
-                    {t('Terms of Service', 'Terms')}
-                  </button>{' '}
-                  {t('and', 'and')}{' '}
-                  <button
-                    type="button"
-                    className="text-blue-600 underline"
-                    onClick={() => setShowPrivacy(true)}
-                  >
-                    {t('Privacy Policy', 'Privacy Policy')}
-                  </button>
-                </p>
-              </div>
-
-              <TermsModal open={showTerms} onClose={() => setShowTerms(false)} />
-              <PrivacyModal open={showPrivacy} onClose={() => setShowPrivacy(false)} />
-
-              {/* Register button */}
-              <motion.button
-                type="submit"
-                disabled={!otpVerified || isLoading}
-                whileHover={{ scale: 1.02 }}
-                whileTap={{ scale: 0.98 }}
-                className="w-full bg-gradient-to-r from-blue-600 to-green-600 text-white py-3 rounded-lg font-semibold focus:ring-4 focus:ring-blue-400 transition-all duration-200 disabled:opacity-50 disabled:cursor-not-allowed"
-                aria-busy={isLoading}
-              >
-                {isLoading ? t('register_registering', 'Registering...') : t('register_register', 'Register')}
-              </motion.button>
-            </form>
-
-            {/* Sign in Link */}
-            <div className="mt-6 text-center">
-              <p className="text-gray-600">
-                {t('register_already_have_account', 'Already have an account?')}{' '}
-                <Link to="/login" className="text-blue-600 font-semibold">{t('register_sign_in', 'Sign in')}</Link>
-              </p>
-              <p className="text-gray-600 mt-2">
-                {t('register_forgot_password', 'Forgot your password?')}{' '}
-                <Link to="/reset-password" className="text-blue-600 font-semibold">{t('register_reset_password', 'Reset password')}</Link>
+            {/* Terms */}
+            <div className="flex items-start">
+              <input
+                type="checkbox"
+                name="agreeToTerms"
+                checked={formData.agreeToTerms}
+                onChange={handleChange}
+                className="mt-0.5 w-4 h-4 text-blue-600 bg-slate-900 border-slate-700 rounded focus:ring-blue-500 focus:ring-1"
+                required
+                disabled={isLoading}
+              />
+              <p className="ml-3 text-sm text-slate-400">
+                {t('register_agree_to', 'I agree to the')}{' '}
+                <button
+                  type="button"
+                  className="text-blue-400 hover:text-blue-300 underline transition-colors"
+                  onClick={() => setShowTerms(true)}
+                >
+                  {t('Terms of Service', 'Terms')}
+                </button>{' '}
+                {t('and', 'and')}{' '}
+                <button
+                  type="button"
+                  className="text-blue-400 hover:text-blue-300 underline transition-colors"
+                  onClick={() => setShowPrivacy(true)}
+                >
+                  {t('Privacy Policy', 'Privacy Policy')}
+                </button>
               </p>
             </div>
-          </motion.div>
+
+            <TermsModal open={showTerms} onClose={() => setShowTerms(false)} />
+            <PrivacyModal open={showPrivacy} onClose={() => setShowPrivacy(false)} />
+
+            {/* Register button */}
+            <motion.button
+              type="submit"
+              disabled={!otpVerified || isLoading}
+              whileHover={{ scale: 1.01 }}
+              whileTap={{ scale: 0.98 }}
+              className="w-full bg-blue-600 hover:bg-blue-700 text-white py-2.5 rounded-lg font-semibold text-sm transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+              aria-busy={isLoading}
+            >
+              {isLoading ? t('register_registering', 'Registering...') : t('register_register', 'Register')}
+            </motion.button>
+          </form>
+
+          {/* Sign in Link */}
+          <div className="mt-6 text-center space-y-2">
+            <p className="text-sm text-slate-400">
+              {t('register_already_have_account', 'Already have an account?')}{' '}
+              <Link to="/login" className="text-blue-400 hover:text-blue-300 font-semibold transition-colors">{t('register_sign_in', 'Sign in')}</Link>
+            </p>
+            <p className="text-sm text-slate-400">
+              {t('register_forgot_password', 'Forgot your password?')}{' '}
+              <Link to="/reset-password" className="text-blue-400 hover:text-blue-300 font-semibold transition-colors">{t('register_reset_password', 'Reset password')}</Link>
+            </p>
+          </div>
         </motion.div>
       </div>
 
       {/* Footer */}
-      <footer className="w-full bg-gray-900 text-gray-300 py-6 mt-auto">
+      <footer className="w-full bg-slate-950 text-slate-400 py-6 mt-auto border-t border-slate-800">
         <div className="max-w-7xl mx-auto px-4 flex flex-col md:flex-row items-center justify-between gap-4">
-          <span className="text-sm">© {new Date().getFullYear()} Smart Transit. All rights reserved.</span>
+          <span className="text-xs text-slate-600">© {new Date().getFullYear()} Busora. All rights reserved.</span>
           <div className="flex gap-6 text-sm">
-            <Link to="/about" className="hover:text-blue-400 transition-colors">{t('About Us', 'About')}</Link>
-            <Link to="/contact" className="hover:text-blue-400 transition-colors">{t('Contact Us', 'Contact')}</Link>
-            <Link to="/privacy" className="hover:text-blue-400 transition-colors">{t('Privacy Policy', 'Privacy')}</Link>
+            <Link to="/about" className="text-slate-400 hover:text-blue-400 transition-colors">{t('About Us', 'About')}</Link>
+            <Link to="/contact" className="text-slate-400 hover:text-blue-400 transition-colors">{t('Contact Us', 'Contact')}</Link>
+            <Link to="/privacy" className="text-slate-400 hover:text-blue-400 transition-colors">{t('Privacy Policy', 'Privacy')}</Link>
           </div>
         </div>
       </footer>
