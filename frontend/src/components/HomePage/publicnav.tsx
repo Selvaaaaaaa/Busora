@@ -30,7 +30,7 @@ function HeroNav() {
                             to="/login"
                             className="px-4 py-2 rounded-lg font-medium bg-blue-600 hover:bg-blue-700 text-white transition-colors text-sm"
                         >
-                            {t('publicnav.get_started', 'Get Started')}
+                            {t('publicnav.get_started', 'Login')}
                         </Link>
                     </div>
                 </div>
