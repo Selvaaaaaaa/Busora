@@ -69,8 +69,8 @@ const MobileBusMap: React.FC<MobileBusMapProps> = ({ busId, route, bus, defaultZ
   };
   // State for live bus location
   const wsUrlBase = API.replace(/\/api\/?$/, '').replace(/^http/, 'ws');
-  const [wsFailed, setWsFailed] = useState(false);
-  const [fallbackLocation, setFallbackLocation] = useState<any>(null);
+  const [_wsFailed, setWsFailed] = useState(false);
+  const [_fallbackLocation, _setFallbackLocation] = useState<any>(null);
   console.log('[MobileBusMap] wsUrlBase:', wsUrlBase, 'busId:', busId);
   const busLocation = useBusLocationWebSocket(busId, wsUrlBase, {
     onError: () => setWsFailed(true)
@@ -83,7 +83,7 @@ const MobileBusMap: React.FC<MobileBusMapProps> = ({ busId, route, bus, defaultZ
     if (navigator.onLine && busLocation && busLocation.latitude && busLocation.longitude) {
       localStorage.setItem(CACHE_KEY, JSON.stringify(busLocation));
     }
-  }, [busLocation]);
+  }, [busLocation, CACHE_KEY]);
 
   // If offline, load from cache
   const [offlineLocation, setOfflineLocation] = useState<any>(null);
@@ -92,7 +92,7 @@ const MobileBusMap: React.FC<MobileBusMapProps> = ({ busId, route, bus, defaultZ
       try {
         const cached = localStorage.getItem(CACHE_KEY);
         if (cached) setOfflineLocation(JSON.parse(cached));
-      } catch {}
+      } catch { /* ignored */ }
     }
     function handleOnline() {
       setOfflineLocation(null);
@@ -104,13 +104,13 @@ const MobileBusMap: React.FC<MobileBusMapProps> = ({ busId, route, bus, defaultZ
       window.removeEventListener('offline', handleOffline);
       window.removeEventListener('online', handleOnline);
     };
-  }, [busId]);
-  const [loading, setLoading] = useState(true);
-  const [busAddress, setBusAddress] = useState<string>("");
+  }, [busId, CACHE_KEY]);
+  const [loading, _setLoading] = useState(true);
+  const [_busAddress, setBusAddress] = useState<string>("");
   const [busStatus, setBusStatus] = useState<string>("");
-  const [upcomingStop, setUpcomingStop] = useState<string>("");
-  const [eta, setEta] = useState<string>('N/A');
-  const [avgSpeed, setAvgSpeed] = useState<string>('N/A');
+  const [_upcomingStop, setUpcomingStop] = useState<string>("");
+  const [_eta, setEta] = useState<string>('N/A');
+  const [_avgSpeed, setAvgSpeed] = useState<string>('N/A');
   // Fetch ETA and avg speed when location or route changes
   useEffect(() => {
     async function fetchEta() {
@@ -225,7 +225,6 @@ const MobileBusMap: React.FC<MobileBusMapProps> = ({ busId, route, bus, defaultZ
   // Fallback polling if no WebSocket data for 15s
   useEffect(() => {
     if (busLocation) return;
-    let interval: any;
     const fetchLocation = async () => {
       try {
         const all = await busLocationAPI.getAllLocations();
@@ -239,10 +238,10 @@ const MobileBusMap: React.FC<MobileBusMapProps> = ({ busId, route, bus, defaultZ
         if (busLoc && busLoc.latitude && busLoc.longitude) {
           setBusAddress(`${busLoc.latitude}, ${busLoc.longitude}`);
         }
-      } catch { }
+      } catch { /* ignored */ }
     };
     fetchLocation();
-    interval = setInterval(fetchLocation, 15000);
+    const interval = setInterval(fetchLocation, 15000);
     return () => clearInterval(interval);
   }, [busId, busLocation]);
 

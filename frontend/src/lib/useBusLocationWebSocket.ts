@@ -36,7 +36,7 @@ export function useBusLocationWebSocket(
             timestamp: data.timestamp,
           });
         }
-      } catch {}
+      } catch { /* ignored */ }
     };
     wsRef.current.onerror = () => {
       if (!errorCalled.current && options?.onError) {

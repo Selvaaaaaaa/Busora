@@ -134,7 +134,7 @@ const LostFound: React.FC = () => {
           ...form,
           type: formType,
           reporterId: user.id,
-          status: "open" as "open",
+          status: "open" as const,
           images: imageUrls,
         };
         await lostFoundAPI.reportItem(payload);
@@ -146,7 +146,7 @@ const LostFound: React.FC = () => {
         setImagePreviews([]);
   // Refresh list
   // React Query will refetch automatically if needed
-      } catch (err: any) {
+      } catch {
         toast.error('Failed to report item.');
       } finally {
         setFormLoading(false);

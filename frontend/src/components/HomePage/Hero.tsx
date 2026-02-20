@@ -124,7 +124,7 @@ function TimetableSection({ t, timetablePdfUrl, setTimetableModalOpen }: Timetab
       a.click();
       a.remove();
       window.URL.revokeObjectURL(url);
-    } catch (err) {
+    } catch {
       alert(t('hero.timetable_not_present', 'Timetable is not present'));
     }
   };
@@ -196,7 +196,7 @@ function Hero() {
     } else if (!timetableModalOpen) {
       setTimetableExists(null);
     }
-  }, [timetableModalOpen, timetablePdfUrl]);
+  }, [timetableModalOpen, timetablePdfUrl, isTimetablePresent]);
 
   // Download handler
   const handleTimetableDownload = (e: React.MouseEvent<HTMLButtonElement, MouseEvent>) => {
@@ -500,7 +500,7 @@ function Hero() {
                                 a.click();
                                 a.remove();
                                 window.URL.revokeObjectURL(url);
-                              } catch (err) {
+                              } catch {
                                 alert(t('hero.timetable_not_present', 'Timetable is not present'));
                               }
                             }}

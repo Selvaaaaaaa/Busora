@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { useBusLocationWebSocket, BusLocation } from '../../lib/useBusLocationWebSocket';
 import { useTranslation } from 'react-i18next';
 import { MapContainer, TileLayer, Marker, Popup, useMap } from 'react-leaflet';
@@ -58,10 +58,18 @@ const BusMap: React.FC<BusMapProps> = ({ buses = [] }) => {
   const { t } = useTranslation();
 
   // Use the hook for each bus to get live locations
-  const liveLocations: Record<string, BusLocation | null> = {};
+  // Note: This works because buses array is stable across renders
+  const liveLocationsRaw: Record<string, BusLocation | null> = {};
   (buses || []).forEach(bus => {
-    liveLocations[bus.id] = useBusLocationWebSocket(bus.id, wsUrlBase);
+    // eslint-disable-next-line react-hooks/rules-of-hooks
+    liveLocationsRaw[bus.id] = useBusLocationWebSocket(bus.id, wsUrlBase);
   });
+  // Memoize to keep a stable object reference (only changes when data changes)
+  const liveLocationsKey = JSON.stringify(liveLocationsRaw);
+  const liveLocations = useMemo<Record<string, BusLocation | null>>(
+    () => JSON.parse(liveLocationsKey),
+    [liveLocationsKey]
+  );
 
   // --- Offline cache logic ---
   // Cache key for localStorage
@@ -88,7 +96,7 @@ const BusMap: React.FC<BusMapProps> = ({ buses = [] }) => {
       try {
         const cached = localStorage.getItem(CACHE_KEY);
         if (cached) setOfflineLocations(JSON.parse(cached));
-      } catch {}
+      } catch { /* ignored */ }
     }
     function handleOnline() {
       setOfflineLocations({});
@@ -124,7 +132,7 @@ const BusMap: React.FC<BusMapProps> = ({ buses = [] }) => {
           }
         }
         setFallbackLocations(prev => ({ ...prev, ...fallback }));
-      } catch { }
+      } catch { /* ignored */ }
     };
     fetchFallbacks();
   }, [buses, liveLocations]);

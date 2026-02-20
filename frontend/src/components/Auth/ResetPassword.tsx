@@ -16,11 +16,9 @@ const ResetPassword: React.FC = () => {
   const [newPassword, setNewPassword] = useState('');
   const [step, setStep] = useState<'email' | 'otp'>('email');
   const [loading, setLoading] = useState(false);
-  const [success, setSuccess] = useState('');
+  const [_success] = useState('');
   const navigate = useNavigate();
 
-  // Debounced OTP send
-  // eslint-disable-next-line react-hooks/exhaustive-deps
   // Debounced OTP send
   // eslint-disable-next-line react-hooks/exhaustive-deps
   const debouncedSendOtp = useCallback(

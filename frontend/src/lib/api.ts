@@ -264,25 +264,16 @@ export const authAPI = {
    * Login user and return tokens and user info.
    */
   login: async (email: string, password: string): Promise<{ user: User; access_token: string; refresh_token: string }> => {
-    try {
       const response = await api.post(`${API}/auth/login`, { email, password });
       return response.data;
-    } catch (error: any) {
-      // Consistent error handling
-      throw error;
-    }
   },
 
   /**
    * Register a new user.
    */
   register: async (userData: any): Promise<{ user: User; access_token: string; refresh_token: string }> => {
-    try {
       const response = await api.post(`${API}/auth/register`, userData);
       return response.data;
-    } catch (error: any) {
-      throw error;
-    }
   },
 
   /**
@@ -303,7 +294,6 @@ export const authAPI = {
    * Verify OTP for registration or password reset.
    */
   verifyOtp: async (email: string, otp: string, purpose: 'register' | 'forgot_password'): Promise<any> => {
-    try {
       const res = await api.post(`${API}/auth/verify-otp`, { email, otp, purpose });
 
 
@@ -312,21 +302,13 @@ export const authAPI = {
       }
 
       return res.data;
-
-    } catch (error: any) {
-      throw error;
-    }
   },
 
   /**
    * Reset password using OTP.
    */
   resetPassword: async (email: string, otp: string, new_password: string): Promise<any> => {
-    try {
       return await api.post(`${API}/auth/reset-password`, { email, otp, new_password });
-    } catch (error: any) {
-      throw error;
-    }
   },
 
   /**

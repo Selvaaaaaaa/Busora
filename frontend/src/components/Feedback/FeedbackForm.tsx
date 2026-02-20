@@ -20,7 +20,7 @@ const FeedbackForm: React.FC = () => {
   const [type, setType] = useState<FeedbackType | "">("");
 
   const [loading, setLoading] = useState(false);
-  const [showConfetti, setShowConfetti] = useState(false);
+  const [showConfetti] = useState(false);
   // Remove local error/success state, use toast only
   const navigate = useNavigate();
   const { user } = useAuth();
@@ -56,7 +56,7 @@ const FeedbackForm: React.FC = () => {
         setMessage('');
         setType('complaint');
         setTimeout(() => navigate('/dashboard'), 1500);
-      } catch (err: any) {
+      } catch {
         toast.error(t('feedbackform_error_failed', 'Failed to submit feedback. Please try again.'));
       } finally {
         setLoading(false);

@@ -34,7 +34,7 @@ const NotificationList: React.FC<Props> = ({ userType, userId, onCloseModal, sho
     setHiddenIds(ids => [...ids, id]);
     try {
       await notificationAPI.markAsRead(userType, userId, id);
-    } catch {}
+    } catch { /* ignored */ }
   };
 
   const handleMarkAllAsRead = async () => {
@@ -42,7 +42,7 @@ const NotificationList: React.FC<Props> = ({ userType, userId, onCloseModal, sho
     try {
       await notificationAPI.markAllAsRead(userType, userId);
       setHiddenIds(notifications.map(n => n.id));
-    } catch {}
+    } catch { /* ignored */ }
     setLoadingAll(false);
   };
 
@@ -152,10 +152,9 @@ const NotificationList: React.FC<Props> = ({ userType, userId, onCloseModal, sho
                   setHiddenIds(ids => [...ids, n.id]);
                   try {
                     await notificationAPI.deleteNotification(userType, userId, n.id);
-                  } catch (err) {
+                  } catch (_err) {
                     // Optionally show error to user
-                    // eslint-disable-next-line no-console
-                    console.error('Failed to delete notification', err);
+                    console.error('Failed to delete notification', _err);
                   }
                 }}
               >

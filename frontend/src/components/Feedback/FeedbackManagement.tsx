@@ -15,7 +15,7 @@ const FeedbackManagement: React.FC = () => {
       try {
         const data = await feedbackAPI.getFeedback();
         setFeedbacks(data);
-      } catch (err: any) {
+      } catch {
         setError('Failed to fetch feedbacks.');
       } finally {
         setLoading(false);

@@ -28,6 +28,7 @@ const ContactForm: React.FC = () => {
     isValidEmail(email) &&
     message.trim().length > 0;
 
+  // eslint-disable-next-line react-hooks/exhaustive-deps
   const debouncedSubmit = useCallback(
     debounce(async () => {
       setLoading(true);

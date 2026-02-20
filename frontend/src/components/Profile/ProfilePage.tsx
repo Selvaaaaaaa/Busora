@@ -66,7 +66,7 @@ const ProfilePage: React.FC = () => {
         try {
             const storageRef = ref(storage, `profile_photos/${user.id}/${file.name}`);
             const uploadTask = uploadBytesResumable(storageRef, file);
-            let startTime = Date.now();
+            const startTime = Date.now();
             uploadTask.on('state_changed',
                 (snapshot: any) => {
                     const progress = (snapshot.bytesTransferred / snapshot.totalBytes) * 100;
@@ -134,6 +134,7 @@ const ProfilePage: React.FC = () => {
         });
         userSettingsAPI.getActivityLog(user.id).then(setActivityLog).catch(() => setActivityLog([]));
         userSettingsAPI.loadSettings(user.id).then(settings => setNotificationPrefs(settings.notifications || {})).catch(() => setNotificationPrefs({}));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [user]);
     // Debounced 2FA toggle
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -178,6 +179,7 @@ const ProfilePage: React.FC = () => {
         if (!loading) debouncedProfileSave();
     };
 
+    // eslint-disable-next-line react-hooks/exhaustive-deps
     const debouncedPasswordReset = useCallback(
         debounce(async () => {
             if (!user) return;
@@ -343,6 +345,7 @@ const ProfilePage: React.FC = () => {
                             <div className="flex items-end">
                                 <button
                                     className="px-6 py-2 bg-gradient-to-r from-blue-500 to-purple-500 text-white rounded-full shadow hover:from-blue-600 hover:to-purple-600 transition font-semibold text-base"
+                                    // eslint-disable-next-line react-hooks/exhaustive-deps
                                     onClick={useCallback(debounce(async () => {
                                         if (!user) return;
                                         try {
@@ -388,6 +391,7 @@ const ProfilePage: React.FC = () => {
                         </div>
                         <button
                             className="mt-2 px-6 py-2 bg-gradient-to-r from-blue-500 to-purple-500 text-white rounded-full shadow-lg hover:from-blue-600 hover:to-purple-600 transition font-semibold w-fit self-end tracking-wide text-base"
+                            // eslint-disable-next-line react-hooks/exhaustive-deps
                             onClick={useCallback(debounce(async () => {
                                 if (!user) return;
                                 try {
@@ -445,6 +449,7 @@ const ProfilePage: React.FC = () => {
                         </label>
                         <button
                             className="mt-3 px-7 py-2 bg-gradient-to-r from-blue-500 to-purple-500 text-white rounded-full shadow-lg hover:from-blue-600 hover:to-purple-600 transition font-semibold w-fit tracking-wide text-base"
+                            // eslint-disable-next-line react-hooks/exhaustive-deps
                             onClick={useCallback(debounce(async () => {
                                 if (!user) return;
                                 try {

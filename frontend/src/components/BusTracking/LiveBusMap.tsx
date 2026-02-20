@@ -130,7 +130,7 @@ const LiveBusMap: React.FC<LiveBusMapProps> = ({ busId, route, bus }) => {
     if (navigator.onLine && location && location.latitude && location.longitude) {
       localStorage.setItem(CACHE_KEY, JSON.stringify(location));
     }
-  }, [location]);
+  }, [location, CACHE_KEY]);
 
   // If offline, load from cache
   const [offlineLocation, setOfflineLocation] = React.useState<any>(null);
@@ -139,7 +139,7 @@ const LiveBusMap: React.FC<LiveBusMapProps> = ({ busId, route, bus }) => {
       try {
         const cached = localStorage.getItem(CACHE_KEY);
         if (cached) setOfflineLocation(JSON.parse(cached));
-      } catch {}
+      } catch { /* ignored */ }
     }
     function handleOnline() {
       setOfflineLocation(null);
@@ -151,7 +151,7 @@ const LiveBusMap: React.FC<LiveBusMapProps> = ({ busId, route, bus }) => {
       window.removeEventListener('offline', handleOffline);
       window.removeEventListener('online', handleOnline);
     };
-  }, [busId]);
+  }, [busId, CACHE_KEY]);
   const [busAddress, setBusAddress] = React.useState<string>("");
   const [busStatus, setBusStatus] = React.useState<string>("");
   const [upcomingStop, setUpcomingStop] = React.useState<string>("");
@@ -205,7 +205,7 @@ const LiveBusMap: React.FC<LiveBusMapProps> = ({ busId, route, bus }) => {
           setFallbackLocation(busLoc);
           setBusAddress(`${busLoc.latitude}, ${busLoc.longitude}`);
         }
-      } catch {}
+      } catch { /* ignored */ }
     };
     fetchFallback();
     return () => { cancelled = true; };
@@ -326,7 +326,7 @@ const LiveBusMap: React.FC<LiveBusMapProps> = ({ busId, route, bus }) => {
             <Marker position={routeLine[0]} icon={startIcon}>
               <Popup>
                 <b>Start Point</b><br />
-                {route.route_name}
+                {route?.route_name}
               </Popup>
             </Marker>
           )}
@@ -335,7 +335,7 @@ const LiveBusMap: React.FC<LiveBusMapProps> = ({ busId, route, bus }) => {
             <Marker position={routeLine[1]} icon={endIcon}>
               <Popup>
                 <b>End Point</b><br />
-                {route.route_name}
+                {route?.route_name}
               </Popup>
             </Marker>
           )}
@@ -351,7 +351,7 @@ const LiveBusMap: React.FC<LiveBusMapProps> = ({ busId, route, bus }) => {
                     : null;
               if (!coords) return null;
               return (
-                <Marker position={coords} icon={liveBusIcon}>
+                <Marker position={coords as [number, number]} icon={liveBusIcon}>
               <Popup>
                 <div style={{ minWidth: 200 }}>
                   <div className="font-bold text-blue-700 text-lg mb-1">{t('livebusmap.bus', 'Bus')} {bus?.number || busId}</div>
@@ -385,7 +385,7 @@ const LiveBusMap: React.FC<LiveBusMapProps> = ({ busId, route, bus }) => {
             <Marker position={routeLine[1]} icon={endIcon}>
               <Popup>
                 <b>{t('livebusmap.destination_reached', 'Destination Reached')}</b><br />
-                {route.route_name}
+                {route?.route_name}
               </Popup>
             </Marker>
           )}

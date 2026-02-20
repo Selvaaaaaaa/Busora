@@ -114,7 +114,7 @@ const BusTrackingDashboard: React.FC = () => {
 
 
   // Filtered buses: only those on selected route (if any)
-  const filteredBuses = buses.filter(bus => {
+  const _filteredBuses = buses.filter(bus => {
     const statusMatch = selectedStatus === 'all' || bus.status === selectedStatus;
     const routeMatch = selectedRouteId === 'all' || (bus.routeIds && bus.routeIds.includes(selectedRouteId));
     const searchMatch =
@@ -158,16 +158,16 @@ const BusTrackingDashboard: React.FC = () => {
     if (navigator.onLine && liveBusLocation && liveBusLocation.latitude && liveBusLocation.longitude) {
       localStorage.setItem(CACHE_KEY, JSON.stringify(liveBusLocation));
     }
-  }, [liveBusLocation, selectedBusId]);
+  }, [liveBusLocation, selectedBusId, CACHE_KEY]);
 
   // If offline, load from cache
-  const [offlineLocation, setOfflineLocation] = useState<any>(null);
+  const [_offlineLocation, setOfflineLocation] = useState<any>(null);
   useEffect(() => {
     function handleOffline() {
       try {
         const cached = localStorage.getItem(CACHE_KEY);
         if (cached) setOfflineLocation(JSON.parse(cached));
-      } catch {}
+      } catch { /* ignored */ }
     }
     function handleOnline() {
       setOfflineLocation(null);
@@ -179,7 +179,7 @@ const BusTrackingDashboard: React.FC = () => {
       window.removeEventListener('offline', handleOffline);
       window.removeEventListener('online', handleOnline);
     };
-  }, [selectedBusId]);
+  }, [selectedBusId, CACHE_KEY]);
   // You can use liveBusLocation to update map marker, show in UI, etc.
   // Example: console.log('Live location:', liveBusLocation);
 

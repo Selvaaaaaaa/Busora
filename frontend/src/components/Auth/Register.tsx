@@ -30,18 +30,16 @@ const Register: React.FC = () => {
   const [otpSent, setOtpSent] = useState(false);
   const [otp, setOtp] = useState('');
   const [verifyingOtp, setVerifyingOtp] = useState(false);
-  const [step, setStep] = useState(1);
+  const [step] = useState(1);
   const [showConfetti, setShowConfetti] = useState(false);
   const [otpVerified, setOtpVerified] = useState(false);
   const [showTerms, setShowTerms] = useState(false);
   const [showPrivacy, setShowPrivacy] = useState(false);
-  const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const _timerRef = useRef<ReturnType<typeof setTimeout> | null>(null);  
   const navigate = useNavigate();
   const { register } = useAuth();
   const { sendOtp, verifyOtp } = authAPI;
 
-  // Debounced Send OTP
-  // eslint-disable-next-line react-hooks/exhaustive-deps
   // Debounced Send OTP
   // eslint-disable-next-line react-hooks/exhaustive-deps
   const debouncedSendOtp = useCallback(
@@ -82,7 +80,7 @@ const Register: React.FC = () => {
         await verifyOtp(email, otpValue, 'register');
         setOtpVerified(true);
         toast.success('OTP verified! Now complete your registration.');
-      } catch (err: any) {
+      } catch {
         toast.error('Invalid OTP. Try again.');
       } finally {
         setVerifyingOtp(false);

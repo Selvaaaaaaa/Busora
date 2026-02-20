@@ -40,7 +40,7 @@ const EtaCard: React.FC<EtaCardProps> = ({ eta, busNumber, busId, nextStop, loca
     if (navigator.onLine && eta && safeLocation) {
       localStorage.setItem(CACHE_KEY, JSON.stringify({ eta, location: safeLocation, nextStop: safeNextStop, status, driverName, avgSpeed, lastUpdate }));
     }
-  }, [eta, safeLocation, safeNextStop, status, driverName, avgSpeed, lastUpdate, busId]);
+  }, [eta, safeLocation, safeNextStop, status, driverName, avgSpeed, lastUpdate, busId, CACHE_KEY]);
 
   // If offline, load from cache
   const [offlineData, setOfflineData] = React.useState<any>(null);
@@ -49,7 +49,7 @@ const EtaCard: React.FC<EtaCardProps> = ({ eta, busNumber, busId, nextStop, loca
       try {
         const cached = localStorage.getItem(CACHE_KEY);
         if (cached) setOfflineData(JSON.parse(cached));
-      } catch {}
+      } catch { /* ignored */ }
     }
     function handleOnline() {
       setOfflineData(null);
@@ -61,7 +61,7 @@ const EtaCard: React.FC<EtaCardProps> = ({ eta, busNumber, busId, nextStop, loca
       window.removeEventListener('offline', handleOffline);
       window.removeEventListener('online', handleOnline);
     };
-  }, [busId]);
+  }, [busId, CACHE_KEY]);
   const { t } = useTranslation();
   const [resolvedDriverName, setResolvedDriverName] = React.useState(driverName || t('eta_card.na', 'N/A'));
   const [resolvedEta, setResolvedEta] = React.useState(eta);

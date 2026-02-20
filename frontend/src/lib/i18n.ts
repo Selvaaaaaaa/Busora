@@ -14,13 +14,13 @@ try {
       localStorage.removeItem('language');
     }
   }
-} catch { }
+} catch { /* ignored */ }
 
 if (!supportedLanguages.has(savedLang)) {
   savedLang = 'en';
   try {
     localStorage.removeItem('language');
-  } catch { }
+  } catch { /* ignored */ }
 }
 
 const resources: Record<string, any> = {

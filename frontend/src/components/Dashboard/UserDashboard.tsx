@@ -247,7 +247,7 @@ const UserDashboard: React.FC = () => {
                       formData.append('type', incidentType);
                       formData.append('description', incidentDesc);
                       if (incidentPhoto) formData.append('photo', incidentPhoto);
-                      const res = await sosAPI.sendIncident(formData);
+                      await sosAPI.sendIncident(formData);
                       setIncidentSending(false);
                       setIncidentSent(true);
                       // Show toast for success
@@ -259,7 +259,7 @@ const UserDashboard: React.FC = () => {
                         setIncidentDesc('');
                         setIncidentPhoto(null);
                       }, 1500);
-                    } catch (err) {
+                    } catch {
                       setIncidentSending(false);
                       import('react-hot-toast').then(({ toast }) => toast.error(t('Failed to report incident. Please try again.')));
                     }

@@ -1,3 +1,4 @@
+/* eslint-disable react-refresh/only-export-components */
 import React, { createContext, useContext, useState, useEffect, ReactNode } from 'react';
 import { User } from '../types';
 import { authAPI } from '../lib/api';
@@ -88,7 +89,7 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
             localStorage.removeItem('refresh_token');
             localStorage.removeItem('user');
           }
-        } catch (error) {
+        } catch {
           setToken(null);
           setUser(null);
           localStorage.removeItem('access_token');

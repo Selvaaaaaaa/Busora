@@ -9,11 +9,8 @@ import {
   Bus,
   MessageSquare,
   Package,
-  TrendingUp,
   BarChart3,
-  Activity,
   AlertTriangle,
-  Star,
   User as UserIcon,
 } from 'lucide-react';
 import { useAuth } from '../../contexts/AuthContext';
@@ -21,7 +18,6 @@ import { adminAPI } from '../../lib/api';
 import api from '../../lib/api';
 import { timetableAPI } from '../../lib/api';
 import { AdminAnalytics } from '../../types';
-import { Link } from 'react-router-dom';
 import BusMap from '../BusTracking/BusMap';
 import NotificationBell from '../notification/NotificationBell';
 
@@ -87,7 +83,7 @@ const AdminDashboard: React.FC = () => {
         ]);
         setSOSReports(sos);
         setIncidentReports(incidents);
-      } catch (e) {
+      } catch {
         toast.error('Failed to load reports');
       } finally {
         setSOSLoading(false);
@@ -239,7 +235,7 @@ const AdminDashboard: React.FC = () => {
       await timetableAPI.uploadTimetable(ttFile);
       setTTUrl(timetableAPI.getTimetableUrl());
       toast.success('Timetable uploaded!');
-    } catch (err) {
+    } catch {
       toast.error('Upload failed');
     } finally {
       setTTUploading(false);

@@ -1,3 +1,4 @@
+/* eslint-disable react-refresh/only-export-components */
 /**
  * Theme context and provider for managing light/dark/system themes across the app.
  * Provides current theme, effective theme, and a setter function.
