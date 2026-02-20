@@ -49,6 +49,21 @@ export default defineConfig({
     })
   ],
   optimizeDeps: { exclude: ['lucide-react'] },
+  build: {
+    chunkSizeWarningLimit: 1000,
+    rollupOptions: {
+      output: {
+        manualChunks: {
+          'vendor-react': ['react', 'react-dom', 'react-router-dom'],
+          'vendor-three': ['three', '@react-three/fiber', '@react-three/drei'],
+          'vendor-motion': ['framer-motion'],
+          'vendor-leaflet': ['leaflet', 'react-leaflet'],
+          'vendor-i18n': ['i18next', 'react-i18next'],
+          'vendor-firebase': ['firebase/app', 'firebase/auth'],
+        },
+      },
+    },
+  },
   server: {
     // For local dev: HTTPS if certs exist, else HTTP
     https: httpsConfig,
