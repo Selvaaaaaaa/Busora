@@ -14,90 +14,9 @@ import { Link } from "react-router-dom";
 import { timetableAPI } from '../../lib/api';
 import HeroNav from "./publicnav"
 
-// Images for slider section
-import bus1 from '../../assets/image1.jpg';
-import bus2 from '../../assets/image2.jpeg';
-import bus3 from '../../assets/image3.jpg';
-import bus4 from '../../assets/image4.jpg';
 
-// Dummy images for slider
-const sliderImages = [
-  bus1,
-  bus2,
-  bus3,
-  bus4,
-];
 
-interface ExperienceJourneySliderProps {
-  t: TFunction;
-  sliderImages: string[];
-}
-function ExperienceJourneySlider({ t, sliderImages }: ExperienceJourneySliderProps) {
-  const [activeTab, setActiveTab] = useState(0);
-  useEffect(() => {
-    const interval = setInterval(() => {
-      setActiveTab((prev) => (prev + 1) % sliderImages.length);
-    }, 4000);
-    return () => clearInterval(interval);
-  }, [sliderImages.length]);
-  return (
-    <section className="w-full max-w-5xl mx-auto px-4 mt-16 mb-8">
-      <h2 className="text-2xl font-bold text-center text-white mb-2">
-        {t('hero.experience_journey_title', 'Experience the Journey')}
-      </h2>
-      <p className="text-center text-sm text-gray-400 mb-6">
-        {t('hero.experience_journey_desc', 'See how Busora transforms your daily commute with real visuals from our platform.')}
-      </p>
-      <div className="relative w-full h-64 sm:h-80 rounded-2xl overflow-hidden border border-dark-border">
-        <div className="absolute inset-0 bg-gradient-to-t from-black/50 via-transparent to-transparent z-10 pointer-events-none rounded-2xl" />
-        <div className="w-full h-full flex transition-transform duration-700" style={{ transform: `translateX(-${activeTab * 100}%)` }}>
-          {sliderImages.map((img, idx) => (
-            <div
-              key={idx}
-              className="w-full h-full flex-shrink-0 relative"
-              style={{ minWidth: '100%' }}
-            >
-              <img
-                src={img}
-                alt={t('hero.experience_journey_slide_alt', 'Transit showcase') + ` ${idx + 1}`}
-                className="w-full h-full object-cover object-center"
-                draggable={false}
-              />
-              <div className="absolute bottom-4 left-4 bg-dark/80 rounded-lg px-3 py-1.5 text-white text-sm font-medium max-w-xs">
-                {t(`hero.experience_journey_slide_${idx + 1}`, `Real-time bus tracking, safety, and comfort for all commuters.`)}
-              </div>
-            </div>
-          ))}
-        </div>
-        {/* Carousel Controls */}
-        <div className="absolute bottom-3 left-1/2 -translate-x-1/2 flex gap-2 z-20">
-          {sliderImages.map((_, idx) => (
-            <button
-              key={idx}
-              onClick={() => setActiveTab(idx)}
-              className={`w-2 h-2 rounded-full transition-all ${activeTab === idx ? 'bg-indigo-400 w-5' : 'bg-dark-secondary'}`}
-              aria-label={t('hero.experience_journey_slide', 'Go to slide') + ` ${idx + 1}`}
-            />
-          ))}
-        </div>
-        <button
-          className="absolute left-3 top-1/2 -translate-y-1/2 bg-dark/70 hover:bg-dark-card text-white rounded-full w-8 h-8 flex items-center justify-center z-20 transition-colors"
-          onClick={() => setActiveTab((activeTab - 1 + sliderImages.length) % sliderImages.length)}
-          aria-label="Previous slide"
-        >
-          &#8592;
-        </button>
-        <button
-          className="absolute right-3 top-1/2 -translate-y-1/2 bg-dark/70 hover:bg-dark-card text-white rounded-full w-8 h-8 flex items-center justify-center z-20 transition-colors"
-          onClick={() => setActiveTab((activeTab + 1) % sliderImages.length)}
-          aria-label="Next slide"
-        >
-          &#8594;
-        </button>
-      </div>
-    </section>
-  );
-}
+
 
 // PDF Timetable Section as a reusable component
 interface TimetableSectionProps {
@@ -400,8 +319,7 @@ function Hero() {
           <TimetableSection t={t} timetablePdfUrl={timetablePdfUrl} setTimetableModalOpen={setTimetableModalOpen} />
         </div>
 
-        {/* Experience the Journey Section */}
-        <ExperienceJourneySlider t={t} sliderImages={sliderImages} />
+
 
         {/* Desktop timetable card — hidden on mobile */}
         <section className="hidden lg:block w-full max-w-3xl mx-auto mt-16 mb-10 px-2">
@@ -716,9 +634,7 @@ function Hero() {
         <div className="w-full">
           <TimetableSection t={t} timetablePdfUrl={timetablePdfUrl} setTimetableModalOpen={setTimetableModalOpen} />
         </div>
-        <div className="w-full">
-          <ExperienceJourneySlider t={t} sliderImages={sliderImages} />
-        </div>
+
       </section>
 
 
