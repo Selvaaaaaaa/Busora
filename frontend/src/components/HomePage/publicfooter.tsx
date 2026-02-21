@@ -10,7 +10,7 @@ const Footer: React.FC = () => {
 
         {/* Logo & Brand */}
         <div className="flex flex-col items-start">
-          <img src="/logo.png" alt="Busora Logo" className="h-9 mb-2" />
+          <img src="/logo.png" alt="Busora Logo" className="h-8 w-auto object-contain flex-shrink-0 mb-2" />
           <h3 className="text-base font-bold text-white mb-2">
             {t('footer.brand_title', 'Busora')}
           </h3>

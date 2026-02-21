@@ -106,7 +106,7 @@ function LoginForm() {
               <img
                 src={Logo}
                 alt="Busora Logo"
-                className="h-8 w-auto mb-2 inline-block"
+                className="h-8 w-auto object-contain flex-shrink-0"
               />
             </Link>
 
@@ -135,7 +135,7 @@ function LoginForm() {
                 {t('login_email_label', 'Email Address')}
               </label>
               <div className="relative">
-                <Mail className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-gray-500 pointer-events-none" />
+                <Mail className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-gray-500 pointer-events-none flex-shrink-0" />
                 <input
                   {...register('email')}
                   type="email"
@@ -161,7 +161,7 @@ function LoginForm() {
                 {t('login_password_label', 'Password')}
               </label>
               <div className="relative">
-                <Lock className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-gray-500 pointer-events-none" />
+                <Lock className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-gray-500 pointer-events-none flex-shrink-0" />
                 <input
                   {...register('password')}
                   type={showPassword ? 'text' : 'password'}
@@ -180,9 +180,9 @@ function LoginForm() {
                   disabled={isLoading}
                 >
                   {showPassword ? (
-                    <EyeOff className="h-4 w-4" />
+                    <EyeOff className="h-4 w-4 flex-shrink-0" />
                   ) : (
-                    <Eye className="h-4 w-4" />
+                    <Eye className="h-4 w-4 flex-shrink-0" />
                   )}
                 </button>
               </div>
@@ -218,7 +218,7 @@ function LoginForm() {
               <span className="flex items-center space-x-2">
                 <span>{isLoading ? t('login_signing_in', 'Signing in...') : t('login_sign_in', 'Sign in')}</span>
                 {!isLoading && (
-                  <ArrowRight className="h-4 w-4" />
+                  <ArrowRight className="h-4 w-4 flex-shrink-0" />
                 )}
               </span>
             </motion.button>

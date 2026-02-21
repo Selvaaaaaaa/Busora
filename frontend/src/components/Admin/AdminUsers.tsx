@@ -139,7 +139,7 @@ const AdminUsers: React.FC = () => {
           <div className="bg-dark rounded-2xl shadow-2xl p-8 max-w-md w-full border border-dark-border relative animate-fadeIn">
             <div className="flex flex-col items-center gap-4">
               <div className="bg-dark-secondary text-indigo-400 rounded-full p-3 mb-2">
-                <UserCheck className="w-8 h-8" />
+                <UserCheck className="w-8 h-8 flex-shrink-0" />
               </div>
               <h2 className="text-xl font-bold text-white text-center">Change Role?</h2>
               <p className="text-gray-200 text-center text-sm">Are you sure you want to change <span className="font-semibold text-indigo-400">{modal.name}</span>&apos;s role from <span className="font-semibold text-amber-400">{modal.oldRole}</span> to <span className="font-semibold text-emerald-400">{modal.newRole}</span>?</p>
@@ -149,7 +149,7 @@ const AdminUsers: React.FC = () => {
                   onClick={confirmRoleChange}
                   disabled={actionLoading === modal.id}
                 >
-                  {actionLoading === modal.id ? <Loader2 className="w-4 h-4 animate-spin inline" /> : 'Yes, Change'}
+                  {actionLoading === modal.id ? <Loader2 className="w-4 h-4 animate-spin inline flex-shrink-0" /> : 'Yes, Change'}
                 </button>
                 <button
                   className="px-4 py-2 rounded-lg border border-dark-border text-gray-200 hover:bg-dark-secondary text-sm font-medium transition-colors"
@@ -188,7 +188,7 @@ const AdminUsers: React.FC = () => {
                 {addError && <div className="text-red-400 text-sm text-center">{addError}</div>}
                 <div className="flex gap-4 mt-2 justify-center">
                   <button type="submit" className="px-4 py-2 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-medium transition-colors" disabled={addLoading}>
-                    {addLoading ? <Loader2 className="w-4 h-4 animate-spin inline" /> : 'Add User'}
+                    {addLoading ? <Loader2 className="w-4 h-4 animate-spin inline flex-shrink-0" /> : 'Add User'}
                   </button>
                   <button type="button" className="px-4 py-2 rounded-lg border border-dark-border text-gray-200 hover:bg-dark-secondary text-sm font-medium transition-colors" onClick={() => setAddModal(false)} disabled={addLoading}>Cancel</button>
                 </div>
@@ -198,14 +198,14 @@ const AdminUsers: React.FC = () => {
         )}
         <h1 className="text-xl font-bold mb-8 text-white">User Management</h1>
         {loading ? (
-          <div className="flex items-center gap-2 text-gray-400 text-sm"><Loader2 className="w-5 h-5 animate-spin" /> Loading users...</div>
+          <div className="flex items-center gap-2 text-gray-400 text-sm"><Loader2 className="w-5 h-5 animate-spin flex-shrink-0" /> Loading users...</div>
         ) : error ? (
           <div className="text-red-400 text-sm font-medium">{error}</div>
         ) : (
           <>
             {/* Desktop Table View */}
             <div className="hidden md:block w-full">
-              <div className="bg-dark-card border border-dark-border rounded-xl overflow-hidden">
+              <div className="bg-dark-card border border-dark-border rounded-xl overflow-x-auto">
                 <table className="w-full min-w-[900px] text-sm">
                   <thead>
                     <tr className="bg-dark text-left">
@@ -247,7 +247,7 @@ const AdminUsers: React.FC = () => {
                               onClick={() => handleVerifyDriver(user.id, !user.driverVerified)}
                               disabled={actionLoading === user.id}
                             >
-                              {user.driverVerified ? <UserCheck className="w-3.5 h-3.5" /> : <UserX className="w-3.5 h-3.5" />}
+                              {user.driverVerified ? <UserCheck className="w-3.5 h-3.5 flex-shrink-0" /> : <UserX className="w-3.5 h-3.5 flex-shrink-0" />}
                               {user.driverVerified ? 'Verified' : 'Not Verified'}
                             </button>
                           ) : (
@@ -261,14 +261,14 @@ const AdminUsers: React.FC = () => {
                               onClick={() => handleDelete(user.id)}
                               disabled={actionLoading === user.id}
                             >
-                              <Trash2 className="w-3.5 h-3.5" /> Delete
+                              <Trash2 className="w-3.5 h-3.5 flex-shrink-0" /> Delete
                             </button>
                             <button
                               className={`px-3 py-1.5 rounded-lg font-medium flex items-center gap-1 text-xs border transition-colors ${user.blocked ? 'bg-amber-600/20 text-amber-400 border-amber-600/30 hover:bg-amber-600/30' : 'bg-emerald-600/20 text-emerald-400 border-emerald-600/30 hover:bg-emerald-600/30'} ${blockLoading === user.id ? 'opacity-50' : ''}`}
                               onClick={() => handleBlock(user.id, !!user.blocked)}
                               disabled={blockLoading === user.id}
                             >
-                              {blockLoading === user.id ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : user.blocked ? <Ban className="w-3.5 h-3.5" /> : <ShieldCheck className="w-3.5 h-3.5" />}
+                              {blockLoading === user.id ? <Loader2 className="w-3.5 h-3.5 animate-spin flex-shrink-0" /> : user.blocked ? <Ban className="w-3.5 h-3.5 flex-shrink-0" /> : <ShieldCheck className="w-3.5 h-3.5 flex-shrink-0" />}
                               {user.blocked ? 'Unblock' : 'Block'}
                             </button>
                           </div>
@@ -307,7 +307,7 @@ const AdminUsers: React.FC = () => {
                         onClick={() => handleVerifyDriver(user.id, !user.driverVerified)}
                         disabled={actionLoading === user.id}
                       >
-                        {user.driverVerified ? <UserCheck className="w-3.5 h-3.5" /> : <UserX className="w-3.5 h-3.5" />}
+                        {user.driverVerified ? <UserCheck className="w-3.5 h-3.5 flex-shrink-0" /> : <UserX className="w-3.5 h-3.5 flex-shrink-0" />}
                         {user.driverVerified ? 'Verified' : 'Not Verified'}
                       </button>
                     ) : (
@@ -320,14 +320,14 @@ const AdminUsers: React.FC = () => {
                       onClick={() => handleDelete(user.id)}
                       disabled={actionLoading === user.id}
                     >
-                      <Trash2 className="w-3.5 h-3.5" /> Delete
+                      <Trash2 className="w-3.5 h-3.5 flex-shrink-0" /> Delete
                     </button>
                     <button
                       className={`px-3 py-1.5 rounded-lg font-medium flex items-center gap-1 text-xs border transition-colors ${user.blocked ? 'bg-amber-600/20 text-amber-400 border-amber-600/30 hover:bg-amber-600/30' : 'bg-emerald-600/20 text-emerald-400 border-emerald-600/30 hover:bg-emerald-600/30'} ${blockLoading === user.id ? 'opacity-50' : ''}`}
                       onClick={() => handleBlock(user.id, !!user.blocked)}
                       disabled={blockLoading === user.id}
                     >
-                      {blockLoading === user.id ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : user.blocked ? <Ban className="w-3.5 h-3.5" /> : <ShieldCheck className="w-3.5 h-3.5" />}
+                      {blockLoading === user.id ? <Loader2 className="w-3.5 h-3.5 animate-spin flex-shrink-0" /> : user.blocked ? <Ban className="w-3.5 h-3.5 flex-shrink-0" /> : <ShieldCheck className="w-3.5 h-3.5 flex-shrink-0" />}
                       {user.blocked ? 'Unblock' : 'Block'}
                     </button>
                   </div>

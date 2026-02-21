@@ -245,7 +245,7 @@ const BusManagement: React.FC = () => {
     {/* Edit Bus Modal */}
     {showEditModal && (
       <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50">
-        <form onSubmit={handleEditSubmit} className="bg-dark rounded-2xl shadow-2xl p-6 max-w-md w-full border border-dark-border relative animate-fadeIn">
+        <form onSubmit={handleEditSubmit} className="bg-dark rounded-2xl shadow-2xl p-6 max-w-md w-full border border-dark-border relative animate-fadeIn max-h-[90vh] overflow-y-auto">
           <h2 className="text-lg font-bold text-white mb-4 text-center">Edit Bus</h2>
           <div className="space-y-4">
             <input type="text" required value={editForm.busNumber} onChange={e => setEditForm(f => ({ ...f, busNumber: e.target.value }))} placeholder="Bus Number" className={inputClass} />
@@ -269,7 +269,7 @@ const BusManagement: React.FC = () => {
     {/* Assign Driver Modal */}
     {showAssignDriverModal && (
       <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50">
-        <form onSubmit={handleAssignDriverSubmit} className="bg-dark rounded-2xl shadow-2xl p-6 max-w-md w-full border border-dark-border relative animate-fadeIn">
+        <form onSubmit={handleAssignDriverSubmit} className="bg-dark rounded-2xl shadow-2xl p-6 max-w-md w-full border border-dark-border relative animate-fadeIn max-h-[90vh] overflow-y-auto">
           <h2 className="text-lg font-bold text-white mb-6 text-center">Assign Driver</h2>
           <div className="mb-6">
             <label className="block text-xs text-gray-400 uppercase tracking-wider mb-1">Select Driver</label>
@@ -291,7 +291,7 @@ const BusManagement: React.FC = () => {
     {/* Assign Route Modal */}
     {showAssignRouteModal && (
       <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50">
-        <form onSubmit={handleAssignRouteSubmit} className="bg-dark rounded-2xl shadow-2xl p-6 max-w-md w-full border border-dark-border relative animate-fadeIn">
+        <form onSubmit={handleAssignRouteSubmit} className="bg-dark rounded-2xl shadow-2xl p-6 max-w-md w-full border border-dark-border relative animate-fadeIn max-h-[90vh] overflow-y-auto">
           <h2 className="text-lg font-bold text-white mb-6 text-center">Assign Routes</h2>
           <div className="mb-6">
             <label className="block text-xs text-gray-400 uppercase tracking-wider mb-1">Select Routes</label>
@@ -350,7 +350,7 @@ const BusManagement: React.FC = () => {
     {/* Add Bus Modal */}
     {showAddModal && (
       <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50">
-        <form onSubmit={handleAddSubmit} className="bg-dark rounded-2xl shadow-2xl p-6 max-w-md w-full border border-dark-border relative animate-fadeIn">
+        <form onSubmit={handleAddSubmit} className="bg-dark rounded-2xl shadow-2xl p-6 max-w-md w-full border border-dark-border relative animate-fadeIn max-h-[90vh] overflow-y-auto">
           <h2 className="text-lg font-bold text-white mb-4 text-center">Add New Bus</h2>
           <div className="space-y-4">
             <input type="text" required value={addForm.busNumber} onChange={e => setAddForm(f => ({ ...f, busNumber: e.target.value }))} placeholder="Bus Number" className={inputClass} />
@@ -383,13 +383,13 @@ const BusManagement: React.FC = () => {
               className="flex items-center gap-2 px-4 py-2 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-medium transition-colors"
               onClick={handleAdd}
             >
-              <Plus className="w-4 h-4" /> Add Bus
+              <Plus className="w-4 h-4 flex-shrink-0" /> Add Bus
             </button>
             <button
               className="flex items-center gap-2 px-4 py-2 rounded-lg border border-dark-border text-gray-200 hover:bg-dark-secondary text-sm font-medium transition-colors"
               onClick={handleAddRoute}
             >
-              <Plus className="w-4 h-4" /> Add Route
+              <Plus className="w-4 h-4 flex-shrink-0" /> Add Route
             </button>
           </div>
         </div>
@@ -400,7 +400,7 @@ const BusManagement: React.FC = () => {
         ) : (
           <>
             {/* Desktop Table View */}
-            <div className="bg-dark-card border border-dark-border rounded-xl overflow-hidden mx-6 hidden md:block">
+            <div className="bg-dark-card border border-dark-border rounded-xl overflow-x-auto mx-6 hidden md:block">
               <table className="w-full min-w-[800px] text-sm">
                 <thead>
                   <tr className="bg-dark text-left">
@@ -488,7 +488,7 @@ const BusManagement: React.FC = () => {
                                 onClick={() => openEditModal(bus)}
                                 disabled={!bus.busId}
                               >
-                                <Edit2 className="w-3.5 h-3.5" /> Edit
+                                <Edit2 className="w-3.5 h-3.5 flex-shrink-0" /> Edit
                               </button>
                               <button
                                 className="inline-flex items-center gap-1.5 px-3 py-1.5 border border-dark-border text-gray-200 hover:bg-dark-secondary rounded-lg font-medium text-xs transition-colors"
@@ -513,7 +513,7 @@ const BusManagement: React.FC = () => {
                                 className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-red-600/20 text-red-400 border border-red-600/30 hover:bg-red-600/30 rounded-lg font-medium text-xs transition-colors"
                                 onClick={() => handleDelete(bus.busId)}
                               >
-                                <Trash2 className="w-3.5 h-3.5" /> Delete
+                                <Trash2 className="w-3.5 h-3.5 flex-shrink-0" /> Delete
                               </button>
                             </div>
                           </td>
@@ -587,7 +587,7 @@ const BusManagement: React.FC = () => {
                           className="inline-flex items-center justify-center gap-2 px-4 py-2.5 bg-indigo-600 hover:bg-indigo-700 text-white rounded-lg font-medium text-sm transition-colors"
                           onClick={() => openEditModal(bus)}
                         >
-                          <Edit2 className="w-4 h-4" /> Edit
+                          <Edit2 className="w-4 h-4 flex-shrink-0" /> Edit
                         </button>
                         <button
                           className="inline-flex items-center justify-center gap-2 px-4 py-2.5 border border-dark-border text-gray-200 hover:bg-dark-secondary rounded-lg font-medium text-sm transition-colors"
@@ -611,7 +611,7 @@ const BusManagement: React.FC = () => {
                           className="inline-flex items-center justify-center gap-2 px-4 py-2.5 bg-red-600/20 text-red-400 border border-red-600/30 hover:bg-red-600/30 rounded-lg font-medium text-sm transition-colors"
                           onClick={() => handleDelete(bus.busId)}
                         >
-                          <Trash2 className="w-4 h-4" /> Delete
+                          <Trash2 className="w-4 h-4 flex-shrink-0" /> Delete
                         </button>
                       </div>
                     </div>

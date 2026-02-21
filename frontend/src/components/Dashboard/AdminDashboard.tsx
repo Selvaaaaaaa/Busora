@@ -253,10 +253,10 @@ const AdminDashboard: React.FC = () => {
           className="mb-8 flex items-center justify-between"
         >
           <div>
-            <h1 className="text-xl font-bold text-white mb-2">
+            <h1 className="text-xl font-bold text-white mb-2 leading-tight">
               Admin Dashboard 🚌
             </h1>
-            <p className="text-gray-400 text-sm">
+            <p className="text-gray-400 text-sm leading-relaxed">
               Monitor and manage the Busora platform operations.
             </p>
           </div>
@@ -284,7 +284,7 @@ const AdminDashboard: React.FC = () => {
                 >
                   <div className="flex items-center justify-between mb-4">
                     <div className="p-2 rounded-lg bg-dark-secondary">
-                      <Icon className="w-6 h-6 text-indigo-400" />
+                      <Icon className="w-5 h-5 text-indigo-400 flex-shrink-0" />
                     </div>
                     <div className="text-right">
                       <p className="text-2xl font-bold text-white">
@@ -345,8 +345,8 @@ const AdminDashboard: React.FC = () => {
 
       {/* SOS Reports Section */}
       <div className="mt-8 px-4 sm:px-6 lg:px-8">
-        <h2 className="text-lg font-bold mb-4 flex items-center gap-2 text-red-400"><AlertTriangle className="w-5 h-5" /> SOS Reports</h2>
-        <div className="bg-dark-card rounded-xl border border-dark-border overflow-hidden">
+        <h2 className="text-lg font-bold mb-4 flex items-center gap-2 text-red-400 leading-tight"><AlertTriangle className="w-5 h-5 flex-shrink-0" /> SOS Reports</h2>
+        <div className="bg-dark-card rounded-xl border border-dark-border overflow-x-auto">
           {sosLoading ? (
             <div className="flex items-center gap-2 text-gray-400 p-6"><Loader2 className="animate-spin" /> Loading...</div>
           ) : sosReports.length === 0 ? (
@@ -390,8 +390,8 @@ const AdminDashboard: React.FC = () => {
 
       {/* Incident Reports Section */}
       <div className="mt-8 px-4 sm:px-6 lg:px-8">
-        <h2 className="text-lg font-bold mb-4 flex items-center gap-2 text-amber-400"><AlertCircle className="w-5 h-5" /> Incident Reports</h2>
-        <div className="bg-dark-card rounded-xl border border-dark-border overflow-hidden">
+        <h2 className="text-lg font-bold mb-4 flex items-center gap-2 text-amber-400 leading-tight"><AlertCircle className="w-5 h-5 flex-shrink-0" /> Incident Reports</h2>
+        <div className="bg-dark-card rounded-xl border border-dark-border overflow-x-auto">
           {incidentLoading ? (
             <div className="flex items-center gap-2 text-gray-400 p-6"><Loader2 className="animate-spin" /> Loading...</div>
           ) : incidentReports.length === 0 ? (

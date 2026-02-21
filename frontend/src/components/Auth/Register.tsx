@@ -187,7 +187,7 @@ const Register: React.FC = () => {
         >
           <div className="text-center">
             <Link to="/" className="inline-flex items-center space-x-2 mb-6">
-              <img src={Logo} alt="Busora Logo" className="h-8 w-auto mb-2 inline-block" />
+              <img src={Logo} alt="Busora Logo" className="h-8 w-auto object-contain flex-shrink-0" />
             </Link>
 
             {/* Step Indicator */}
@@ -212,7 +212,7 @@ const Register: React.FC = () => {
                   {t('register_first_name', 'First Name *')}
                 </label>
                 <div className="relative">
-                  <User className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-500 w-4 h-4" />
+                  <User className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-500 w-4 h-4 flex-shrink-0" />
                   <input
                     type="text"
                     name="firstName"
@@ -249,7 +249,7 @@ const Register: React.FC = () => {
               </label>
               <div className="flex items-center gap-2">
                 <div className="relative flex-1">
-                  <Mail className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-500 w-4 h-4" />
+                  <Mail className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-500 w-4 h-4 flex-shrink-0" />
                   <input
                     type="email"
                     name="email"
@@ -320,7 +320,7 @@ const Register: React.FC = () => {
                 {t('register_phone', 'Phone Number *')}
               </label>
               <div className="relative">
-                <Phone className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-500 w-4 h-4" />
+                <Phone className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-500 w-4 h-4 flex-shrink-0" />
                 <input
                   type="tel"
                   name="phone"
@@ -341,7 +341,7 @@ const Register: React.FC = () => {
                   {t('register_password', 'Password *')}
                 </label>
                 <div className="relative">
-                  <Lock className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-500 w-4 h-4" />
+                  <Lock className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-500 w-4 h-4 flex-shrink-0" />
                   <input
                     type={showPassword ? 'text' : 'password'}
                     name="password"
@@ -359,7 +359,7 @@ const Register: React.FC = () => {
                     tabIndex={-1}
                     disabled={isLoading}
                   >
-                    {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+                    {showPassword ? <EyeOff className="w-4 h-4 flex-shrink-0" /> : <Eye className="w-4 h-4 flex-shrink-0" />}
                   </button>
                 </div>
                 {/* Password strength bar */}
@@ -405,7 +405,7 @@ const Register: React.FC = () => {
                     tabIndex={-1}
                     disabled={isLoading}
                   >
-                    {showConfirmPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+                    {showConfirmPassword ? <EyeOff className="w-4 h-4 flex-shrink-0" /> : <Eye className="w-4 h-4 flex-shrink-0" />}
                   </button>
                 </div>
                 {formData.confirmPassword && formData.confirmPassword !== formData.password && (

@@ -188,7 +188,7 @@ const LostFound: React.FC = () => {
               <div className="flex flex-col gap-3">
                 {/* Image upload */}
                 <label className="flex flex-col gap-2">
-                  <span className="flex items-center gap-2 font-medium text-gray-200"><ImageIcon className="w-5 h-5" /> Upload Images (max 5MB each, optional)</span>
+                  <span className="flex items-center gap-2 font-medium text-gray-200"><ImageIcon className="w-5 h-5 flex-shrink-0" /> Upload Images (max 5MB each, optional)</span>
                   <input
                     type="file"
                     name="images"
@@ -254,7 +254,7 @@ const LostFound: React.FC = () => {
                 </div>
                 <div className="flex flex-col sm:flex-row gap-3 items-center">
                   <div className="flex items-center gap-2 flex-1">
-                    <span className="text-gray-400 text-sm">Preferred Contact:</span>
+                    <span className="text-gray-400 text-sm leading-relaxed">Preferred Contact:</span>
                     <select
                       name="contactInfo.preferredMethod"
                       value={form.contactInfo.preferredMethod}
@@ -282,7 +282,7 @@ const LostFound: React.FC = () => {
                   disabled={formLoading}
                   aria-busy={formLoading}
                 >
-                  {formLoading ? <Loader2 className="w-5 h-5 animate-spin mx-auto" /> : 'Submit'}
+                  {formLoading ? <Loader2 className="w-5 h-5 animate-spin mx-auto flex-shrink-0" /> : 'Submit'}
                 </button>
                 <button
                   type="button"
@@ -312,9 +312,9 @@ const LostFound: React.FC = () => {
         </div>
         <div className="w-full max-w-6xl mx-auto">
           {loading ? (
-            <div className="flex items-center gap-2 text-gray-400 justify-center py-12"><Loader2 className="w-5 h-5 animate-spin" /> Loading items...</div>
+            <div className="flex items-center gap-2 text-gray-400 justify-center py-12"><Loader2 className="w-5 h-5 animate-spin flex-shrink-0" /> Loading items...</div>
           ) : isError ? (
-            <div className="flex items-center gap-2 text-red-500 justify-center py-12"><AlertTriangle className="w-5 h-5" /> {(error as any)?.message || 'Failed to fetch lost & found items.'}</div>
+            <div className="flex items-center gap-2 text-red-500 justify-center py-12"><AlertTriangle className="w-5 h-5 flex-shrink-0" /> {(error as any)?.message || 'Failed to fetch lost & found items.'}</div>
           ) : (
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-8">
               {(items as LostFoundItem[])

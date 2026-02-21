@@ -70,9 +70,9 @@ const AdminLostFound: React.FC = () => {
           </div>
         </div>
         {loading ? (
-          <div className="flex items-center gap-2 text-gray-400 text-lg font-semibold"><Loader2 className="w-6 h-6 animate-spin" /> Loading items...</div>
+          <div className="flex items-center gap-2 text-gray-400 text-lg font-semibold"><Loader2 className="w-6 h-6 animate-spin flex-shrink-0" /> Loading items...</div>
         ) : error ? (
-          <div className="flex items-center gap-2 text-red-500 text-lg font-semibold"><AlertTriangle className="w-5 h-5" /> {error}</div>
+          <div className="flex items-center gap-2 text-red-500 text-lg font-semibold"><AlertTriangle className="w-5 h-5 flex-shrink-0" /> {error}</div>
         ) : (
           <div className="grid gap-8 grid-cols-1 md:grid-cols-2">
             {items.filter(item => filterType === 'all' ? true : item.type === filterType).length === 0 ? (
@@ -101,14 +101,14 @@ const AdminLostFound: React.FC = () => {
                       disabled={item.status === 'returned' || item.status === 'closed' || actionLoading === item.id}
                       onClick={() => handleMarkFound(item.id)}
                     >
-                      <CheckCircle2 className="w-5 h-5" /> Mark as Found
+                      <CheckCircle2 className="w-5 h-5 flex-shrink-0" /> Mark as Found
                     </button>
                     <button
                       className="flex-1 flex items-center justify-center gap-2 bg-gradient-to-r from-red-400 to-pink-400 hover:from-red-500 hover:to-pink-500 text-white px-4 py-2 rounded-xl font-bold shadow-lg transition disabled:opacity-50 disabled:cursor-not-allowed text-base"
                       disabled={actionLoading === item.id}
                       onClick={() => handleDelete(item.id)}
                     >
-                      <Trash2 className="w-5 h-5" /> Delete
+                      <Trash2 className="w-5 h-5 flex-shrink-0" /> Delete
                     </button>
                   </div>
                 </div>

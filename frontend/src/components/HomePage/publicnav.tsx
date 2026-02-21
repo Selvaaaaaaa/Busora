@@ -11,7 +11,7 @@ function HeroNav() {
             <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8">
                 <div className="flex justify-between items-center h-16">
                     <Link to="/" className="flex items-center gap-2.5">
-                        <img src={Logo} alt="Busora Logo" className="h-9 w-auto" />
+                        <img src={Logo} alt="Busora Logo" className="h-8 w-auto object-contain flex-shrink-0" />
                         <span className="text-white font-bold text-lg hidden sm:inline">Busora</span>
                     </Link>
                     {/* Language switcher — hidden on mobile */}

@@ -13,12 +13,12 @@ const Footer: React.FC = () => {
           {/* Brand */}
           <div className="col-span-1 md:col-span-2">
             <div className="flex items-center space-x-2 mb-4">
-              <img src="/logo.png" alt="Busora Logo" className="h-10 mb-1" />
+              <img src="/logo.png" alt="Busora Logo" className="h-8 w-auto object-contain flex-shrink-0" />
             </div>
-            <p className="text-gray-400 mb-6 max-w-md">
+            <p className="text-gray-400 mb-6 max-w-md text-sm leading-relaxed">
               {t('footer.desc', 'Revolutionizing public transportation with smart technology, real-time tracking, and user-centric features for a better commuting experience.')}
             </p>
-            <div className="flex space-x-4">
+            <div className="flex items-center gap-4">
               <a href="#" className="text-gray-400 hover:text-white transition-colors">
                 <Facebook className="w-5 h-5" />
               </a>
@@ -68,15 +68,15 @@ const Footer: React.FC = () => {
             <h3 className="text-lg font-semibold mb-4">{t('footer.contact_us', 'Contact Us')}</h3>
             <ul className="space-y-3">
               <li className="flex items-center space-x-2">
-                <Phone className="w-4 h-4 text-indigo-400" />
+                <Phone className="w-4 h-4 text-indigo-400 flex-shrink-0" />
                 <span className="text-gray-400">+1 (555) 123-4567</span>
               </li>
               <li className="flex items-center space-x-2">
-                <Mail className="w-4 h-4 text-indigo-400" />
+                <Mail className="w-4 h-4 text-indigo-400 flex-shrink-0" />
                 <span className="text-gray-400">busora.app@gmail.com</span>
               </li>
               <li className="flex items-center space-x-2">
-                <MapPin className="w-4 h-4 text-indigo-400" />
+                <MapPin className="w-4 h-4 text-indigo-400 flex-shrink-0" />
                 <span className="text-gray-400">Invertis University , Bareilly</span>
               </li>
             </ul>
@@ -84,10 +84,10 @@ const Footer: React.FC = () => {
         </div>
 
         <div className="border-t border-dark-border mt-8 pt-8 flex flex-col md:flex-row justify-between items-center">
-          <p className="text-gray-400 text-sm">
+          <p className="text-gray-400 text-sm leading-relaxed">
             © 2026 Busora. {t('footer.copyright', 'All rights reserved.')}
           </p>
-          <div className="flex space-x-6 mt-4 md:mt-0">
+          <div className="flex items-center gap-6 mt-4 md:mt-0">
             <Link to="/privacy" className="text-gray-400 hover:text-white transition-colors text-sm">
               {t('footer.privacy_policy', 'Privacy Policy')}
             </Link>

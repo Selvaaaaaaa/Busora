@@ -323,8 +323,8 @@ function Hero() {
 
       {/* Simple subtle background — no random dots, no heavy blurs */}
       <div className="pointer-events-none select-none absolute inset-0 z-0 overflow-hidden">
-        <div className="absolute top-0 left-0 w-full h-[500px] bg-gradient-to-b from-indigo-950/60 to-transparent" />
-        <div className="absolute bottom-0 left-0 w-full h-64 bg-gradient-to-t from-dark/80 to-transparent" />
+        <div className="absolute top-0 left-0 w-full h-[500px] bg-gradient-to-b from-indigo-950/60 to-transparent flex-shrink-0" />
+        <div className="absolute bottom-0 left-0 w-full h-64 bg-gradient-to-t from-dark/80 to-transparent flex-shrink-0" />
       </div>
 
       {/* Navbar */}
@@ -379,7 +379,7 @@ function Hero() {
               className="bg-dark-card rounded-xl border border-dark-border p-4 flex items-start gap-4"
             >
               <div className={`w-10 h-10 rounded-lg bg-gradient-to-br ${feature.color} flex items-center justify-center flex-shrink-0`}>
-                {feature.icon && React.createElement(feature.icon, { className: "h-5 w-5 text-white" })}
+                {feature.icon && React.createElement(feature.icon, { className: "h-5 w-5 text-white flex-shrink-0" })}
               </div>
               <div className="flex-1 min-w-0">
                 <span className="font-semibold text-white text-sm block mb-0.5">{feature.title}</span>
@@ -451,7 +451,7 @@ function Hero() {
                       onClick={() => setTimetableModalOpen(false)}
                       aria-label={t('hero.close', 'Close')}
                     >
-                      <X size={20} />
+                      <X className="w-5 h-5 flex-shrink-0" />
                     </button>
                   </div>
                   <div className="p-6 flex flex-col items-center">
@@ -460,7 +460,7 @@ function Hero() {
                         <div className="text-sm text-gray-400 my-8">{t('hero.timetable_loading', 'Checking for timetable...')}</div>
                       ) : timetableExists ? (
                         <>
-                          <iframe src={timetablePdfUrl} title="Timetable PDF" className="w-full h-80 mb-4 rounded border border-dark-border" />
+                          <iframe src={timetablePdfUrl} title="Timetable PDF" className="w-full h-80 mb-4 rounded border border-dark-border flex-shrink-0" />
                           <button
                             type="button"
                             className="w-full px-5 py-2.5 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white font-medium text-sm transition-colors text-center"
@@ -634,7 +634,7 @@ function Hero() {
                     }`}
                 >
                   <div className={`w-9 h-9 rounded-lg bg-gradient-to-br ${feature.color} flex items-center justify-center flex-shrink-0`}>
-                    <feature.icon className="h-5 w-5 text-white" />
+                    <feature.icon className="h-5 w-5 text-white flex-shrink-0" />
                   </div>
                   <span className={`text-sm font-medium ${activeTab === index ? 'text-white' : 'text-gray-400'}`}>
                     {feature.title}
@@ -678,7 +678,7 @@ function Hero() {
                       <div className={`flex items-center gap-3 px-6 py-5 bg-gradient-to-r ${features[modalOpen].color}`}>
                         <div className="p-2 rounded-lg bg-dark-secondary">
                           {features[modalOpen].icon &&
-                            React.createElement(features[modalOpen].icon, { size: 22, className: "text-white" })}
+                            React.createElement(features[modalOpen].icon, { className: "w-[22px] h-[22px] text-white flex-shrink-0" })}
                         </div>
                         <h3 className="text-lg font-bold text-white">
                           {features[modalOpen].modal.heading}
@@ -688,7 +688,7 @@ function Hero() {
                           onClick={() => setModalOpen(null)}
                           aria-label={t('hero.close', 'Close')}
                         >
-                          <X size={20} />
+                          <X className="w-5 h-5 flex-shrink-0" />
                         </button>
                       </div>
                       <div className="p-6">
@@ -726,7 +726,7 @@ function Hero() {
         <div className="max-w-7xl mx-auto px-4 grid grid-cols-1 md:grid-cols-4 gap-8">
           {/* Logo + Brand Info */}
           <div className="flex flex-col items-start">
-            <img src="/logo.png" alt="Busora Logo" className="h-9 mb-2" />
+            <img src="/logo.png" alt="Busora Logo" className="h-8 w-auto object-contain flex-shrink-0 mb-2" />
             <h3 className="text-base font-bold text-white mb-2">{t('footer.brand_title', 'Busora')}</h3>
             <p className="text-sm leading-relaxed">
               {t('footer.brand_desc', 'Smart, safe & rewarding bus journeys for the future of public transit. We connect cities and communities efficiently.')}

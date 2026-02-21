@@ -88,7 +88,7 @@ const FeedbackForm: React.FC = () => {
         >
           <div className="text-center">
             <Link to="/dashboard" className="inline-flex items-center space-x-2 mb-6">
-              <img src={Logo} alt="Busora Logo" className="h-16 w-auto mb-2 inline-block drop-shadow-lg" />
+              <img src={Logo} alt="Busora Logo" className="h-8 w-auto object-contain flex-shrink-0 mb-2 inline-block drop-shadow-lg" />
             </Link>
             {/* Step Indicator */}
             <div className="flex justify-center gap-2 mb-4">
@@ -100,7 +100,7 @@ const FeedbackForm: React.FC = () => {
 
           <form onSubmit={handleSubmit} className="space-y-6">
             <div className="relative">
-              <List className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-500 w-5 h-5" />
+              <List className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-500 w-5 h-5 flex-shrink-0" />
               <select
                 className={`w-full pl-10 pr-4 py-3 border ${type ? 'border-emerald-500' : 'border-dark-border'} rounded-lg focus:ring-2 focus:ring-emerald-500 focus:border-emerald-500 bg-dark text-white transition-colors appearance-none ${loading ? 'opacity-60 cursor-not-allowed' : ''}`}
                 value={type}
@@ -123,7 +123,7 @@ const FeedbackForm: React.FC = () => {
 
             <div className="relative">
               <label className={floatingLabelClass(subject)}>{t('feedbackform_subject_label', 'Subject *')}</label>
-              <Mail className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-500 w-5 h-5" />
+              <Mail className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-500 w-5 h-5 flex-shrink-0" />
               <input
                 type="text"
                 className={`w-full pl-10 pr-4 py-3 border ${subject.length > 0 ? 'border-emerald-500' : 'border-dark-border'} rounded-lg focus:ring-2 focus:ring-emerald-500 focus:border-emerald-500 bg-dark text-white transition-colors pr-20 ${loading ? 'opacity-60 cursor-not-allowed' : ''}`}
@@ -138,7 +138,7 @@ const FeedbackForm: React.FC = () => {
             </div>
             <div className="relative">
               <label className={floatingLabelClass(message)}>{t('feedbackform_message_label', 'Message *')}</label>
-              <MessageCircle className="absolute left-3 top-4 text-gray-500 w-5 h-5" />
+              <MessageCircle className="absolute left-3 top-4 text-gray-500 w-5 h-5 flex-shrink-0" />
               <textarea
                 className={`w-full pl-10 pr-4 py-3 border ${message.length > 0 ? 'border-emerald-500' : 'border-dark-border'} rounded-lg focus:ring-2 focus:ring-emerald-500 focus:border-emerald-500 bg-dark text-white transition-colors pr-20 ${loading ? 'opacity-60 cursor-not-allowed' : ''}`}
                 value={message}
@@ -159,7 +159,7 @@ const FeedbackForm: React.FC = () => {
               className="w-full bg-emerald-600 text-white py-3 rounded-lg font-semibold focus:ring-4 focus:ring-emerald-400/40 transition-all duration-200 disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center gap-2 hover:bg-emerald-700"
               aria-busy={loading}
             >
-              {loading ? <Loader2 className="w-5 h-5 animate-spin" /> : null}
+              {loading ? <Loader2 className="w-5 h-5 animate-spin flex-shrink-0" /> : null}
               {loading ? t('feedbackform_submitting', 'Submitting...') : t('feedbackform_submit', 'Submit Feedback')}
             </motion.button>
           </form>

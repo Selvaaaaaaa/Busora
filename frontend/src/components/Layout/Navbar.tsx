@@ -67,7 +67,7 @@ const Navbar: React.FC = () => {
         <div className="flex justify-between items-center h-16">
           {/* Logo */}
           <Link to="/" className="flex items-center gap-3 group">
-            <img src={logo} alt="Busora Logo" className="h-14 w-auto mb-2 inline-block drop-shadow-xl rounded-xl" />
+            <img src={logo} alt="Busora Logo" className="h-8 w-auto object-contain flex-shrink-0" />
           </Link>
 
           {/* Desktop Navigation */}
@@ -83,7 +83,7 @@ const Navbar: React.FC = () => {
                     : 'text-gray-400 hover:text-white hover:bg-dark-card'
                     }`}
                 >
-                  <Icon className="w-4 h-4" />
+                  <Icon className="w-4 h-4 flex-shrink-0" />
                   <span>{item.label}</span>
                 </Link>
               );
@@ -107,7 +107,7 @@ const Navbar: React.FC = () => {
                 <img
                   src={user.photoUrl || user.avatar || `https://images.pexels.com/photos/220453/pexels-photo-220453.jpeg?auto=compress&cs=tinysrgb&w=40&h=40&dpr=2`}
                   alt={user.firstName}
-                  className="w-8 h-8 rounded-full border-2 border-dark-border"
+                  className="w-8 h-8 rounded-full border-2 border-dark-border object-cover flex-shrink-0"
                 />
                 <span className="hidden sm:block text-sm font-medium">
                   {user.firstName}
@@ -127,7 +127,7 @@ const Navbar: React.FC = () => {
                       className="flex items-center px-4 py-2 text-sm text-gray-200 hover:bg-dark-secondary"
                       onClick={() => setShowProfileMenu(false)}
                     >
-                      <User className="w-4 h-4 mr-3" />
+                      <User className="w-4 h-4 mr-3 flex-shrink-0" />
                       {t('nav.profile', 'Profile')}
                     </Link>
                     {user.role === 'admin' && (
@@ -136,7 +136,7 @@ const Navbar: React.FC = () => {
                         className="flex items-center px-4 py-2 text-sm text-gray-200 hover:bg-dark-secondary"
                         onClick={() => setShowProfileMenu(false)}
                       >
-                        <Shield className="w-4 h-4 mr-3" />
+                        <Shield className="w-4 h-4 mr-3 flex-shrink-0" />
                         {t('nav.adminpanel', 'Admin Panel')}
                       </Link>
                     )}
@@ -145,7 +145,7 @@ const Navbar: React.FC = () => {
                       onClick={handleLogout}
                       className="w-full flex items-center px-4 py-2 text-sm text-red-400 hover:bg-red-900/20"
                     >
-                      <LogOut className="w-4 h-4 mr-3" />
+                      <LogOut className="w-4 h-4 mr-3 flex-shrink-0" />
                       {t('nav.signout', 'Sign Out')}
                     </button>
                   </motion.div>
@@ -186,7 +186,7 @@ const Navbar: React.FC = () => {
                       : 'text-gray-400 hover:text-white hover:bg-dark-card'
                       }`}
                   >
-                    <Icon className="w-5 h-5" />
+                    <Icon className="w-5 h-5 flex-shrink-0" />
                     <span>{item.label}</span>
                   </Link>
                 );

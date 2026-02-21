@@ -89,8 +89,8 @@ const ContactForm: React.FC = () => {
           <div className="text-center">
             <img
               src={logoUrl}
-              alt="Logo"
-              className="h-16 w-auto mb-2 mx-auto drop-shadow-lg"
+              alt="Busora Logo"
+              className="h-8 w-auto object-contain flex-shrink-0 mb-2 mx-auto drop-shadow-lg"
             />
             <h2 className="text-3xl font-bold text-white">
               {t('contactform_title', 'Contact Us')}
@@ -115,11 +115,11 @@ const ContactForm: React.FC = () => {
                 <label className={floatingLabelClass(name)}>
                   {t('contactform_name_placeholder', 'Your Name')}
                 </label>
-                <User className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-500 w-5 h-5" />
+                <User className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-500 w-5 h-5 flex-shrink-0" />
                 <input
                   type="text"
                   className={`w-full pl-10 pr-4 py-3 border ${name ? 'border-emerald-500' : 'border-dark-border'
-                    } rounded-lg focus:ring-2 focus:ring-indigo-400 focus:border-indigo-400 bg-dark text-white transition-colors pr-20 ${loading ? 'opacity-60 cursor-not-allowed' : ''
+                    } rounded-lg focus:ring-2 focus:ring-2 focus:ring-indigo-400 focus:border-indigo-400 bg-dark text-white transition-colors pr-20 ${loading ? 'opacity-60 cursor-not-allowed' : ''
                     }`}
                   value={name}
                   onChange={(e) => setName(e.target.value.slice(0, nameLimit))}
@@ -138,7 +138,7 @@ const ContactForm: React.FC = () => {
                 <label className={floatingLabelClass(email)}>
                   {t('contactform_email_placeholder', 'Your Email')}
                 </label>
-                <Mail className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-500 w-5 h-5" />
+                <Mail className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-500 w-5 h-5 flex-shrink-0" />
                 <input
                   type="email"
                   className={`w-full pl-10 pr-4 py-3 border ${email ? (isValidEmail(email) ? 'border-emerald-500' : 'border-red-400') : 'border-dark-border'
@@ -163,7 +163,7 @@ const ContactForm: React.FC = () => {
                 <label className={floatingLabelClass(message)}>
                   {t('contactform_message_placeholder', 'Your Message')}
                 </label>
-                <MessageCircle className="absolute left-3 top-4 text-gray-500 w-5 h-5" />
+                <MessageCircle className="absolute left-3 top-4 text-gray-500 w-5 h-5 flex-shrink-0" />
                 <textarea
                   className={`w-full pl-10 pr-4 py-3 border ${message.length > 0 ? 'border-emerald-500' : 'border-dark-border'
                     } rounded-lg focus:ring-2 focus:ring-indigo-400 focus:border-indigo-400 bg-dark text-white transition-colors pr-20 resize-none ${loading ? 'opacity-60 cursor-not-allowed' : ''
@@ -191,7 +191,7 @@ const ContactForm: React.FC = () => {
                 className="w-full bg-indigo-600 text-white py-3 rounded-lg font-semibold focus:ring-4 focus:ring-indigo-400/40 transition-all duration-200 disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center gap-2 hover:bg-indigo-700"
                 aria-busy={loading}
               >
-                {loading ? <Loader2 className="w-5 h-5 animate-spin" /> : null}
+                {loading ? <Loader2 className="w-5 h-5 animate-spin flex-shrink-0" /> : null}
                 {loading
                   ? t('contactform_sending', 'Sending...')
                   : t('contactform_send', 'Send Message')}

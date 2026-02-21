@@ -59,7 +59,7 @@ const BatchUpload: React.FC = () => {
         </div>
         <div>
           <h2 className="text-xl font-bold mb-1 text-white">Batch Upload</h2>
-          <p className="text-gray-400 text-sm">Upload CSVs for Buses, Users, Routes, or Lost &amp; Found.</p>
+          <p className="text-gray-400 text-sm leading-relaxed">Upload CSVs for Buses, Users, Routes, or Lost &amp; Found.</p>
         </div>
       </div>
       <div className="mb-6 flex flex-col sm:flex-row gap-4 items-center">

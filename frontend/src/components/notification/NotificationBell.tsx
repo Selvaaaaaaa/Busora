@@ -36,7 +36,7 @@ const NotificationBell: React.FC<NotificationBellProps> = ({ userType, userId })
         onClick={() => setOpen(true)}
         aria-label="Notifications"
       >
-        <Bell className="w-6 h-6 text-gray-200" />
+        <Bell className="w-6 h-6 text-gray-200 flex-shrink-0" />
         {unreadCount > 0 && (
           <span className="absolute top-1 right-1 min-w-[18px] h-[18px] bg-red-500 text-white text-xs flex items-center justify-center rounded-full px-1 border-2 border-dark">
             {unreadCount}

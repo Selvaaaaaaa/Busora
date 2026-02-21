@@ -190,7 +190,7 @@ const BusTrackingDashboard: React.FC = () => {
       <div className="flex-1 flex flex-col min-h-screen">
         {/* Top Navbar */}
         <header className="bg-dark-card flex items-center px-6 py-4 border-b border-dark-border">
-          <h1 className="text-xl font-bold text-white mr-8">{t('bus_tracking.dashboard_title', 'Bus Tracking Dashboard')}</h1>
+          <h1 className="text-xl font-bold text-white mr-8 leading-tight">{t('bus_tracking.dashboard_title', 'Bus Tracking Dashboard')}</h1>
           <div className="flex-1 flex flex-col md:flex-row md:items-center gap-3 md:gap-4 flex-wrap">
             <div className="relative w-full md:w-64">
               <Search className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-500 w-5 h-5" />
@@ -251,17 +251,17 @@ const BusTrackingDashboard: React.FC = () => {
         </header>
         {/* Stats Overview */}
         <section className="grid grid-cols-2 md:grid-cols-4 gap-4 p-6">
-          <StatsCard icon={<Bus className="text-indigo-500" />} label={t('bus_tracking.total_buses', 'Total Buses')} value={totalBuses} />
-          <StatsCard icon={<CheckCircle className="text-green-500" />} label={t('bus_tracking.active_buses', 'Active Buses')} value={activeBuses} />
-          <StatsCard icon={<Clock className="text-orange-500" />} label={t('bus_tracking.avg_delay', 'Avg Delay')} value={avgDelay} />
-          <StatsCard icon={<Users className="text-indigo-400" />} label={t('bus_tracking.passenger_load', 'Passenger Load')} value={avgLoad} />
+          <StatsCard icon={<Bus className="w-5 h-5 text-indigo-500 flex-shrink-0" />} label={t('bus_tracking.total_buses', 'Total Buses')} value={totalBuses} />
+          <StatsCard icon={<CheckCircle className="w-5 h-5 text-green-500 flex-shrink-0" />} label={t('bus_tracking.active_buses', 'Active Buses')} value={activeBuses} />
+          <StatsCard icon={<Clock className="w-5 h-5 text-orange-500 flex-shrink-0" />} label={t('bus_tracking.avg_delay', 'Avg Delay')} value={avgDelay} />
+          <StatsCard icon={<Users className="w-5 h-5 text-indigo-400 flex-shrink-0" />} label={t('bus_tracking.passenger_load', 'Passenger Load')} value={avgLoad} />
         </section>
         <main className="flex-1 flex flex-col md:flex-row gap-6 px-6 pb-6">
           {/* Map Section - Google Maps like card, clean and modern */}
           <section className="flex-1 flex flex-col">
             {/* ETA Card for mobile, above map */}
             {selectedRouteId !== 'all' && selectedBusId && (
-              <div className="block md:hidden w-full flex justify-center mb-4">
+              <div className="md:hidden w-full flex justify-center mb-4">
                 <EtaCard
                   eta={etaCardData.eta}
                   busNumber={selectedBus?.busNumber || ''}
@@ -282,7 +282,7 @@ const BusTrackingDashboard: React.FC = () => {
             )}
             <div className="bg-dark-card rounded-2xl p-0 flex flex-col h-full relative border border-dark-border transition-all">
               <div className="flex items-center gap-2 px-4 md:px-6 pt-4 md:pt-6 pb-2">
-                <MapPin className="w-6 h-6 text-[#4285F4]" />
+                <MapPin className="w-5 h-5 text-[#4285F4] flex-shrink-0" />
                 <span className="text-lg md:text-xl font-bold text-white tracking-tight">{t('bus_tracking.live_map', 'Live Map')}</span>
               </div>
               <div className="flex-1 relative rounded-2xl overflow-hidden min-h-[400px] md:min-h-[500px] aspect-[16/9] m-2 md:m-0 border border-dark-border">
@@ -321,7 +321,7 @@ const BusTrackingDashboard: React.FC = () => {
           {/* Route Details Section */}
           <section className="w-full md:w-96 bg-dark-card rounded-2xl border border-dark-border p-0 flex flex-col">
             <div className="bg-dark-secondary/50 rounded-t-2xl px-6 py-4 border-b border-dark-border flex items-center gap-2">
-              <Navigation className="w-5 h-5 text-indigo-400" />
+              <Navigation className="w-5 h-5 text-indigo-400 flex-shrink-0" />
               <span className="text-lg font-bold text-white">{t('bus_tracking.route_details', 'Route Details')}</span>
             </div>
             <div className="flex-1 px-6 py-6">
@@ -417,29 +417,29 @@ function RouteDetailsPanel({ bus, route }: { bus?: BusType; route?: Route }) {
   return (
     <div className="space-y-4">
       <div className="flex flex-col gap-1">
-        <span className="text-xs text-gray-500">{t('bus_tracking.route_name', 'Route Name')}</span>
+        <span className="block text-xs text-gray-500 font-medium uppercase tracking-wider mb-1">{t('bus_tracking.route_name', 'Route Name')}</span>
         <span className="font-bold text-indigo-400 text-lg">{route.route_name}</span>
       </div>
       <div className="flex flex-col gap-1">
-        <span className="text-xs text-gray-500">{t('bus_tracking.start_location', 'Start Location')}</span>
+        <span className="block text-xs text-gray-500 font-medium uppercase tracking-wider mb-1">{t('bus_tracking.start_location', 'Start Location')}</span>
         <span className="font-medium text-gray-200">{startAddress}</span>
       </div>
       <div className="flex flex-col gap-1">
-        <span className="text-xs text-gray-500">{t('bus_tracking.end_location', 'End Location')}</span>
+        <span className="block text-xs text-gray-500 font-medium uppercase tracking-wider mb-1">{t('bus_tracking.end_location', 'End Location')}</span>
         <span className="font-medium text-gray-200">{endAddress}</span>
       </div>
       <div className="flex flex-row gap-6">
         <div className="flex flex-col gap-1">
-          <span className="text-xs text-gray-500">{t('bus_tracking.speed_limit', 'Speed Limit')}</span>
+          <span className="block text-xs text-gray-500 font-medium uppercase tracking-wider mb-1">{t('bus_tracking.speed_limit', 'Speed Limit')}</span>
           <span className="font-medium text-gray-200">{route.speed_limit} {t('bus_tracking.km_per_hour', 'km/h')}</span>
         </div>
         <div className="flex flex-col gap-1">
-          <span className="text-xs text-gray-500">{t('bus_tracking.distance', 'Distance')}</span>
+          <span className="block text-xs text-gray-500 font-medium uppercase tracking-wider mb-1">{t('bus_tracking.distance', 'Distance')}</span>
           <span className="font-medium text-gray-200">{route.total_distance_km?.toFixed(2) || '-'} {t('bus_tracking.km', 'km')}</span>
         </div>
       </div>
       <div className="flex flex-col gap-1">
-        <span className="text-xs text-gray-500">{t('bus_tracking.stops', 'Stops')}</span>
+        <span className="block text-xs text-gray-500 font-medium uppercase tracking-wider mb-1">{t('bus_tracking.stops', 'Stops')}</span>
         <span className="font-medium text-gray-200">{stopLabels.length > 0 ? stopLabels.join(', ') : '-'}</span>
       </div>
     </div>

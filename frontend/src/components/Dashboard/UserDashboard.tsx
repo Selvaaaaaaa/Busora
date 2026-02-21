@@ -94,7 +94,7 @@ const UserDashboard: React.FC = () => {
       <div className="min-h-screen bg-dark flex items-center justify-center">
         <div className="flex items-center space-x-3">
           <div className="w-6 h-6 border-2 border-indigo-600 border-t-transparent rounded-full animate-spin"></div>
-          <span className="text-gray-400 text-sm">{t('Loading dashboard...')}</span>
+          <span className="text-gray-400 text-sm leading-relaxed">{t('Loading dashboard...')}</span>
         </div>
       </div>
     );
@@ -130,7 +130,7 @@ const UserDashboard: React.FC = () => {
             className="w-14 h-14 flex items-center justify-center rounded-xl bg-red-600 hover:bg-red-700 text-white transition-colors focus:outline-none focus:ring-2 focus:ring-red-500 relative group"
             title={t('Send SOS')}
           >
-            <AlertTriangle className="w-6 h-6" />
+            <AlertTriangle className="w-6 h-6 flex-shrink-0" />
           </button>
           {/* Modern, dark Incident Report Button */}
           <button
@@ -138,14 +138,14 @@ const UserDashboard: React.FC = () => {
             className="w-14 h-14 flex items-center justify-center rounded-xl bg-amber-600 hover:bg-amber-700 text-white transition-colors focus:outline-none focus:ring-2 focus:ring-amber-500 relative group"
             title={t('Report Incident')}
           >
-            <FileText className="w-6 h-6" />
+            <FileText className="w-6 h-6 flex-shrink-0" />
           </button>
         </div>
 
         {/* SOS Modal */}
         {showSOS && (
           <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40">
-            <div className="bg-dark border border-dark-border rounded-2xl p-8 w-full max-w-md relative">
+            <div className="bg-dark border border-dark-border rounded-2xl p-8 w-full max-w-md relative max-h-[90vh] overflow-y-auto">
               <button onClick={() => setShowSOS(false)} className="absolute top-3 right-3 text-gray-400 hover:text-white">✕</button>
               <h2 className="text-xl font-bold mb-4 flex items-center gap-2 text-red-400"><AlertTriangle /> {t('Send SOS')}</h2>
               {sosSent ? (
@@ -180,7 +180,7 @@ const UserDashboard: React.FC = () => {
                     className="w-full flex items-center justify-center gap-2 px-4 py-2 bg-red-600 hover:bg-red-700 text-white rounded-lg font-semibold text-base disabled:opacity-60"
                     disabled={sosSending}
                   >
-                    <Send className="w-4 h-4" /> {sosSending ? t('Sending...') : t('Send SOS')}
+                    <Send className="w-4 h-4 flex-shrink-0" /> {sosSending ? t('Sending...') : t('Send SOS')}
                   </button>
                 </form>
               )}
@@ -191,7 +191,7 @@ const UserDashboard: React.FC = () => {
         {/* Incident Report Modal */}
         {showIncident && (
           <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40">
-            <div className="bg-dark border border-dark-border rounded-2xl p-8 w-full max-w-md relative">
+            <div className="bg-dark border border-dark-border rounded-2xl p-8 w-full max-w-md relative max-h-[90vh] overflow-y-auto">
               <button onClick={() => setShowIncident(false)} className="absolute top-3 right-3 text-gray-400 hover:text-white">✕</button>
               <h2 className="text-xl font-bold mb-4 flex items-center gap-2 text-amber-400"><FileText /> {t('Report Incident')}</h2>
               {incidentSent ? (
@@ -266,7 +266,7 @@ const UserDashboard: React.FC = () => {
                     className="w-full flex items-center justify-center gap-2 px-4 py-2 bg-yellow-500 hover:bg-yellow-600 text-white rounded-lg font-semibold text-base disabled:opacity-60"
                     disabled={incidentSending}
                   >
-                    <Send className="w-4 h-4" /> {incidentSending ? t('Reporting...') : t('Report Incident')}
+                    <Send className="w-4 h-4 flex-shrink-0" /> {incidentSending ? t('Reporting...') : t('Report Incident')}
                   </button>
                 </form>
               )}
@@ -285,10 +285,10 @@ const UserDashboard: React.FC = () => {
               <img
                 src={user.photoUrl}
                 alt={user.firstName || 'User'}
-                className="rounded-full border-2 border-dark-border h-12 w-12 object-cover"
+                className="rounded-full border-2 border-dark-border h-12 w-12 object-cover flex-shrink-0"
               />
             ) : (
-              <div className="rounded-full border-2 border-dark-border h-12 w-12 bg-dark-secondary flex items-center justify-center text-white font-bold text-lg">
+              <div className="rounded-full border-2 border-dark-border h-12 w-12 bg-dark-secondary flex items-center justify-center flex-shrink-0 text-white font-bold text-lg">
                 {user?.firstName?.[0] ?? 'U'}
               </div>
             )}
@@ -296,7 +296,7 @@ const UserDashboard: React.FC = () => {
               <h1 className="text-white font-bold text-xl">
                 {t('Welcome back, {{name}}! 👋', { name: user?.firstName })}
               </h1>
-              <p className="text-gray-400 text-sm">
+              <p className="text-gray-400 text-sm leading-relaxed">
                 {t("Here's what's happening with your Smart Bus experience today.")}
               </p>
             </div>
@@ -317,13 +317,13 @@ const UserDashboard: React.FC = () => {
           <div className="bg-dark-card border border-dark-border rounded-xl p-5">
             <div className="flex items-center justify-between">
               <div className="bg-dark-secondary rounded-lg p-2 w-10 h-10 flex items-center justify-center">
-                <Star className="w-5 h-5 text-indigo-400" />
+                <Star className="w-5 h-5 text-indigo-400 flex-shrink-0" />
               </div>
             </div>
             <p className="text-xs font-medium text-gray-400 uppercase tracking-wider mt-3">{t('Total Points')}</p>
             <p className="text-2xl font-bold text-white mt-1">{analytics?.points ?? 0}</p>
             <div className="mt-2 flex items-center text-xs">
-              <TrendingUp className="w-3.5 h-3.5 mr-1" />
+              <TrendingUp className="w-3.5 h-3.5 mr-1 flex-shrink-0" />
               <span className={Number(pointsChange) >= 0 ? 'text-emerald-400' : 'text-red-400'}>
                 {pointsChange !== null
                   ? t('{{val}}% from last month', { val: pointsChange })
@@ -335,7 +335,7 @@ const UserDashboard: React.FC = () => {
           <div className="bg-dark-card border border-dark-border rounded-xl p-5">
             <div className="flex items-center justify-between">
               <div className="bg-dark-secondary rounded-lg p-2 w-10 h-10 flex items-center justify-center">
-                <Target className="w-5 h-5 text-emerald-400" />
+                <Target className="w-5 h-5 text-emerald-400 flex-shrink-0" />
               </div>
             </div>
             <p className="text-xs font-medium text-gray-400 uppercase tracking-wider mt-3">{t('Current Level')}</p>
@@ -358,7 +358,7 @@ const UserDashboard: React.FC = () => {
           <div className="bg-dark-card border border-dark-border rounded-xl p-5">
             <div className="flex items-center justify-between">
               <div className="bg-dark-secondary rounded-lg p-2 w-10 h-10 flex items-center justify-center">
-                <Bus className="w-5 h-5 text-amber-400" />
+                <Bus className="w-5 h-5 text-amber-400 flex-shrink-0" />
               </div>
             </div>
             <p className="text-xs font-medium text-gray-400 uppercase tracking-wider mt-3">{t('Active Buses')}</p>
@@ -373,7 +373,7 @@ const UserDashboard: React.FC = () => {
           <div className="bg-dark-card border border-dark-border rounded-xl p-5">
             <div className="flex items-center justify-between">
               <div className="bg-dark-secondary rounded-lg p-2 w-10 h-10 flex items-center justify-center">
-                <Award className="w-5 h-5 text-purple-400" />
+                <Award className="w-5 h-5 text-purple-400 flex-shrink-0" />
               </div>
             </div>
             <p className="text-xs font-medium text-gray-400 uppercase tracking-wider mt-3">{t('Achievements')}</p>
@@ -406,7 +406,7 @@ const UserDashboard: React.FC = () => {
                     className="bg-dark-card border border-dark-border rounded-xl p-5 hover:border-indigo-600 transition-colors cursor-pointer"
                   >
                     <div className="bg-dark-secondary rounded-lg p-2 w-10 h-10 flex items-center justify-center">
-                      <Icon className={`w-5 h-5 ${action.iconColor}`} />
+                      <Icon className={`w-5 h-5 flex-shrink-0 ${action.iconColor}`} />
                     </div>
                     <h3 className="text-white font-semibold text-sm mt-3">
                       {t(action.title)}

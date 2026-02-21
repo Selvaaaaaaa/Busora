@@ -55,7 +55,7 @@ const SOSReports: React.FC = () => {
       <div className="grid grid-cols-2 md:grid-cols-4 gap-4 mb-8">
         <div className="bg-dark-card border border-dark-border rounded-xl p-4 text-center">
           <div className="text-2xl font-bold text-white">{analytics.total}</div>
-          <div className="text-gray-400 text-sm">Total</div>
+          <div className="text-gray-400 text-sm leading-relaxed">Total</div>
         </div>
         <div className="bg-emerald-900/40 border border-emerald-700/40 rounded-xl p-4 text-center">
           <div className="text-2xl font-bold text-emerald-400">{analytics.solved}</div>
