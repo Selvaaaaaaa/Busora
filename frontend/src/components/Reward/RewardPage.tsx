@@ -20,10 +20,10 @@ const RewardPage: React.FC = () => {
   }, [user]);
 
   return (
-    <div className="min-h-screen flex flex-col relative overflow-hidden bg-gradient-to-br from-blue-50 via-purple-100 to-pink-50 dark:from-gray-900 dark:via-gray-950 dark:to-gray-900">
+    <div className="min-h-screen flex flex-col relative overflow-hidden bg-slate-900">
       {/* Animated glassy gradient background, like Login/Register */}
       <div className="pointer-events-none select-none absolute inset-0 z-0 overflow-hidden">
-        <div className="absolute -top-32 left-1/2 -translate-x-1/2 w-[120vw] h-96 bg-gradient-to-r from-blue-300/30 via-purple-300/20 to-pink-300/30 blur-3xl animate-gradient-wave rounded-full"></div>
+        <div className="absolute -top-32 left-1/2 -translate-x-1/2 w-[120vw] h-96 bg-gradient-to-r from-blue-900/20 via-slate-800/10 to-blue-900/20 blur-3xl rounded-full"></div>
         {[...Array(18)].map((_, i) => (
           <div
             key={i}
@@ -41,18 +41,18 @@ const RewardPage: React.FC = () => {
         ))}
       </div>
       <div className="flex-1 flex items-center justify-center py-12 px-4 sm:px-6 lg:px-8 relative">
-        <div className="max-w-2xl w-full mx-auto mt-14 mb-24 bg-white/90 dark:bg-gray-900/80 backdrop-blur-xl rounded-3xl shadow-2xl border border-green-200 dark:border-green-800 p-10 text-center animate-fade-in flex flex-col items-center gap-6 relative z-10">
-          <div className="w-20 h-20 flex items-center justify-center rounded-full bg-gradient-to-br from-green-400/80 to-blue-400/70 dark:from-green-700/70 dark:to-blue-700/60 shadow-lg mb-2">
+        <div className="max-w-2xl w-full mx-auto mt-14 mb-24 bg-slate-800/90 backdrop-blur-xl rounded-2xl border border-slate-700 p-10 text-center flex flex-col items-center gap-6 relative z-10">
+          <div className="w-20 h-20 flex items-center justify-center rounded-full bg-gradient-to-br from-emerald-600/80 to-blue-600/70 shadow-lg mb-2">
             <span className="material-symbols-rounded text-6xl text-white drop-shadow">★</span>
           </div>
-          <h1 className="text-4xl font-extrabold mb-2 text-blue-800 dark:text-blue-200 tracking-tight">{t('reward.points_title', 'Your Reward Points')}</h1>
+          <h1 className="text-4xl font-extrabold mb-2 text-white tracking-tight">{t('reward.points_title', 'Your Reward Points')}</h1>
           {loading ? (
-            <div className="text-2xl text-gray-500 font-semibold">{t('common.loading', 'Loading...')}</div>
+            <div className="text-2xl text-slate-500 font-semibold">{t('common.loading', 'Loading...')}</div>
           ) : (
-            <div className="text-7xl font-extrabold text-green-600 dark:text-green-300 mb-2 drop-shadow-lg tracking-tight">{points}</div>
+            <div className="text-7xl font-extrabold text-emerald-400 mb-2 tracking-tight">{points}</div>
           )}
-          <div className="text-lg text-gray-700 dark:text-gray-300 mt-2 font-medium">{t('reward.earn_points_hint', 'Earn points by reporting Lost & Found, commenting, or using the app more!')}</div>
-          <div className="mt-8 text-base text-gray-400 dark:text-gray-500 italic">{t('reward.more_coming_soon', 'More games and rewards coming soon!')}</div>
+          <div className="text-lg text-slate-300 mt-2 font-medium">{t('reward.earn_points_hint', 'Earn points by reporting Lost & Found, commenting, or using the app more!')}</div>
+          <div className="mt-8 text-base text-slate-500 italic">{t('reward.more_coming_soon', 'More games and rewards coming soon!')}</div>
         </div>
       </div>
     </div>

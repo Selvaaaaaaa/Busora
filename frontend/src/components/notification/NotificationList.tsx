@@ -54,9 +54,9 @@ const NotificationList: React.FC<Props> = ({ userType, userId, onCloseModal, sho
   };
 
   return (
-    <div className="p-4 bg-white dark:bg-gray-900 rounded-2xl shadow-lg max-w-lg w-full">
+    <div className="p-4 bg-slate-900 rounded-2xl max-w-lg w-full">
       <div className="flex items-center justify-between mb-4 gap-2">
-        <h2 className="text-xl font-bold tracking-tight">Notifications</h2>
+        <h2 className="text-xl font-bold tracking-tight text-white">Notifications</h2>
         <div className="flex gap-2">
           <button
             className="text-blue-600 hover:underline text-xs disabled:opacity-60"
@@ -76,8 +76,8 @@ const NotificationList: React.FC<Props> = ({ userType, userId, onCloseModal, sho
         </div>
       </div>
       {visibleNotifications.length === 0 && (
-        <div className="flex flex-col items-center justify-center py-12 text-gray-400">
-          <svg width="48" height="48" fill="none" viewBox="0 0 24 24"><path stroke="currentColor" strokeWidth="1.5" d="M12 22c1.104 0 2-.896 2-2h-4c0 1.104.896 2 2 2Zm6-6V9a6 6 0 1 0-12 0v7l-2 2v1h16v-1l-2-2Z"/></svg>
+        <div className="flex flex-col items-center justify-center py-12 text-slate-500">
+          <svg width="48" height="48" fill="none" viewBox="0 0 24 24"><path stroke="currentColor" strokeWidth="1.5" d="M12 22c1.104 0 2-.896 2-2h-4c0 1.104.896 2 2 2Zm6-6V9a6 6 0 1 0-12 0v7l-2 2v1h16v-1l-2-2Z" /></svg>
           <div className="mt-2 text-base">No notifications</div>
         </div>
       )}
@@ -85,17 +85,17 @@ const NotificationList: React.FC<Props> = ({ userType, userId, onCloseModal, sho
         {paginatedNotifications.map(n => (
           <li
             key={n.id}
-            className={`group transition border border-gray-100 dark:border-gray-800 rounded-xl p-4 flex items-start justify-between gap-2 shadow-sm hover:shadow-md cursor-pointer bg-white dark:bg-gray-800 ${!n.isRead ? 'ring-2 ring-blue-100 dark:ring-blue-900/30' : ''}`}
+            className={`group transition border border-slate-700 rounded-xl p-4 flex items-start justify-between gap-2 cursor-pointer bg-slate-800 ${!n.isRead ? 'ring-2 ring-blue-900/30' : ''}`}
             onClick={() => handleNotificationClick(n)}
           >
             <div className="flex-1 min-w-0">
-              <div className="font-semibold flex items-center gap-2 text-gray-900 dark:text-white">
+              <div className="font-semibold flex items-center gap-2 text-white">
                 {n.icon && <span className="inline-block w-5 h-5"><img src={n.icon} alt="icon" className="w-5 h-5" /></span>}
                 <span className="truncate">{n.title}</span>
                 {n.priority === 'urgent' && <span className="ml-1 text-xs text-red-600 font-bold">URGENT</span>}
               </div>
-              <div className="text-sm text-gray-700 dark:text-gray-300 mt-1 line-clamp-3">{n.message}</div>
-              <div className="text-xs text-gray-400 mt-2">{new Date(n.createdAt).toLocaleString()}</div>
+              <div className="text-sm text-slate-300 mt-1 line-clamp-3">{n.message}</div>
+              <div className="text-xs text-slate-500 mt-2">{new Date(n.createdAt).toLocaleString()}</div>
               {n.actionUrl && n.actionText && (
                 <a
                   href={n.actionUrl}
@@ -140,13 +140,13 @@ const NotificationList: React.FC<Props> = ({ userType, userId, onCloseModal, sho
             </div>
             <div className="flex flex-col gap-2 items-end">
               <button
-                className="px-2 py-1 text-xs bg-gray-200 dark:bg-gray-700 rounded hover:bg-gray-300 dark:hover:bg-gray-600 text-gray-700 dark:text-gray-200"
+                className="px-2 py-1 text-xs bg-slate-700 rounded hover:bg-slate-600 text-slate-300"
                 onClick={e => { e.stopPropagation(); handleMarkAsRead(n.id); }}
               >
                 Mark as Read
               </button>
               <button
-                className="px-2 py-1 text-xs bg-red-100 dark:bg-red-800 rounded hover:bg-red-200 dark:hover:bg-red-700 text-red-700 dark:text-red-200 border border-red-200 dark:border-red-700"
+                className="px-2 py-1 text-xs bg-red-900/30 rounded hover:bg-red-900/50 text-red-400 border border-red-800/40"
                 onClick={async e => {
                   e.stopPropagation();
                   setHiddenIds(ids => [...ids, n.id]);
@@ -167,7 +167,7 @@ const NotificationList: React.FC<Props> = ({ userType, userId, onCloseModal, sho
       {hasMore && (
         <div className="flex justify-center mt-4">
           <button
-            className="px-4 py-2 bg-gray-200 dark:bg-gray-700 rounded hover:bg-gray-300 dark:hover:bg-gray-600 text-gray-700 dark:text-gray-200 text-sm"
+            className="px-4 py-2 bg-slate-700 rounded hover:bg-slate-600 text-slate-300 text-sm"
             onClick={() => setPage(p => p + 1)}
           >
             Load More

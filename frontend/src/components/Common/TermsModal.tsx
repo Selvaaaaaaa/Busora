@@ -3,17 +3,17 @@ import React from "react";
 const TermsModal = ({ open, onClose }: { open: boolean; onClose: () => void }) => {
   if (!open) return null;
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm">
-      <div className="bg-white rounded-3xl shadow-2xl max-w-2xl w-full p-8 relative border-2 border-blue-200 animate-fadeIn">
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60">
+      <div className="bg-slate-900 rounded-2xl max-w-2xl w-full p-8 relative border border-slate-700">
         <button
-          className="absolute top-3 right-4 text-gray-400 hover:text-blue-600 text-2xl font-bold focus:outline-none"
+          className="absolute top-3 right-4 text-slate-400 hover:text-white text-2xl font-bold focus:outline-none"
           onClick={onClose}
           aria-label="Close"
         >
           ×
         </button>
-        <h2 className="text-3xl font-extrabold mb-4 text-blue-700 text-center tracking-tight drop-shadow">Terms &amp; Conditions</h2>
-        <div className="max-h-[60vh] overflow-y-auto text-base text-gray-700 space-y-4 px-1">
+        <h2 className="text-lg font-bold mb-4 text-white text-center">Terms &amp; Conditions</h2>
+        <div className="max-h-[60vh] overflow-y-auto text-sm text-slate-300 space-y-4 px-1">
           <ol className="list-decimal pl-5 space-y-2">
             <li>
               <strong>Service Usage:</strong> YatraOne provides real-time bus tracking, ticketing, and information services for public transport users. Use of our platform is subject to these terms.
@@ -46,7 +46,7 @@ const TermsModal = ({ open, onClose }: { open: boolean; onClose: () => void }) =
               <strong>Contact:</strong> For any queries, contact us at <a href="mailto:support@yatraone.com" className="text-blue-600 underline">support@yatraone.com</a>.
             </li>
           </ol>
-          <p className="text-xs text-gray-500 mt-4 text-center">
+          <p className="text-xs text-slate-500 mt-4 text-center">
             Last updated: July 2025
           </p>
         </div>
