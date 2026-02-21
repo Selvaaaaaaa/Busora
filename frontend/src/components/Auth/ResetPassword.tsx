@@ -106,7 +106,7 @@ const ResetPassword: React.FC = () => {
   };
 
   return (
-    <div className="min-h-screen flex flex-col bg-slate-900">
+    <div className="min-h-screen flex flex-col bg-dark">
       {/* Navbar */}
       <div className="w-full z-50">
         <HeroNav />
@@ -119,7 +119,7 @@ const ResetPassword: React.FC = () => {
           initial={{ opacity: 0, y: 20 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ duration: 0.8 }}
-          className="max-w-md w-full bg-slate-800 border border-slate-700 rounded-2xl shadow-lg p-8"
+          className="max-w-md w-full bg-dark-card border border-dark-border rounded-2xl shadow-lg p-8"
         >
           <div className="text-center">
             <Link to="/" className="inline-flex items-center space-x-2 mb-6">
@@ -129,35 +129,35 @@ const ResetPassword: React.FC = () => {
             {/* Step Indicator */}
             <div className="flex items-center justify-center gap-0 mb-6">
               {/* Step 1 dot */}
-              <div className={`w-7 h-7 rounded-full flex items-center justify-center text-xs font-semibold ${step === 'email' ? 'bg-blue-600 text-white' : 'bg-slate-700 text-slate-400'} transition-colors`}>
+              <div className={`w-7 h-7 rounded-full flex items-center justify-center text-xs font-semibold ${step === 'email' ? 'bg-indigo-600 text-white' : 'bg-dark-secondary text-gray-400'} transition-colors`}>
                 1
               </div>
               {/* Connector line */}
-              <div className="w-12 h-px bg-slate-700" />
+              <div className="w-12 h-px bg-dark-secondary" />
               {/* Step 2 dot */}
-              <div className={`w-7 h-7 rounded-full flex items-center justify-center text-xs font-semibold ${step === 'otp' ? 'bg-blue-600 text-white' : 'bg-slate-700 text-slate-400'} transition-colors`}>
+              <div className={`w-7 h-7 rounded-full flex items-center justify-center text-xs font-semibold ${step === 'otp' ? 'bg-indigo-600 text-white' : 'bg-dark-secondary text-gray-400'} transition-colors`}>
                 2
               </div>
             </div>
 
             <h2 className="text-2xl font-bold text-white">{t('reset_title', 'Reset Password')}</h2>
-            <p className="mt-2 text-sm text-slate-400 max-w-xs mx-auto">{t('reset_subtitle', 'Enter your email to receive an OTP and reset your password.')}</p>
+            <p className="mt-2 text-sm text-gray-400 max-w-xs mx-auto">{t('reset_subtitle', 'Enter your email to receive an OTP and reset your password.')}</p>
           </div>
 
           {step === 'email' ? (
             <form onSubmit={handleSendOtp} className="mt-8 space-y-5">
               <div>
-                <label className="block text-xs font-medium text-slate-400 uppercase tracking-wider mb-1">
+                <label className="block text-xs font-medium text-gray-400 uppercase tracking-wider mb-1">
                   {t('reset_email', 'Email *')}
                 </label>
                 <div className="relative">
-                  <Mail className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-500 w-4 h-4" />
+                  <Mail className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-500 w-4 h-4" />
                   <input
                     type="email"
                     value={email}
                     onChange={e => setEmail(e.target.value)}
                     placeholder={t('reset_email', 'Email *')}
-                    className={`w-full pl-10 pr-4 py-2.5 bg-slate-900 border border-slate-700 rounded-lg text-white text-sm placeholder-slate-500 focus:outline-none focus:border-blue-500 focus:ring-1 focus:ring-blue-500 transition-colors ${loading ? 'opacity-60 cursor-not-allowed' : ''}`}
+                    className={`w-full pl-10 pr-4 py-2.5 bg-dark border border-dark-border rounded-lg text-white text-sm placeholder-gray-500 focus:outline-none focus:border-indigo-500 focus:ring-1 focus:ring-indigo-500 transition-colors ${loading ? 'opacity-60 cursor-not-allowed' : ''}`}
                     required
                     disabled={loading}
                   />
@@ -168,7 +168,7 @@ const ResetPassword: React.FC = () => {
                 disabled={loading}
                 whileHover={{ scale: 1.01 }}
                 whileTap={{ scale: 0.98 }}
-                className="w-full bg-blue-600 hover:bg-blue-700 text-white py-2.5 rounded-lg font-semibold text-sm transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+                className="w-full bg-indigo-600 hover:bg-indigo-700 text-white py-2.5 rounded-lg font-semibold text-sm transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
               >
                 {loading ? t('reset_sending_otp', 'Sending OTP...') : t('reset_send_otp', 'Send OTP')}
               </motion.button>
@@ -176,35 +176,35 @@ const ResetPassword: React.FC = () => {
           ) : (
             <form onSubmit={handleResetPassword} className="mt-8 space-y-5">
               <div>
-                <label className="block text-xs font-medium text-slate-400 uppercase tracking-wider mb-1">
+                <label className="block text-xs font-medium text-gray-400 uppercase tracking-wider mb-1">
                   {t('reset_otp', 'OTP *')}
                 </label>
                 <div className="relative">
-                  <Key className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-500 w-4 h-4" />
+                  <Key className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-500 w-4 h-4" />
                   <input
                     type="text"
                     value={otp}
                     onChange={e => setOtp(e.target.value)}
                     placeholder={t('reset_otp', 'OTP *')}
                     maxLength={6}
-                    className={`w-full pl-10 pr-4 py-2.5 bg-slate-900 border border-slate-700 rounded-lg text-white text-sm placeholder-slate-500 focus:outline-none focus:border-blue-500 focus:ring-1 focus:ring-blue-500 transition-colors ${loading ? 'opacity-60 cursor-not-allowed' : ''}`}
+                    className={`w-full pl-10 pr-4 py-2.5 bg-dark border border-dark-border rounded-lg text-white text-sm placeholder-gray-500 focus:outline-none focus:border-indigo-500 focus:ring-1 focus:ring-indigo-500 transition-colors ${loading ? 'opacity-60 cursor-not-allowed' : ''}`}
                     required
                     disabled={loading}
                   />
                 </div>
               </div>
               <div>
-                <label className="block text-xs font-medium text-slate-400 uppercase tracking-wider mb-1">
+                <label className="block text-xs font-medium text-gray-400 uppercase tracking-wider mb-1">
                   {t('reset_new_password', 'New Password *')}
                 </label>
                 <div className="relative">
-                  <Lock className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-500 w-4 h-4" />
+                  <Lock className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-500 w-4 h-4" />
                   <input
                     type="password"
                     value={newPassword}
                     onChange={e => setNewPassword(e.target.value)}
                     placeholder={t('reset_new_password', 'New Password *')}
-                    className={`w-full pl-10 pr-4 py-2.5 bg-slate-900 border border-slate-700 rounded-lg text-white text-sm placeholder-slate-500 focus:outline-none focus:border-blue-500 focus:ring-1 focus:ring-blue-500 transition-colors ${loading ? 'opacity-60 cursor-not-allowed' : ''}`}
+                    className={`w-full pl-10 pr-4 py-2.5 bg-dark border border-dark-border rounded-lg text-white text-sm placeholder-gray-500 focus:outline-none focus:border-indigo-500 focus:ring-1 focus:ring-indigo-500 transition-colors ${loading ? 'opacity-60 cursor-not-allowed' : ''}`}
                     required
                     disabled={loading}
                   />
@@ -215,7 +215,7 @@ const ResetPassword: React.FC = () => {
                 disabled={loading}
                 whileHover={{ scale: 1.01 }}
                 whileTap={{ scale: 0.98 }}
-                className="w-full bg-blue-600 hover:bg-blue-700 text-white py-2.5 rounded-lg font-semibold text-sm transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+                className="w-full bg-indigo-600 hover:bg-indigo-700 text-white py-2.5 rounded-lg font-semibold text-sm transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
                 aria-busy={loading}
               >
                 {loading ? t('reset_resetting', 'Resetting...') : t('reset_reset_password', 'Reset Password')}
@@ -227,7 +227,7 @@ const ResetPassword: React.FC = () => {
           <div className="mt-6 text-center">
             <button
               onClick={() => navigate('/login')}
-              className="text-sm text-blue-400 hover:text-blue-300 transition-colors inline-flex items-center gap-1"
+              className="text-sm text-indigo-400 hover:text-indigo-300 transition-colors inline-flex items-center gap-1"
             >
               &larr; {t('reset_back_to_login', 'Back to Login')}
             </button>
@@ -236,13 +236,13 @@ const ResetPassword: React.FC = () => {
       </div>
 
       {/* Footer */}
-      <footer className="w-full bg-slate-950 text-slate-400 py-6 mt-auto border-t border-slate-800">
+      <footer className="w-full bg-dark text-gray-400 py-6 mt-auto border-t border-dark-border">
         <div className="max-w-7xl mx-auto px-4 flex flex-col md:flex-row items-center justify-between gap-4">
-          <span className="text-xs text-slate-600">© {new Date().getFullYear()} Busora. All rights reserved.</span>
+          <span className="text-xs text-gray-500">© {new Date().getFullYear()} Busora. All rights reserved.</span>
           <div className="flex gap-6 text-sm">
-            <Link to="/about" className="text-slate-400 hover:text-blue-400 transition-colors">{t('About Us', 'About')}</Link>
-            <Link to="/contact" className="text-slate-400 hover:text-blue-400 transition-colors">{t('Contact Us', 'Contact')}</Link>
-            <Link to="/privacy" className="text-slate-400 hover:text-blue-400 transition-colors">{t('Privacy Policy', 'Privacy')}</Link>
+            <Link to="/about" className="text-gray-400 hover:text-indigo-400 transition-colors">{t('About Us', 'About')}</Link>
+            <Link to="/contact" className="text-gray-400 hover:text-indigo-400 transition-colors">{t('Contact Us', 'Contact')}</Link>
+            <Link to="/privacy" className="text-gray-400 hover:text-indigo-400 transition-colors">{t('Privacy Policy', 'Privacy')}</Link>
           </div>
         </div>
       </footer>

@@ -70,40 +70,21 @@ const ContactForm: React.FC = () => {
 
   const floatingLabelClass = (value: string) =>
     `absolute left-10 transition-all duration-200 pointer-events-none ${value
-      ? '-top-2 text-sm text-blue-400'
-      : 'top-3 text-slate-500 text-base'
+      ? '-top-2 text-sm text-indigo-400'
+      : 'top-3 text-gray-500 text-base'
     }`;
 
   return (
-    <div className="min-h-screen flex flex-col relative overflow-hidden bg-slate-900">
-      {/* Animated glassy gradient background, like Login/Register */}
-      <div className="pointer-events-none select-none absolute inset-0 z-0 overflow-hidden">
-        <div className="absolute -top-32 left-1/2 -translate-x-1/2 w-[120vw] h-96 bg-gradient-to-r from-blue-900/20 via-slate-800/10 to-blue-900/20 blur-3xl rounded-full"></div>
-        {[...Array(18)].map((_, i) => (
-          <div
-            key={i}
-            className="absolute rounded-full opacity-40 animate-pulse"
-            style={{
-              width: `${12 + Math.random() * 16}px`,
-              height: `${12 + Math.random() * 16}px`,
-              left: `${Math.random() * 100}%`,
-              top: `${Math.random() * 100}%`,
-              background: `radial-gradient(circle at 50% 50%, #fff7, #fff0 70%)`,
-              filter: 'blur(1.5px)',
-              animationDelay: `${Math.random() * 2}s`,
-            }}
-          />
-        ))}
-      </div>
+    <div className="min-h-screen flex flex-col bg-dark">
       {/* Spacing below navbar */}
       <div className="w-full" style={{ height: '96px' }} />
-      <div className="flex-1 flex items-center justify-center py-12 px-4 sm:px-6 lg:px-8 relative">
+      <div className="flex-1 flex items-center justify-center py-12 px-4 sm:px-6 lg:px-8">
         <Toaster position="top-center" />
         <motion.div
           initial={{ opacity: 0, y: 20 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ duration: 0.8 }}
-          className="max-w-md w-full space-y-8 bg-slate-800/90 backdrop-blur-xl rounded-2xl border border-slate-700 p-8"
+          className="max-w-md w-full space-y-8 bg-dark-card rounded-2xl border border-dark-border p-8"
         >
           <div className="text-center">
             <img
@@ -114,7 +95,7 @@ const ContactForm: React.FC = () => {
             <h2 className="text-3xl font-bold text-white">
               {t('contactform_title', 'Contact Us')}
             </h2>
-            <p className="mt-2 text-slate-400">
+            <p className="mt-2 text-gray-400">
               {t(
                 'contactform_subtitle',
                 "We'd love to hear from you! Fill out the form below and our team will get back to you soon."
@@ -126,7 +107,7 @@ const ContactForm: React.FC = () => {
             initial={{ opacity: 0, scale: 0.95 }}
             animate={{ opacity: 1, scale: 1 }}
             transition={{ delay: 0.1, duration: 0.5 }}
-            className="bg-slate-900/80 rounded-xl p-8 border border-slate-700"
+            className="bg-dark/80 rounded-xl p-8 border border-dark-border"
           >
             <form onSubmit={handleSubmit} className="space-y-6">
               {/* Name */}
@@ -134,11 +115,11 @@ const ContactForm: React.FC = () => {
                 <label className={floatingLabelClass(name)}>
                   {t('contactform_name_placeholder', 'Your Name')}
                 </label>
-                <User className="absolute left-3 top-1/2 transform -translate-y-1/2 text-slate-500 w-5 h-5" />
+                <User className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-500 w-5 h-5" />
                 <input
                   type="text"
-                  className={`w-full pl-10 pr-4 py-3 border ${name ? 'border-emerald-500' : 'border-slate-700'
-                    } rounded-lg focus:ring-2 focus:ring-blue-400 focus:border-blue-400 bg-slate-900 text-white transition-colors pr-20 ${loading ? 'opacity-60 cursor-not-allowed' : ''
+                  className={`w-full pl-10 pr-4 py-3 border ${name ? 'border-emerald-500' : 'border-dark-border'
+                    } rounded-lg focus:ring-2 focus:ring-indigo-400 focus:border-indigo-400 bg-dark text-white transition-colors pr-20 ${loading ? 'opacity-60 cursor-not-allowed' : ''
                     }`}
                   value={name}
                   onChange={(e) => setName(e.target.value.slice(0, nameLimit))}
@@ -147,7 +128,7 @@ const ContactForm: React.FC = () => {
                   maxLength={nameLimit}
                   disabled={loading}
                 />
-                <span className="absolute right-3 top-1/2 -translate-y-1/2 text-xs text-slate-500">
+                <span className="absolute right-3 top-1/2 -translate-y-1/2 text-xs text-gray-500">
                   {name.length}/{nameLimit}
                 </span>
               </div>
@@ -157,11 +138,11 @@ const ContactForm: React.FC = () => {
                 <label className={floatingLabelClass(email)}>
                   {t('contactform_email_placeholder', 'Your Email')}
                 </label>
-                <Mail className="absolute left-3 top-1/2 transform -translate-y-1/2 text-slate-500 w-5 h-5" />
+                <Mail className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-500 w-5 h-5" />
                 <input
                   type="email"
-                  className={`w-full pl-10 pr-4 py-3 border ${email ? (isValidEmail(email) ? 'border-emerald-500' : 'border-red-400') : 'border-slate-700'
-                    } rounded-lg focus:ring-2 focus:ring-blue-400 focus:border-blue-400 bg-slate-900 text-white transition-colors ${loading ? 'opacity-60 cursor-not-allowed' : ''
+                  className={`w-full pl-10 pr-4 py-3 border ${email ? (isValidEmail(email) ? 'border-emerald-500' : 'border-red-400') : 'border-dark-border'
+                    } rounded-lg focus:ring-2 focus:ring-indigo-400 focus:border-indigo-400 bg-dark text-white transition-colors ${loading ? 'opacity-60 cursor-not-allowed' : ''
                     }`}
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
@@ -182,10 +163,10 @@ const ContactForm: React.FC = () => {
                 <label className={floatingLabelClass(message)}>
                   {t('contactform_message_placeholder', 'Your Message')}
                 </label>
-                <MessageCircle className="absolute left-3 top-4 text-slate-500 w-5 h-5" />
+                <MessageCircle className="absolute left-3 top-4 text-gray-500 w-5 h-5" />
                 <textarea
-                  className={`w-full pl-10 pr-4 py-3 border ${message.length > 0 ? 'border-emerald-500' : 'border-slate-700'
-                    } rounded-lg focus:ring-2 focus:ring-blue-400 focus:border-blue-400 bg-slate-900 text-white transition-colors pr-20 resize-none ${loading ? 'opacity-60 cursor-not-allowed' : ''
+                  className={`w-full pl-10 pr-4 py-3 border ${message.length > 0 ? 'border-emerald-500' : 'border-dark-border'
+                    } rounded-lg focus:ring-2 focus:ring-indigo-400 focus:border-indigo-400 bg-dark text-white transition-colors pr-20 resize-none ${loading ? 'opacity-60 cursor-not-allowed' : ''
                     }`}
                   value={message}
                   onChange={(e) =>
@@ -197,7 +178,7 @@ const ContactForm: React.FC = () => {
                   maxLength={messageLimit}
                   disabled={loading}
                 />
-                <span className="absolute right-3 bottom-3 text-xs text-slate-500">
+                <span className="absolute right-3 bottom-3 text-xs text-gray-500">
                   {message.length}/{messageLimit}
                 </span>
               </div>
@@ -207,7 +188,7 @@ const ContactForm: React.FC = () => {
                 disabled={loading || !isFormValid}
                 whileHover={{ scale: 1.02 }}
                 whileTap={{ scale: 0.98 }}
-                className="w-full bg-blue-600 text-white py-3 rounded-lg font-semibold focus:ring-4 focus:ring-blue-400/40 transition-all duration-200 disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center gap-2 hover:bg-blue-700"
+                className="w-full bg-indigo-600 text-white py-3 rounded-lg font-semibold focus:ring-4 focus:ring-indigo-400/40 transition-all duration-200 disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center gap-2 hover:bg-indigo-700"
                 aria-busy={loading}
               >
                 {loading ? <Loader2 className="w-5 h-5 animate-spin" /> : null}

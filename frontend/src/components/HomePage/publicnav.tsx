@@ -7,7 +7,7 @@ import { useTranslation } from 'react-i18next';
 function HeroNav() {
     const { t } = useTranslation();
     return (
-        <nav className="bg-slate-900/95 backdrop-blur-lg border-b border-slate-800 sticky top-0 z-50">
+        <nav className="bg-dark border-b border-dark-border sticky top-0 z-50">
             <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8">
                 <div className="flex justify-between items-center h-16">
                     <Link to="/" className="flex items-center gap-2.5">
@@ -22,13 +22,13 @@ function HeroNav() {
                     <div className="flex items-center gap-2 sm:gap-3">
                         <Link
                             to="/register"
-                            className="px-4 py-2 rounded-lg text-slate-300 font-medium border border-slate-600 hover:bg-slate-800 transition-colors text-sm"
+                            className="px-4 py-2 rounded-lg text-gray-200 font-medium border border-dark-border hover:bg-dark-card transition-colors text-sm"
                         >
                             {t('publicnav.signup', 'Sign up')}
                         </Link>
                         <Link
                             to="/login"
-                            className="px-4 py-2 rounded-lg font-medium bg-blue-600 hover:bg-blue-700 text-white transition-colors text-sm"
+                            className="px-4 py-2 rounded-lg font-medium bg-indigo-600 hover:bg-indigo-700 text-white transition-colors text-sm"
                         >
                             {t('publicnav.get_started', 'Login')}
                         </Link>

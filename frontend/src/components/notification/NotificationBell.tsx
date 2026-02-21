@@ -7,7 +7,7 @@ const Modal: React.FC<{ open: boolean; onClose: () => void; children: React.Reac
   if (!open) return null;
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black bg-opacity-40">
-      <div className="relative w-full max-w-lg mx-auto bg-slate-900 border border-slate-700 rounded-xl p-0 sm:p-4 max-h-[90vh] overflow-y-auto">
+      <div className="relative w-full max-w-lg mx-auto bg-dark border border-dark-border rounded-xl p-0 sm:p-4 max-h-[90vh] overflow-y-auto">
         {children}
       </div>
     </div>
@@ -32,36 +32,36 @@ const NotificationBell: React.FC<NotificationBellProps> = ({ userType, userId })
     <div className="relative inline-block text-left">
       <button
         ref={bellRef}
-        className="relative p-2 rounded-full hover:bg-slate-700 focus:outline-none"
+        className="relative p-2 rounded-full hover:bg-dark-secondary focus:outline-none"
         onClick={() => setOpen(true)}
         aria-label="Notifications"
       >
-        <Bell className="w-6 h-6 text-slate-300" />
+        <Bell className="w-6 h-6 text-gray-200" />
         {unreadCount > 0 && (
-          <span className="absolute top-1 right-1 min-w-[18px] h-[18px] bg-red-500 text-white text-xs flex items-center justify-center rounded-full px-1 border-2 border-slate-900">
+          <span className="absolute top-1 right-1 min-w-[18px] h-[18px] bg-red-500 text-white text-xs flex items-center justify-center rounded-full px-1 border-2 border-dark">
             {unreadCount}
           </span>
         )}
       </button>
       <Modal open={open} onClose={() => setOpen(false)}>
         <div className="flex flex-col w-full">
-          <div className="flex items-center justify-between border-b border-slate-700 px-4 pt-4 pb-2">
+          <div className="flex items-center justify-between border-b border-dark-border px-4 pt-4 pb-2">
             <div className="flex gap-2">
               <button
-                className={`px-3 py-1 rounded-t-md text-sm font-medium transition-colors ${!showAll ? 'bg-blue-900/30 text-blue-400' : 'text-slate-400 hover:bg-slate-800'}`}
+                className={`px-3 py-1 rounded-t-md text-sm font-medium transition-colors ${!showAll ? 'bg-indigo-900/30 text-indigo-400' : 'text-gray-400 hover:bg-dark-card'}`}
                 onClick={() => setShowAll(false)}
               >
                 Unread
               </button>
               <button
-                className={`px-3 py-1 rounded-t-md text-sm font-medium transition-colors ${showAll ? 'bg-blue-900/30 text-blue-400' : 'text-slate-400 hover:bg-slate-800'}`}
+                className={`px-3 py-1 rounded-t-md text-sm font-medium transition-colors ${showAll ? 'bg-indigo-900/30 text-indigo-400' : 'text-gray-400 hover:bg-dark-card'}`}
                 onClick={() => setShowAll(true)}
               >
                 All
               </button>
             </div>
             <button
-              className="text-slate-500 hover:text-white text-2xl font-bold px-2 py-1"
+              className="text-gray-500 hover:text-white text-2xl font-bold px-2 py-1"
               onClick={() => { setOpen(false); setShowAll(false); }}
               aria-label="Close"
             >

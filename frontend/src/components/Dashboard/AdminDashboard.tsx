@@ -137,10 +137,10 @@ const AdminDashboard: React.FC = () => {
 
   if (loading) {
     return (
-      <div className="min-h-screen bg-slate-900 flex items-center justify-center">
+      <div className="min-h-screen bg-dark flex items-center justify-center">
         <div className="flex items-center space-x-2">
-          <div className="w-8 h-8 border-4 border-blue-600 border-t-transparent rounded-full animate-spin"></div>
-          <span className="text-slate-400">Loading admin dashboard...</span>
+          <div className="w-8 h-8 border-4 border-indigo-600 border-t-transparent rounded-full animate-spin"></div>
+          <span className="text-gray-400">Loading admin dashboard...</span>
         </div>
       </div>
     );
@@ -148,10 +148,10 @@ const AdminDashboard: React.FC = () => {
 
   if (!analytics) {
     return (
-      <div className="min-h-screen bg-slate-900 flex items-center justify-center">
+      <div className="min-h-screen bg-dark flex items-center justify-center">
         <div className="text-center">
           <AlertTriangle className="w-12 h-12 text-red-500 mx-auto mb-4" />
-          <p className="text-slate-400">Failed to load dashboard data</p>
+          <p className="text-gray-400">Failed to load dashboard data</p>
         </div>
       </div>
     );
@@ -243,7 +243,7 @@ const AdminDashboard: React.FC = () => {
   };
 
   return (
-    <div className="min-h-screen bg-slate-900 p-4 sm:p-6 lg:p-8">
+    <div className="min-h-screen bg-dark p-4 sm:p-6 lg:p-8">
       <div className="max-w-7xl mx-auto">
         {/* Header */}
         <motion.div
@@ -256,8 +256,8 @@ const AdminDashboard: React.FC = () => {
             <h1 className="text-xl font-bold text-white mb-2">
               Admin Dashboard 🚌
             </h1>
-            <p className="text-slate-400 text-sm">
-              Monitor and manage the Smart Bus Platform operations.
+            <p className="text-gray-400 text-sm">
+              Monitor and manage the Busora platform operations.
             </p>
           </div>
           <NotificationBell userType="admin" userId={user?.id || ''} />
@@ -279,12 +279,12 @@ const AdminDashboard: React.FC = () => {
                   key={index}
                   whileHover={{ scale: 1.02, y: -2 }}
                   whileTap={{ scale: 0.98 }}
-                  className="cursor-pointer bg-slate-800 rounded-xl border border-slate-700 p-5 hover:bg-slate-750 transition-all duration-200"
+                  className="cursor-pointer bg-dark-card rounded-xl border border-dark-border p-5 hover:bg-dark-secondary transition-all duration-200"
                   onClick={() => window.location.assign(action.path)}
                 >
                   <div className="flex items-center justify-between mb-4">
-                    <div className="p-2 rounded-lg bg-slate-700">
-                      <Icon className="w-6 h-6 text-blue-400" />
+                    <div className="p-2 rounded-lg bg-dark-secondary">
+                      <Icon className="w-6 h-6 text-indigo-400" />
                     </div>
                     <div className="text-right">
                       <p className="text-2xl font-bold text-white">
@@ -298,7 +298,7 @@ const AdminDashboard: React.FC = () => {
                   <h3 className="text-sm font-semibold text-white mb-1">
                     {action.title}
                   </h3>
-                  <p className="text-slate-400 text-xs">
+                  <p className="text-gray-400 text-xs">
                     {action.description}
                   </p>
                 </motion.div>
@@ -310,25 +310,25 @@ const AdminDashboard: React.FC = () => {
         {/* Live Bus Map for Admin - Larger Size */}
         <div className="my-12">
           <h2 className="text-lg font-bold mb-4 text-white">Live Bus Locations</h2>
-          <div className="w-full h-[600px] bg-slate-800 rounded-xl border border-slate-700 p-4 flex items-center justify-center">
+          <div className="w-full h-[600px] bg-dark-card rounded-xl border border-dark-border p-4 flex items-center justify-center">
             <BusMap buses={buses} />
           </div>
         </div>
 
         {/* Timetable Upload Section - moved below map */}
-        <div className="max-w-2xl mx-auto bg-slate-800 rounded-xl border border-slate-700 p-6 mb-10 mt-8">
+        <div className="max-w-2xl mx-auto bg-dark-card rounded-xl border border-dark-border p-6 mb-10 mt-8">
           <h2 className="text-lg font-bold mb-3 text-white">Upload Bus Timetable PDF</h2>
           <form onSubmit={handleTTUpload} className="flex flex-col gap-4">
             <input
               type="file"
               accept="application/pdf"
               onChange={e => setTTFile(e.target.files?.[0] || null)}
-              className="block w-full text-sm text-slate-300 file:mr-4 file:py-2 file:px-4 file:rounded-lg file:border-0 file:text-sm file:font-medium file:bg-slate-700 file:text-white hover:file:bg-slate-600"
+              className="block w-full text-sm text-gray-200 file:mr-4 file:py-2 file:px-4 file:rounded-lg file:border-0 file:text-sm file:font-medium file:bg-dark-secondary file:text-white hover:file:bg-dark-secondary"
               disabled={ttUploading}
             />
             <button
               type="submit"
-              className="px-6 py-2 rounded-lg bg-blue-600 hover:bg-blue-700 text-white font-medium text-sm transition-colors disabled:opacity-60"
+              className="px-6 py-2 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white font-medium text-sm transition-colors disabled:opacity-60"
               disabled={ttUploading || !ttFile}
             >
               {ttUploading ? 'Uploading...' : 'Upload Timetable'}
@@ -336,7 +336,7 @@ const AdminDashboard: React.FC = () => {
           </form>
           {ttUrl && (
             <div className="mt-4 flex flex-col gap-2">
-              <a href={ttUrl} target="_blank" rel="noopener noreferrer" className="text-blue-400 hover:text-blue-300 underline font-medium text-sm">View Timetable PDF</a>
+              <a href={ttUrl} target="_blank" rel="noopener noreferrer" className="text-indigo-400 hover:text-indigo-300 underline font-medium text-sm">View Timetable PDF</a>
               <a href={ttUrl} download className="text-emerald-400 hover:text-emerald-300 underline font-medium text-sm">Download Timetable PDF</a>
             </div>
           )}
@@ -346,30 +346,30 @@ const AdminDashboard: React.FC = () => {
       {/* SOS Reports Section */}
       <div className="mt-8 px-4 sm:px-6 lg:px-8">
         <h2 className="text-lg font-bold mb-4 flex items-center gap-2 text-red-400"><AlertTriangle className="w-5 h-5" /> SOS Reports</h2>
-        <div className="bg-slate-800 rounded-xl border border-slate-700 overflow-hidden">
+        <div className="bg-dark-card rounded-xl border border-dark-border overflow-hidden">
           {sosLoading ? (
-            <div className="flex items-center gap-2 text-slate-400 p-6"><Loader2 className="animate-spin" /> Loading...</div>
+            <div className="flex items-center gap-2 text-gray-400 p-6"><Loader2 className="animate-spin" /> Loading...</div>
           ) : sosReports.length === 0 ? (
-            <div className="text-slate-400 p-6">No SOS reports found.</div>
+            <div className="text-gray-400 p-6">No SOS reports found.</div>
           ) : (
             <table className="min-w-full text-sm">
               <thead>
-                <tr className="bg-slate-900 text-left">
-                  <th className="px-4 py-3 text-xs text-slate-400 uppercase tracking-wider">User</th>
-                  <th className="px-4 py-3 text-xs text-slate-400 uppercase tracking-wider">Message</th>
-                  <th className="px-4 py-3 text-xs text-slate-400 uppercase tracking-wider">Location</th>
-                  <th className="px-4 py-3 text-xs text-slate-400 uppercase tracking-wider">Time</th>
-                  <th className="px-4 py-3 text-xs text-slate-400 uppercase tracking-wider">Status</th>
-                  <th className="px-4 py-3 text-xs text-slate-400 uppercase tracking-wider">Actions</th>
+                <tr className="bg-dark text-left">
+                  <th className="px-4 py-3 text-xs text-gray-400 uppercase tracking-wider">User</th>
+                  <th className="px-4 py-3 text-xs text-gray-400 uppercase tracking-wider">Message</th>
+                  <th className="px-4 py-3 text-xs text-gray-400 uppercase tracking-wider">Location</th>
+                  <th className="px-4 py-3 text-xs text-gray-400 uppercase tracking-wider">Time</th>
+                  <th className="px-4 py-3 text-xs text-gray-400 uppercase tracking-wider">Status</th>
+                  <th className="px-4 py-3 text-xs text-gray-400 uppercase tracking-wider">Actions</th>
                 </tr>
               </thead>
               <tbody>
                 {sosReports.map(r => (
-                  <tr key={r.id} className="border-b border-slate-700/50 hover:bg-slate-700/40 transition-colors">
-                    <td className="px-4 py-3 text-slate-300">{r.user_id}</td>
-                    <td className="px-4 py-3 text-slate-300 max-w-xs truncate">{r.message || <span className="italic text-slate-500">(none)</span>}</td>
-                    <td className="px-4 py-3 text-slate-300">{r.latitude && r.longitude ? `${r.latitude}, ${r.longitude}` : <span className="text-slate-500">N/A</span>}</td>
-                    <td className="px-4 py-3 text-slate-300">{new Date(r.timestamp).toLocaleString()}</td>
+                  <tr key={r.id} className="border-b border-dark-border/50 hover:bg-dark-secondary/40 transition-colors">
+                    <td className="px-4 py-3 text-gray-200">{r.user_id}</td>
+                    <td className="px-4 py-3 text-gray-200 max-w-xs truncate">{r.message || <span className="italic text-gray-500">(none)</span>}</td>
+                    <td className="px-4 py-3 text-gray-200">{r.latitude && r.longitude ? `${r.latitude}, ${r.longitude}` : <span className="text-gray-500">N/A</span>}</td>
+                    <td className="px-4 py-3 text-gray-200">{new Date(r.timestamp).toLocaleString()}</td>
                     <td className="px-4 py-3">
                       <span className={`px-2.5 py-0.5 rounded-full text-xs font-semibold border ${r.status === 'solved' ? 'bg-emerald-900/40 text-emerald-400 border-emerald-700/40' : r.status === 'in-progress' ? 'bg-amber-900/40 text-amber-400 border-amber-700/40' : 'bg-red-900/40 text-red-400 border-red-700/40'}`}>
                         {r.status ? r.status.replace('-', ' ') : 'pending'}
@@ -391,32 +391,32 @@ const AdminDashboard: React.FC = () => {
       {/* Incident Reports Section */}
       <div className="mt-8 px-4 sm:px-6 lg:px-8">
         <h2 className="text-lg font-bold mb-4 flex items-center gap-2 text-amber-400"><AlertCircle className="w-5 h-5" /> Incident Reports</h2>
-        <div className="bg-slate-800 rounded-xl border border-slate-700 overflow-hidden">
+        <div className="bg-dark-card rounded-xl border border-dark-border overflow-hidden">
           {incidentLoading ? (
-            <div className="flex items-center gap-2 text-slate-400 p-6"><Loader2 className="animate-spin" /> Loading...</div>
+            <div className="flex items-center gap-2 text-gray-400 p-6"><Loader2 className="animate-spin" /> Loading...</div>
           ) : incidentReports.length === 0 ? (
-            <div className="text-slate-400 p-6">No incident reports found.</div>
+            <div className="text-gray-400 p-6">No incident reports found.</div>
           ) : (
             <table className="min-w-full text-sm">
               <thead>
-                <tr className="bg-slate-900 text-left">
-                  <th className="px-4 py-3 text-xs text-slate-400 uppercase tracking-wider">User</th>
-                  <th className="px-4 py-3 text-xs text-slate-400 uppercase tracking-wider">Type</th>
-                  <th className="px-4 py-3 text-xs text-slate-400 uppercase tracking-wider">Description</th>
-                  <th className="px-4 py-3 text-xs text-slate-400 uppercase tracking-wider">Location</th>
-                  <th className="px-4 py-3 text-xs text-slate-400 uppercase tracking-wider">Time</th>
-                  <th className="px-4 py-3 text-xs text-slate-400 uppercase tracking-wider">Status</th>
-                  <th className="px-4 py-3 text-xs text-slate-400 uppercase tracking-wider">Actions</th>
+                <tr className="bg-dark text-left">
+                  <th className="px-4 py-3 text-xs text-gray-400 uppercase tracking-wider">User</th>
+                  <th className="px-4 py-3 text-xs text-gray-400 uppercase tracking-wider">Type</th>
+                  <th className="px-4 py-3 text-xs text-gray-400 uppercase tracking-wider">Description</th>
+                  <th className="px-4 py-3 text-xs text-gray-400 uppercase tracking-wider">Location</th>
+                  <th className="px-4 py-3 text-xs text-gray-400 uppercase tracking-wider">Time</th>
+                  <th className="px-4 py-3 text-xs text-gray-400 uppercase tracking-wider">Status</th>
+                  <th className="px-4 py-3 text-xs text-gray-400 uppercase tracking-wider">Actions</th>
                 </tr>
               </thead>
               <tbody>
                 {incidentReports.map(r => (
-                  <tr key={r.id} className="border-b border-slate-700/50 hover:bg-slate-700/40 transition-colors">
-                    <td className="px-4 py-3 text-slate-300">{r.user_id}</td>
-                    <td className="px-4 py-3 text-slate-300">{r.type}</td>
-                    <td className="px-4 py-3 text-slate-300 max-w-xs truncate">{r.description}</td>
-                    <td className="px-4 py-3 text-slate-300">{r.latitude && r.longitude ? `${r.latitude}, ${r.longitude}` : <span className="text-slate-500">N/A</span>}</td>
-                    <td className="px-4 py-3 text-slate-300">{new Date(r.timestamp).toLocaleString()}</td>
+                  <tr key={r.id} className="border-b border-dark-border/50 hover:bg-dark-secondary/40 transition-colors">
+                    <td className="px-4 py-3 text-gray-200">{r.user_id}</td>
+                    <td className="px-4 py-3 text-gray-200">{r.type}</td>
+                    <td className="px-4 py-3 text-gray-200 max-w-xs truncate">{r.description}</td>
+                    <td className="px-4 py-3 text-gray-200">{r.latitude && r.longitude ? `${r.latitude}, ${r.longitude}` : <span className="text-gray-500">N/A</span>}</td>
+                    <td className="px-4 py-3 text-gray-200">{new Date(r.timestamp).toLocaleString()}</td>
                     <td className="px-4 py-3">
                       <span className={`px-2.5 py-0.5 rounded-full text-xs font-semibold border ${r.status === 'solved' ? 'bg-emerald-900/40 text-emerald-400 border-emerald-700/40' : r.status === 'in-progress' ? 'bg-amber-900/40 text-amber-400 border-amber-700/40' : 'bg-red-900/40 text-red-400 border-red-700/40'}`}>
                         {r.status ? r.status.replace('-', ' ') : 'pending'}

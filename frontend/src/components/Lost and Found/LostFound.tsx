@@ -161,53 +161,34 @@ const LostFound: React.FC = () => {
   };
 
   return (
-    <div className="min-h-screen flex flex-col relative overflow-hidden bg-slate-900">
-      {/* Animated glassy gradient background, like dashboard */}
-      <div className="pointer-events-none select-none absolute inset-0 z-0 overflow-hidden">
-        <div className="absolute -top-32 left-1/2 -translate-x-1/2 w-[120vw] h-96 bg-gradient-to-r from-blue-900/20 via-slate-800/10 to-blue-900/20 blur-3xl rounded-full"></div>
-        {[...Array(18)].map((_, i) => (
-          <div
-            key={i}
-            className="absolute rounded-full opacity-40 animate-pulse"
-            style={{
-              width: `${12 + Math.random() * 16}px`,
-              height: `${12 + Math.random() * 16}px`,
-              left: `${Math.random() * 100}%`,
-              top: `${Math.random() * 100}%`,
-              background: `radial-gradient(circle at 50% 50%, #fff7, #fff0 70%)`,
-              filter: 'blur(1.5px)',
-              animationDelay: `${Math.random() * 2}s`,
-            }}
-          />
-        ))}
-      </div>
-      <div className="flex-1 flex flex-col items-center justify-start py-10 px-2 sm:px-6 lg:px-8 relative z-10">
+    <div className="min-h-screen flex flex-col bg-dark">
+      <div className="flex-1 flex flex-col items-center justify-start py-10 px-2 sm:px-6 lg:px-8">
         <div className="flex flex-col items-center mb-8">
           <h1 className="text-3xl sm:text-4xl font-bold text-white tracking-tight mb-2">Lost &amp; Found</h1>
-          <p className="text-slate-400 text-center max-w-xl">Report and find lost or found items on your transit journey. Help us reunite people with their belongings!</p>
+          <p className="text-gray-400 text-center max-w-xl">Report and find lost or found items on your transit journey. Help us reunite people with their belongings!</p>
         </div>
         <div className="mb-8 flex flex-col sm:flex-row gap-4 justify-center w-full max-w-2xl">
-          <button className="bg-blue-600 hover:bg-blue-700 text-white px-8 py-4 rounded-xl font-bold shadow-lg text-lg transition w-full sm:w-auto" onClick={() => { setShowForm(true); setFormType('lost'); }}>Report Lost Item</button>
+          <button className="bg-indigo-600 hover:bg-indigo-700 text-white px-8 py-4 rounded-xl font-bold shadow-lg text-lg transition w-full sm:w-auto" onClick={() => { setShowForm(true); setFormType('lost'); }}>Report Lost Item</button>
           <button className="bg-green-600 hover:bg-green-700 text-white px-8 py-4 rounded-xl font-bold shadow-lg text-lg transition w-full sm:w-auto" onClick={() => { setShowForm(true); setFormType('found'); }}>Report Found Item</button>
         </div>
         {showForm && (
-          <div className="fixed inset-0 z-40 flex items-center justify-center bg-black/40 backdrop-blur-sm px-2 sm:px-0">
+          <div className="fixed inset-0 z-40 flex items-center justify-center bg-black/40 px-2 sm:px-0">
             <motion.form
               initial={{ opacity: 0, y: 30 }}
               animate={{ opacity: 1, y: 0 }}
               transition={{ duration: 0.5 }}
               onSubmit={handleFormSubmit}
-              className="relative w-full max-w-xs sm:max-w-sm md:max-w-md bg-slate-900/95 backdrop-blur-xl rounded-2xl border border-slate-700 px-4 sm:px-8 py-8 flex flex-col gap-5 max-h-[80vh] overflow-y-auto mt-16 mb-8"
+              className="relative w-full max-w-xs sm:max-w-sm md:max-w-md bg-dark rounded-2xl border border-dark-border px-4 sm:px-8 py-8 flex flex-col gap-5 max-h-[80vh] overflow-y-auto mt-16 mb-8"
               style={{ boxShadow: '0 8px 32px 0 rgba(31, 38, 135, 0.18)' }}
             >
-              <button type="button" onClick={() => setShowForm(false)} className="absolute top-3 right-3 text-slate-500 hover:text-white text-2xl font-bold focus:outline-none">&times;</button>
+              <button type="button" onClick={() => setShowForm(false)} className="absolute top-3 right-3 text-gray-500 hover:text-white text-2xl font-bold focus:outline-none">&times;</button>
               <h2 className="text-2xl font-bold text-center text-white mb-2 tracking-tight">Report {formType === 'lost' ? 'Lost' : 'Found'} Item</h2>
-              <div className="h-px bg-gradient-to-r from-transparent via-slate-700 to-transparent mb-2" />
+              <div className="h-px bg-gradient-to-r from-transparent via-dark-border to-transparent mb-2" />
 
               <div className="flex flex-col gap-3">
                 {/* Image upload */}
                 <label className="flex flex-col gap-2">
-                  <span className="flex items-center gap-2 font-medium text-slate-300"><ImageIcon className="w-5 h-5" /> Upload Images (max 5MB each, optional)</span>
+                  <span className="flex items-center gap-2 font-medium text-gray-200"><ImageIcon className="w-5 h-5" /> Upload Images (max 5MB each, optional)</span>
                   <input
                     type="file"
                     name="images"
@@ -220,7 +201,7 @@ const LostFound: React.FC = () => {
                   {imagePreviews.length > 0 && (
                     <div className="flex flex-wrap gap-2 mt-2">
                       {imagePreviews.map((src, idx) => (
-                        <img key={idx} src={src} alt="preview" className="w-16 h-16 object-cover rounded-lg border border-slate-700" />
+                        <img key={idx} src={src} alt="preview" className="w-16 h-16 object-cover rounded-lg border border-dark-border" />
                       ))}
                     </div>
                   )}
@@ -273,7 +254,7 @@ const LostFound: React.FC = () => {
                 </div>
                 <div className="flex flex-col sm:flex-row gap-3 items-center">
                   <div className="flex items-center gap-2 flex-1">
-                    <span className="text-slate-400 text-sm">Preferred Contact:</span>
+                    <span className="text-gray-400 text-sm">Preferred Contact:</span>
                     <select
                       name="contactInfo.preferredMethod"
                       value={form.contactInfo.preferredMethod}
@@ -287,17 +268,17 @@ const LostFound: React.FC = () => {
                       <option value="both">Both</option>
                     </select>
                   </div>
-                  <label className="flex items-center gap-2 text-xs text-slate-500 mt-2 sm:mt-0">
-                    <input type="checkbox" name="contactInfo.anonymous" checked={form.contactInfo.anonymous} onChange={handleFormChange} className="accent-blue-600" disabled={formLoading} />
+                  <label className="flex items-center gap-2 text-xs text-gray-500 mt-2 sm:mt-0">
+                    <input type="checkbox" name="contactInfo.anonymous" checked={form.contactInfo.anonymous} onChange={handleFormChange} className="accent-indigo-600" disabled={formLoading} />
                     Report anonymously
                   </label>
                 </div>
               </div>
-              <div className="h-px bg-gradient-to-r from-transparent via-slate-700 to-transparent mt-2" />
+              <div className="h-px bg-gradient-to-r from-transparent via-dark-border to-transparent mt-2" />
               <div className="flex flex-col sm:flex-row gap-3 mt-2">
                 <button
                   type="submit"
-                  className="flex-1 bg-gradient-to-r from-blue-600 to-blue-500 hover:from-blue-700 hover:to-blue-600 text-white py-3 rounded-xl font-semibold shadow-lg transition disabled:opacity-50 disabled:cursor-not-allowed text-lg"
+                  className="flex-1 bg-gradient-to-r from-indigo-600 to-indigo-500 hover:from-indigo-700 hover:to-indigo-600 text-white py-3 rounded-xl font-semibold shadow-lg transition disabled:opacity-50 disabled:cursor-not-allowed text-lg"
                   disabled={formLoading}
                   aria-busy={formLoading}
                 >
@@ -305,7 +286,7 @@ const LostFound: React.FC = () => {
                 </button>
                 <button
                   type="button"
-                  className="flex-1 bg-slate-700 hover:bg-slate-600 text-slate-300 py-3 rounded-xl font-semibold transition text-lg"
+                  className="flex-1 bg-dark-secondary hover:bg-dark-secondary text-gray-200 py-3 rounded-xl font-semibold transition text-lg"
                   onClick={() => setShowForm(false)}
                 >
                   Cancel
@@ -316,11 +297,11 @@ const LostFound: React.FC = () => {
         )}
         <div className="mb-8 flex flex-col sm:flex-row gap-4 items-center justify-between w-full max-w-4xl">
           <div className="flex items-center gap-3 w-full sm:w-auto">
-            <label className="font-semibold text-slate-300 text-lg">Show:</label>
+            <label className="font-semibold text-gray-200 text-lg">Show:</label>
             <select
               value={filterType}
               onChange={e => setFilterType(e.target.value as any)}
-              className="px-4 py-3 rounded-xl border border-slate-700 focus:ring-2 focus:ring-blue-500 bg-slate-800 text-white text-base font-semibold"
+              className="px-4 py-3 rounded-xl border border-dark-border focus:ring-2 focus:ring-indigo-500 bg-dark-card text-white text-base font-semibold"
               style={{ minWidth: 120 }}
             >
               <option value="all">All</option>
@@ -331,7 +312,7 @@ const LostFound: React.FC = () => {
         </div>
         <div className="w-full max-w-6xl mx-auto">
           {loading ? (
-            <div className="flex items-center gap-2 text-slate-400 justify-center py-12"><Loader2 className="w-5 h-5 animate-spin" /> Loading items...</div>
+            <div className="flex items-center gap-2 text-gray-400 justify-center py-12"><Loader2 className="w-5 h-5 animate-spin" /> Loading items...</div>
           ) : isError ? (
             <div className="flex items-center gap-2 text-red-500 justify-center py-12"><AlertTriangle className="w-5 h-5" /> {(error as any)?.message || 'Failed to fetch lost & found items.'}</div>
           ) : (
@@ -342,41 +323,41 @@ const LostFound: React.FC = () => {
                 .map((item: LostFoundItem) => (
                   <div
                     key={item.id}
-                    className="rounded-2xl border border-slate-700 bg-slate-800/95 p-6 flex flex-col gap-4 relative overflow-hidden group hover:scale-[1.02] transition-transform duration-200"
+                    className="rounded-2xl border border-dark-border bg-dark-card/95 p-6 flex flex-col gap-4 relative overflow-hidden group hover:scale-[1.02] transition-transform duration-200"
                   >
                     <div className="flex items-center justify-between mb-2">
-                      <span className={`inline-block px-4 py-1 rounded-full text-sm font-bold ${item.type === 'lost' ? 'bg-blue-900/30 text-blue-400' : 'bg-emerald-900/30 text-emerald-400'}`}>{item.type.toUpperCase()}</span>
+                      <span className={`inline-block px-4 py-1 rounded-full text-sm font-bold ${item.type === 'lost' ? 'bg-indigo-900/30 text-indigo-400' : 'bg-emerald-900/30 text-emerald-400'}`}>{item.type.toUpperCase()}</span>
                       <span className={`inline-block px-3 py-1 rounded text-xs font-semibold ${item.status === 'open' ? 'bg-amber-900/30 text-amber-400' : 'bg-emerald-900/30 text-emerald-400'}`}>{item.status}</span>
                     </div>
                     <div className="w-full flex flex-col items-center justify-center">
                       {item.images && item.images.length > 0 ? (
                         <div className="flex gap-2 overflow-x-auto pb-2 w-full justify-center">
                           {item.images.map((img: string, idx: number) => (
-                            <img key={idx} src={img} alt="item" className="w-40 h-40 object-cover rounded-xl border border-slate-700 bg-slate-700" />
+                            <img key={idx} src={img} alt="item" className="w-40 h-40 object-cover rounded-xl border border-dark-border bg-dark-secondary" />
                           ))}
                         </div>
                       ) : (
-                        <div className="w-40 h-40 flex items-center justify-center rounded-xl border border-dashed border-slate-700 bg-slate-700/50 text-slate-500 text-center text-sm font-medium">Image not provided by reporter</div>
+                        <div className="w-40 h-40 flex items-center justify-center rounded-xl border border-dashed border-dark-border bg-dark-secondary/50 text-gray-500 text-center text-sm font-medium">Image not provided by reporter</div>
                       )}
                     </div>
                     <div className="flex flex-col gap-1 mt-2">
                       <div className="font-extrabold text-xl text-white mb-1">{item.itemName}</div>
-                      <div className="text-slate-300 text-base leading-relaxed line-clamp-3"><span className="font-semibold">Description:</span> {item.description}</div>
-                      <div className="flex flex-wrap gap-2 text-xs text-slate-400 mt-2">
-                        <span className="bg-slate-700 px-2 py-1 rounded font-semibold">Category:</span> <span>{item.category || '-'}</span>
-                        <span className="bg-slate-700 px-2 py-1 rounded font-semibold">Color:</span> <span>{item.color || '-'}</span>
-                        <span className="bg-slate-700 px-2 py-1 rounded font-semibold">Brand:</span> <span>{item.brand || '-'}</span>
-                        <span className="bg-slate-700 px-2 py-1 rounded font-semibold">Location:</span> <span>{item.location || '-'}</span>
+                      <div className="text-gray-200 text-base leading-relaxed line-clamp-3"><span className="font-semibold">Description:</span> {item.description}</div>
+                      <div className="flex flex-wrap gap-2 text-xs text-gray-400 mt-2">
+                        <span className="bg-dark-secondary px-2 py-1 rounded font-semibold">Category:</span> <span>{item.category || '-'}</span>
+                        <span className="bg-dark-secondary px-2 py-1 rounded font-semibold">Color:</span> <span>{item.color || '-'}</span>
+                        <span className="bg-dark-secondary px-2 py-1 rounded font-semibold">Brand:</span> <span>{item.brand || '-'}</span>
+                        <span className="bg-dark-secondary px-2 py-1 rounded font-semibold">Location:</span> <span>{item.location || '-'}</span>
                       </div>
                     </div>
-                    <div className="flex items-center justify-between text-xs text-slate-500 mt-4">
+                    <div className="flex items-center justify-between text-xs text-gray-500 mt-4">
                       <span><span className="font-semibold">Reported:</span> {item.dateReported ? new Date(item.dateReported).toLocaleString() : '-'}</span>
                       <a href={`mailto:${item.contactInfo.email}`} className="bg-emerald-900/30 hover:bg-emerald-900/50 text-emerald-400 px-4 py-1 rounded-lg font-semibold transition">Contact</a>
                     </div>
                   </div>
                 ))}
               {(items as LostFoundItem[]).filter((item: LostFoundItem) => filterType === 'all' ? true : item.type === filterType).length === 0 && (
-                <div className="col-span-full text-center py-10 text-slate-500 bg-slate-800/90 rounded-2xl border border-slate-700">No items found.</div>
+                <div className="col-span-full text-center py-10 text-gray-500 bg-dark-card/90 rounded-2xl border border-dark-border">No items found.</div>
               )}
             </div>
           )}

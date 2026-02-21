@@ -308,8 +308,8 @@ const MobileBusMap: React.FC<MobileBusMapProps> = ({ busId, route, bus, defaultZ
             <Marker position={busLocation ? [busLocation.latitude, busLocation.longitude] : [offlineLocation.latitude, offlineLocation.longitude]} icon={liveBusIcon}>
               <Popup>
                 <div style={{ minWidth: 180 }}>
-                  <div className="font-bold text-blue-700 text-lg mb-1">{t('mobilebusmap.bus', 'Bus')} {bus?.number || busId}</div>
-                  <div className="text-xs text-gray-500 mb-2">{t('mobilebusmap.last_update', 'Last update')}: {busLocation?.timestamp ? new Date(busLocation.timestamp).toLocaleTimeString() : offlineLocation?.timestamp ? new Date(offlineLocation.timestamp).toLocaleTimeString() : t('mobilebusmap.na', 'N/A')}</div>
+                  <div className="font-bold text-indigo-400 text-lg mb-1">{t('mobilebusmap.bus', 'Bus')} {bus?.number || busId}</div>
+                  <div className="text-xs text-gray-400 mb-2">{t('mobilebusmap.last_update', 'Last update')}: {busLocation?.timestamp ? new Date(busLocation.timestamp).toLocaleTimeString() : offlineLocation?.timestamp ? new Date(offlineLocation.timestamp).toLocaleTimeString() : t('mobilebusmap.na', 'N/A')}</div>
                   <div className="mb-2">
                     <b>{t('mobilebusmap.route', 'Route')}:</b> {route?.route_name || bus?.route || '-'}
                   </div>
@@ -323,7 +323,7 @@ const MobileBusMap: React.FC<MobileBusMapProps> = ({ busId, route, bus, defaultZ
                   )}
                   <div><b>{t('mobilebusmap.current_status', 'Current Status')}:</b> {busStatus === 'not_started' ? t('mobilebusmap.not_started', 'Not started') : busStatus === 'just_started' ? t('mobilebusmap.just_started', 'Just started') : busStatus === 'en_route' ? t('mobilebusmap.en_route', 'En route') : busStatus === 'reached_destination' ? t('mobilebusmap.reached', 'Reached') : '-'}</div>
                   <div><b>{t('mobilebusmap.destination', 'Destination')}:</b> {route?.end_latitude && route?.end_longitude ? `${route.end_latitude}, ${route.end_longitude}` : '-'}</div>
-                  <div className="mt-2 text-xs text-gray-400">Lat: {busLocation ? busLocation.latitude : offlineLocation.latitude}, Lng: {busLocation ? busLocation.longitude : offlineLocation.longitude}</div>
+                  <div className="mt-2 text-xs text-gray-500">Lat: {busLocation ? busLocation.latitude : offlineLocation.latitude}, Lng: {busLocation ? busLocation.longitude : offlineLocation.longitude}</div>
                   {!busLocation && offlineLocation && (
                     <div className="text-yellow-600 font-semibold mt-2">{t('mobilebusmap.offline_cache', 'Offline: Showing last known location')}</div>
                   )}
@@ -334,7 +334,7 @@ const MobileBusMap: React.FC<MobileBusMapProps> = ({ busId, route, bus, defaultZ
           <ZoomControl position="bottomright" />
         </MapContainer>
         {loading && (
-          <div className="absolute left-1/2 -translate-x-1/2 top-2 z-[1000] bg-white/90 rounded-2xl px-5 py-2 shadow text-gray-500 text-sm">{t('mobilebusmap.loading', 'Loading bus location...')}</div>
+          <div className="absolute left-1/2 -translate-x-1/2 top-2 z-[1000] bg-dark-card border border-dark-border rounded-2xl px-5 py-2 text-gray-400 text-sm">{t('mobilebusmap.loading', 'Loading bus location...')}</div>
         )}
       </div>
       {/* ETA Info Card below map (modern, compact, with bus info) */}

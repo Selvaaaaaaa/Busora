@@ -185,40 +185,21 @@ const BusTrackingDashboard: React.FC = () => {
 
 
   return (
-    <div className="min-h-screen flex flex-col relative overflow-hidden bg-slate-900">
-      {/* Animated glassy gradient background, like dashboard */}
-      <div className="pointer-events-none select-none absolute inset-0 z-0 overflow-hidden">
-        <div className="absolute -top-32 left-1/2 -translate-x-1/2 w-[120vw] h-96 bg-gradient-to-r from-blue-900/20 via-slate-800/10 to-blue-900/20 blur-3xl rounded-full"></div>
-        {[...Array(18)].map((_, i) => (
-          <div
-            key={i}
-            className="absolute rounded-full opacity-40 animate-pulse"
-            style={{
-              width: `${12 + Math.random() * 16}px`,
-              height: `${12 + Math.random() * 16}px`,
-              left: `${Math.random() * 100}%`,
-              top: `${Math.random() * 100}%`,
-              background: `radial-gradient(circle at 50% 50%, #fff7, #fff0 70%)`,
-              filter: 'blur(1.5px)',
-              animationDelay: `${Math.random() * 2}s`,
-            }}
-          />
-        ))}
-      </div>
+    <div className="min-h-screen flex flex-col bg-dark">
       {/* Main Content (no sidebar) */}
       <div className="flex-1 flex flex-col min-h-screen">
         {/* Top Navbar */}
-        <header className="bg-slate-800 flex items-center px-6 py-4 border-b border-slate-700">
+        <header className="bg-dark-card flex items-center px-6 py-4 border-b border-dark-border">
           <h1 className="text-xl font-bold text-white mr-8">{t('bus_tracking.dashboard_title', 'Bus Tracking Dashboard')}</h1>
           <div className="flex-1 flex flex-col md:flex-row md:items-center gap-3 md:gap-4 flex-wrap">
             <div className="relative w-full md:w-64">
-              <Search className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-500 w-5 h-5" />
+              <Search className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-500 w-5 h-5" />
               <input
                 type="text"
                 placeholder={t('bus_tracking.search_placeholder', 'Search bus, route...')}
                 value={search}
                 onChange={e => setSearch(e.target.value)}
-                className="w-full pl-10 pr-4 py-3 border border-slate-700 rounded-lg bg-slate-900 focus:ring-2 focus:ring-blue-500 text-white text-sm placeholder-slate-500"
+                className="w-full pl-10 pr-4 py-3 border border-dark-border rounded-lg bg-dark focus:ring-2 focus:ring-indigo-500 text-white text-sm placeholder-gray-500"
               />
             </div>
             <div className="w-full md:w-auto flex flex-col md:flex-row gap-3 md:gap-2">
@@ -228,7 +209,7 @@ const BusTrackingDashboard: React.FC = () => {
                 <div className="w-full md:w-auto">
                   {busesForSelectedRoute.length > 0 ? (
                     <select
-                      className="w-full md:w-auto px-3 py-3 border border-slate-700 rounded-lg bg-slate-900 text-slate-300 focus:ring-2 focus:ring-blue-500 mt-2 md:mt-0 text-sm"
+                      className="w-full md:w-auto px-3 py-3 border border-dark-border rounded-lg bg-dark text-gray-200 focus:ring-2 focus:ring-indigo-500 mt-2 md:mt-0 text-sm"
                       value={selectedBusId}
                       onChange={e => setSelectedBusId(e.target.value)}
                     >
@@ -245,12 +226,12 @@ const BusTrackingDashboard: React.FC = () => {
                         );
                       })}
                     </select>
-                  ) : <span className="text-slate-500 ml-2">{t('bus_tracking.no_buses_for_route', 'No buses for this route')}</span>}
+                  ) : <span className="text-gray-500 ml-2">{t('bus_tracking.no_buses_for_route', 'No buses for this route')}</span>}
                 </div>
               )}
             </div>
             <button
-              className="w-full md:w-auto flex items-center justify-center px-4 py-3 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors text-sm"
+              className="w-full md:w-auto flex items-center justify-center px-4 py-3 bg-indigo-600 text-white rounded-lg hover:bg-indigo-700 transition-colors text-sm"
               onClick={() => {
                 setLoading(true);
                 Promise.all([
@@ -273,7 +254,7 @@ const BusTrackingDashboard: React.FC = () => {
           <StatsCard icon={<Bus className="text-indigo-500" />} label={t('bus_tracking.total_buses', 'Total Buses')} value={totalBuses} />
           <StatsCard icon={<CheckCircle className="text-green-500" />} label={t('bus_tracking.active_buses', 'Active Buses')} value={activeBuses} />
           <StatsCard icon={<Clock className="text-orange-500" />} label={t('bus_tracking.avg_delay', 'Avg Delay')} value={avgDelay} />
-          <StatsCard icon={<Users className="text-blue-500" />} label={t('bus_tracking.passenger_load', 'Passenger Load')} value={avgLoad} />
+          <StatsCard icon={<Users className="text-indigo-400" />} label={t('bus_tracking.passenger_load', 'Passenger Load')} value={avgLoad} />
         </section>
         <main className="flex-1 flex flex-col md:flex-row gap-6 px-6 pb-6">
           {/* Map Section - Google Maps like card, clean and modern */}
@@ -299,15 +280,15 @@ const BusTrackingDashboard: React.FC = () => {
                 />
               </div>
             )}
-            <div className="bg-slate-800 rounded-2xl p-0 flex flex-col h-full relative border border-slate-700 transition-all">
+            <div className="bg-dark-card rounded-2xl p-0 flex flex-col h-full relative border border-dark-border transition-all">
               <div className="flex items-center gap-2 px-4 md:px-6 pt-4 md:pt-6 pb-2">
                 <MapPin className="w-6 h-6 text-[#4285F4]" />
                 <span className="text-lg md:text-xl font-bold text-white tracking-tight">{t('bus_tracking.live_map', 'Live Map')}</span>
               </div>
-              <div className="flex-1 relative rounded-2xl overflow-hidden min-h-[400px] md:min-h-[500px] aspect-[16/9] m-2 md:m-0 border border-slate-700">
+              <div className="flex-1 relative rounded-2xl overflow-hidden min-h-[400px] md:min-h-[500px] aspect-[16/9] m-2 md:m-0 border border-dark-border">
                 {selectedRouteId === 'all' || !selectedBusId ? (
-                  <div className="flex items-center justify-center h-full text-slate-400 text-base md:text-lg font-semibold px-2 text-center">
-                    <span className="bg-slate-800/90 rounded-xl px-4 py-3 border border-slate-700 text-slate-400">
+                  <div className="flex items-center justify-center h-full text-gray-400 text-base md:text-lg font-semibold px-2 text-center">
+                    <span className="bg-dark-card/90 rounded-xl px-4 py-3 border border-dark-border text-gray-400">
                       {selectedRouteId === 'all'
                         ? t('bus_tracking.select_route_to_view_map', 'Please select a route to view the map.')
                         : t('bus_tracking.select_bus_to_view_map', 'Please select a bus to view the map.')}
@@ -338,9 +319,9 @@ const BusTrackingDashboard: React.FC = () => {
             </div>
           </section>
           {/* Route Details Section */}
-          <section className="w-full md:w-96 bg-slate-800 rounded-2xl border border-slate-700 p-0 flex flex-col">
-            <div className="bg-slate-700/50 rounded-t-2xl px-6 py-4 border-b border-slate-700 flex items-center gap-2">
-              <Navigation className="w-5 h-5 text-blue-400" />
+          <section className="w-full md:w-96 bg-dark-card rounded-2xl border border-dark-border p-0 flex flex-col">
+            <div className="bg-dark-secondary/50 rounded-t-2xl px-6 py-4 border-b border-dark-border flex items-center gap-2">
+              <Navigation className="w-5 h-5 text-indigo-400" />
               <span className="text-lg font-bold text-white">{t('bus_tracking.route_details', 'Route Details')}</span>
             </div>
             <div className="flex-1 px-6 py-6">
@@ -358,10 +339,10 @@ const BusTrackingDashboard: React.FC = () => {
 // --- Stats Card ---
 function StatsCard({ icon, label, value }: { icon: React.ReactNode; label: string; value: React.ReactNode }) {
   return (
-    <motion.div whileHover={{ scale: 1.04 }} className="bg-slate-800 rounded-xl border border-slate-700 p-4 flex flex-col items-center gap-2 transition-all">
-      <div className="w-10 h-10 flex items-center justify-center rounded-full bg-slate-700 mb-1">{icon}</div>
+    <motion.div whileHover={{ scale: 1.04 }} className="bg-dark-card rounded-xl border border-dark-border p-4 flex flex-col items-center gap-2 transition-all">
+      <div className="w-10 h-10 flex items-center justify-center rounded-full bg-dark-secondary mb-1">{icon}</div>
       <div className="text-2xl font-bold text-white">{value}</div>
-      <div className="text-xs text-slate-400 font-medium uppercase tracking-wider">{label}</div>
+      <div className="text-xs text-gray-400 font-medium uppercase tracking-wider">{label}</div>
     </motion.div>
   );
 }
@@ -371,7 +352,7 @@ function StatusFilterDropdown({ value, onChange }: { value: string; onChange: (v
   const { t } = useTranslation();
   return (
     <select
-      className="px-3 py-2 border border-slate-700 rounded-lg bg-slate-900 text-slate-300 focus:ring-2 focus:ring-blue-500 text-sm"
+      className="px-3 py-2 border border-dark-border rounded-lg bg-dark text-gray-200 focus:ring-2 focus:ring-indigo-500 text-sm"
       value={value}
       onChange={e => onChange(e.target.value)}
     >
@@ -388,7 +369,7 @@ function RouteFilterDropdown({ routes, value, onChange }: { routes: Route[]; val
   const { t } = useTranslation();
   return (
     <select
-      className="px-3 py-2 border border-slate-700 rounded-lg bg-slate-900 text-slate-300 focus:ring-2 focus:ring-blue-500 text-sm"
+      className="px-3 py-2 border border-dark-border rounded-lg bg-dark text-gray-200 focus:ring-2 focus:ring-indigo-500 text-sm"
       value={value}
       onChange={e => onChange(e.target.value)}
     >
@@ -427,7 +408,7 @@ function RouteDetailsPanel({ bus, route }: { bus?: BusType; route?: Route }) {
   }, [route]);
 
   if (!route || !bus) {
-    return <div className="text-slate-500 text-center py-8 text-base font-semibold">{t('bus_tracking.select_route_and_bus', 'Please select a route and bus to see details.')}</div>;
+    return <div className="text-gray-500 text-center py-8 text-base font-semibold">{t('bus_tracking.select_route_and_bus', 'Please select a route and bus to see details.')}</div>;
   }
   const stops = route.stops || [];
   const stopLabels = stops
@@ -436,30 +417,30 @@ function RouteDetailsPanel({ bus, route }: { bus?: BusType; route?: Route }) {
   return (
     <div className="space-y-4">
       <div className="flex flex-col gap-1">
-        <span className="text-xs text-slate-500">{t('bus_tracking.route_name', 'Route Name')}</span>
-        <span className="font-bold text-blue-400 text-lg">{route.route_name}</span>
+        <span className="text-xs text-gray-500">{t('bus_tracking.route_name', 'Route Name')}</span>
+        <span className="font-bold text-indigo-400 text-lg">{route.route_name}</span>
       </div>
       <div className="flex flex-col gap-1">
-        <span className="text-xs text-slate-500">{t('bus_tracking.start_location', 'Start Location')}</span>
-        <span className="font-medium text-slate-300">{startAddress}</span>
+        <span className="text-xs text-gray-500">{t('bus_tracking.start_location', 'Start Location')}</span>
+        <span className="font-medium text-gray-200">{startAddress}</span>
       </div>
       <div className="flex flex-col gap-1">
-        <span className="text-xs text-slate-500">{t('bus_tracking.end_location', 'End Location')}</span>
-        <span className="font-medium text-slate-300">{endAddress}</span>
+        <span className="text-xs text-gray-500">{t('bus_tracking.end_location', 'End Location')}</span>
+        <span className="font-medium text-gray-200">{endAddress}</span>
       </div>
       <div className="flex flex-row gap-6">
         <div className="flex flex-col gap-1">
-          <span className="text-xs text-slate-500">{t('bus_tracking.speed_limit', 'Speed Limit')}</span>
-          <span className="font-medium text-slate-300">{route.speed_limit} {t('bus_tracking.km_per_hour', 'km/h')}</span>
+          <span className="text-xs text-gray-500">{t('bus_tracking.speed_limit', 'Speed Limit')}</span>
+          <span className="font-medium text-gray-200">{route.speed_limit} {t('bus_tracking.km_per_hour', 'km/h')}</span>
         </div>
         <div className="flex flex-col gap-1">
-          <span className="text-xs text-slate-500">{t('bus_tracking.distance', 'Distance')}</span>
-          <span className="font-medium text-slate-300">{route.total_distance_km?.toFixed(2) || '-'} {t('bus_tracking.km', 'km')}</span>
+          <span className="text-xs text-gray-500">{t('bus_tracking.distance', 'Distance')}</span>
+          <span className="font-medium text-gray-200">{route.total_distance_km?.toFixed(2) || '-'} {t('bus_tracking.km', 'km')}</span>
         </div>
       </div>
       <div className="flex flex-col gap-1">
-        <span className="text-xs text-slate-500">{t('bus_tracking.stops', 'Stops')}</span>
-        <span className="font-medium text-slate-300">{stopLabels.length > 0 ? stopLabels.join(', ') : '-'}</span>
+        <span className="text-xs text-gray-500">{t('bus_tracking.stops', 'Stops')}</span>
+        <span className="font-medium text-gray-200">{stopLabels.length > 0 ? stopLabels.join(', ') : '-'}</span>
       </div>
     </div>
   );

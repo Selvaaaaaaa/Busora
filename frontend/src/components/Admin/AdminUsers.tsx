@@ -132,27 +132,27 @@ const AdminUsers: React.FC = () => {
   };
 
   return (
-    <div className="min-h-screen bg-slate-900 p-4 sm:p-8 relative">
+    <div className="min-h-screen bg-dark p-4 sm:p-8 relative">
       {/* Role change confirmation modal */}
       {modal && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50">
-          <div className="bg-slate-900 rounded-2xl shadow-2xl p-8 max-w-md w-full border border-slate-700 relative animate-fadeIn">
+          <div className="bg-dark rounded-2xl shadow-2xl p-8 max-w-md w-full border border-dark-border relative animate-fadeIn">
             <div className="flex flex-col items-center gap-4">
-              <div className="bg-slate-700 text-blue-400 rounded-full p-3 mb-2">
+              <div className="bg-dark-secondary text-indigo-400 rounded-full p-3 mb-2">
                 <UserCheck className="w-8 h-8" />
               </div>
               <h2 className="text-xl font-bold text-white text-center">Change Role?</h2>
-              <p className="text-slate-300 text-center text-sm">Are you sure you want to change <span className="font-semibold text-blue-400">{modal.name}</span>&apos;s role from <span className="font-semibold text-amber-400">{modal.oldRole}</span> to <span className="font-semibold text-emerald-400">{modal.newRole}</span>?</p>
+              <p className="text-gray-200 text-center text-sm">Are you sure you want to change <span className="font-semibold text-indigo-400">{modal.name}</span>&apos;s role from <span className="font-semibold text-amber-400">{modal.oldRole}</span> to <span className="font-semibold text-emerald-400">{modal.newRole}</span>?</p>
               <div className="flex gap-4 mt-4">
                 <button
-                  className="px-4 py-2 rounded-lg bg-blue-600 hover:bg-blue-700 text-white text-sm font-medium transition-colors"
+                  className="px-4 py-2 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-medium transition-colors"
                   onClick={confirmRoleChange}
                   disabled={actionLoading === modal.id}
                 >
                   {actionLoading === modal.id ? <Loader2 className="w-4 h-4 animate-spin inline" /> : 'Yes, Change'}
                 </button>
                 <button
-                  className="px-4 py-2 rounded-lg border border-slate-600 text-slate-300 hover:bg-slate-700 text-sm font-medium transition-colors"
+                  className="px-4 py-2 rounded-lg border border-dark-border text-gray-200 hover:bg-dark-secondary text-sm font-medium transition-colors"
                   onClick={() => setModal(null)}
                   disabled={actionLoading === modal.id}
                 >Cancel</button>
@@ -165,32 +165,32 @@ const AdminUsers: React.FC = () => {
         {/* Add User Button */}
         <div className="flex justify-end mb-6">
           <button
-            className="px-4 py-2 rounded-lg bg-blue-600 hover:bg-blue-700 text-white text-sm font-medium transition-colors"
+            className="px-4 py-2 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-medium transition-colors"
             onClick={() => setAddModal(true)}
           >+ Add User</button>
         </div>
         {/* Add User Modal */}
         {addModal && (
           <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50">
-            <div className="bg-slate-900 rounded-2xl shadow-2xl p-8 max-w-md w-full border border-slate-700 relative animate-fadeIn">
+            <div className="bg-dark rounded-2xl shadow-2xl p-8 max-w-md w-full border border-dark-border relative animate-fadeIn">
               <h2 className="text-lg font-bold text-white mb-4 text-center">Add New User</h2>
               <form onSubmit={handleAddUser} className="flex flex-col gap-4">
-                <input name="firstName" value={addForm.firstName} onChange={handleAddChange} placeholder="First Name" className="w-full bg-slate-900 border border-slate-700 rounded-lg px-4 py-2.5 text-white text-sm placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-blue-600 focus:border-transparent" required />
-                <input name="lastName" value={addForm.lastName} onChange={handleAddChange} placeholder="Last Name" className="w-full bg-slate-900 border border-slate-700 rounded-lg px-4 py-2.5 text-white text-sm placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-blue-600 focus:border-transparent" required />
-                <input name="email" value={addForm.email} onChange={handleAddChange} placeholder="Email" className="w-full bg-slate-900 border border-slate-700 rounded-lg px-4 py-2.5 text-white text-sm placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-blue-600 focus:border-transparent" type="email" required />
-                <input name="password" value={addForm.password} onChange={handleAddChange} placeholder="Password" className="w-full bg-slate-900 border border-slate-700 rounded-lg px-4 py-2.5 text-white text-sm placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-blue-600 focus:border-transparent" type="password" required />
-                <input name="phone" value={addForm.phone} onChange={handleAddChange} placeholder="Phone" className="w-full bg-slate-900 border border-slate-700 rounded-lg px-4 py-2.5 text-white text-sm placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-blue-600 focus:border-transparent" required />
-                <select name="role" value={addForm.role} onChange={handleAddChange} className="w-full bg-slate-900 border border-slate-700 rounded-lg px-4 py-2.5 text-white text-sm focus:outline-none focus:ring-2 focus:ring-blue-600 focus:border-transparent" required>
+                <input name="firstName" value={addForm.firstName} onChange={handleAddChange} placeholder="First Name" className="w-full bg-dark border border-dark-border rounded-lg px-4 py-2.5 text-white text-sm placeholder-gray-500 focus:outline-none focus:ring-2 focus:ring-indigo-600 focus:border-transparent" required />
+                <input name="lastName" value={addForm.lastName} onChange={handleAddChange} placeholder="Last Name" className="w-full bg-dark border border-dark-border rounded-lg px-4 py-2.5 text-white text-sm placeholder-gray-500 focus:outline-none focus:ring-2 focus:ring-indigo-600 focus:border-transparent" required />
+                <input name="email" value={addForm.email} onChange={handleAddChange} placeholder="Email" className="w-full bg-dark border border-dark-border rounded-lg px-4 py-2.5 text-white text-sm placeholder-gray-500 focus:outline-none focus:ring-2 focus:ring-indigo-600 focus:border-transparent" type="email" required />
+                <input name="password" value={addForm.password} onChange={handleAddChange} placeholder="Password" className="w-full bg-dark border border-dark-border rounded-lg px-4 py-2.5 text-white text-sm placeholder-gray-500 focus:outline-none focus:ring-2 focus:ring-indigo-600 focus:border-transparent" type="password" required />
+                <input name="phone" value={addForm.phone} onChange={handleAddChange} placeholder="Phone" className="w-full bg-dark border border-dark-border rounded-lg px-4 py-2.5 text-white text-sm placeholder-gray-500 focus:outline-none focus:ring-2 focus:ring-indigo-600 focus:border-transparent" required />
+                <select name="role" value={addForm.role} onChange={handleAddChange} className="w-full bg-dark border border-dark-border rounded-lg px-4 py-2.5 text-white text-sm focus:outline-none focus:ring-2 focus:ring-indigo-600 focus:border-transparent" required>
                   {roleOptions.map(opt => (
                     <option key={opt.value} value={opt.value}>{opt.label}</option>
                   ))}
                 </select>
                 {addError && <div className="text-red-400 text-sm text-center">{addError}</div>}
                 <div className="flex gap-4 mt-2 justify-center">
-                  <button type="submit" className="px-4 py-2 rounded-lg bg-blue-600 hover:bg-blue-700 text-white text-sm font-medium transition-colors" disabled={addLoading}>
+                  <button type="submit" className="px-4 py-2 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-medium transition-colors" disabled={addLoading}>
                     {addLoading ? <Loader2 className="w-4 h-4 animate-spin inline" /> : 'Add User'}
                   </button>
-                  <button type="button" className="px-4 py-2 rounded-lg border border-slate-600 text-slate-300 hover:bg-slate-700 text-sm font-medium transition-colors" onClick={() => setAddModal(false)} disabled={addLoading}>Cancel</button>
+                  <button type="button" className="px-4 py-2 rounded-lg border border-dark-border text-gray-200 hover:bg-dark-secondary text-sm font-medium transition-colors" onClick={() => setAddModal(false)} disabled={addLoading}>Cancel</button>
                 </div>
               </form>
             </div>
@@ -198,41 +198,41 @@ const AdminUsers: React.FC = () => {
         )}
         <h1 className="text-xl font-bold mb-8 text-white">User Management</h1>
         {loading ? (
-          <div className="flex items-center gap-2 text-slate-400 text-sm"><Loader2 className="w-5 h-5 animate-spin" /> Loading users...</div>
+          <div className="flex items-center gap-2 text-gray-400 text-sm"><Loader2 className="w-5 h-5 animate-spin" /> Loading users...</div>
         ) : error ? (
           <div className="text-red-400 text-sm font-medium">{error}</div>
         ) : (
           <>
             {/* Desktop Table View */}
             <div className="hidden md:block w-full">
-              <div className="bg-slate-800 border border-slate-700 rounded-xl overflow-hidden">
+              <div className="bg-dark-card border border-dark-border rounded-xl overflow-hidden">
                 <table className="w-full min-w-[900px] text-sm">
                   <thead>
-                    <tr className="bg-slate-900 text-left">
-                      <th className="px-4 py-3 text-xs text-slate-400 uppercase tracking-wider font-medium">Name</th>
-                      <th className="px-4 py-3 text-xs text-slate-400 uppercase tracking-wider font-medium">Email</th>
-                      <th className="px-4 py-3 text-xs text-slate-400 uppercase tracking-wider font-medium">Role</th>
-                      <th className="px-4 py-3 text-xs text-slate-400 uppercase tracking-wider font-medium">Driver Verified</th>
-                      <th className="px-4 py-3 text-xs text-slate-400 uppercase tracking-wider font-medium">Actions</th>
+                    <tr className="bg-dark text-left">
+                      <th className="px-4 py-3 text-xs text-gray-400 uppercase tracking-wider font-medium">Name</th>
+                      <th className="px-4 py-3 text-xs text-gray-400 uppercase tracking-wider font-medium">Email</th>
+                      <th className="px-4 py-3 text-xs text-gray-400 uppercase tracking-wider font-medium">Role</th>
+                      <th className="px-4 py-3 text-xs text-gray-400 uppercase tracking-wider font-medium">Driver Verified</th>
+                      <th className="px-4 py-3 text-xs text-gray-400 uppercase tracking-wider font-medium">Actions</th>
                     </tr>
                   </thead>
                   <tbody>
                     {users.map((user) => (
-                      <tr key={user.id} className="border-b border-slate-700/50 hover:bg-slate-700/40 transition-colors">
-                        <td className="px-4 py-3 text-slate-300 whitespace-nowrap align-middle">
+                      <tr key={user.id} className="border-b border-dark-border/50 hover:bg-dark-secondary/40 transition-colors">
+                        <td className="px-4 py-3 text-gray-200 whitespace-nowrap align-middle">
                           <div className="flex items-center gap-3">
-                            <span className="flex items-center justify-center w-9 h-9 rounded-full text-sm font-bold bg-slate-700 text-white select-none">
+                            <span className="flex items-center justify-center w-9 h-9 rounded-full text-sm font-bold bg-dark-secondary text-white select-none">
                               {user.firstName?.[0]?.toUpperCase()}{user.lastName?.[0]?.toUpperCase()}
                             </span>
                             <span className="font-medium text-white">{user.firstName} {user.lastName}</span>
                           </div>
                         </td>
-                        <td className="px-4 py-3 text-slate-300 align-middle">{user.email}</td>
+                        <td className="px-4 py-3 text-gray-200 align-middle">{user.email}</td>
                         <td className="px-4 py-3 align-middle">
                           <select
                             value={user.role}
                             onChange={e => handleRole(user.id, e.target.value)}
-                            className="rounded-lg px-3 py-1.5 border border-slate-700 bg-slate-900 text-white text-sm focus:outline-none focus:ring-2 focus:ring-blue-600"
+                            className="rounded-lg px-3 py-1.5 border border-dark-border bg-dark text-white text-sm focus:outline-none focus:ring-2 focus:ring-indigo-600"
                             disabled={actionLoading === user.id}
                           >
                             {roleOptions.map(opt => (
@@ -251,7 +251,7 @@ const AdminUsers: React.FC = () => {
                               {user.driverVerified ? 'Verified' : 'Not Verified'}
                             </button>
                           ) : (
-                            <span className="text-slate-500 text-xs">N/A</span>
+                            <span className="text-gray-500 text-xs">N/A</span>
                           )}
                         </td>
                         <td className="px-4 py-3 align-middle">
@@ -282,19 +282,19 @@ const AdminUsers: React.FC = () => {
             {/* Mobile Card/List View */}
             <div className="block md:hidden px-1 space-y-4 mb-8 pb-8">
               {users.map(user => (
-                <div key={user.id} className="rounded-xl border border-slate-700 bg-slate-800 p-5 flex flex-col gap-4">
+                <div key={user.id} className="rounded-xl border border-dark-border bg-dark-card p-5 flex flex-col gap-4">
                   <div className="flex items-center gap-3 mb-1 min-h-[2.5rem]">
-                    <span className="flex items-center justify-center w-10 h-10 rounded-full text-sm font-bold bg-slate-700 text-white select-none">
+                    <span className="flex items-center justify-center w-10 h-10 rounded-full text-sm font-bold bg-dark-secondary text-white select-none">
                       {user.firstName?.[0]?.toUpperCase()}{user.lastName?.[0]?.toUpperCase()}
                     </span>
                     <span className="font-bold text-lg text-white">{user.firstName} {user.lastName}</span>
                   </div>
-                  <span className="px-2.5 py-0.5 rounded-full bg-slate-700 text-slate-300 text-xs font-medium flex items-center w-fit">{user.email}</span>
-                  <div className="flex items-center gap-2 text-sm text-slate-300 font-medium flex-wrap mt-1">
+                  <span className="px-2.5 py-0.5 rounded-full bg-dark-secondary text-gray-200 text-xs font-medium flex items-center w-fit">{user.email}</span>
+                  <div className="flex items-center gap-2 text-sm text-gray-200 font-medium flex-wrap mt-1">
                     <select
                       value={user.role}
                       onChange={e => handleRole(user.id, e.target.value)}
-                      className="rounded-lg px-3 py-1.5 border border-slate-700 bg-slate-900 text-white text-sm focus:outline-none focus:ring-2 focus:ring-blue-600"
+                      className="rounded-lg px-3 py-1.5 border border-dark-border bg-dark text-white text-sm focus:outline-none focus:ring-2 focus:ring-indigo-600"
                       disabled={actionLoading === user.id}
                     >
                       {roleOptions.map(opt => (
@@ -311,7 +311,7 @@ const AdminUsers: React.FC = () => {
                         {user.driverVerified ? 'Verified' : 'Not Verified'}
                       </button>
                     ) : (
-                      <span className="text-slate-500 text-xs">N/A</span>
+                      <span className="text-gray-500 text-xs">N/A</span>
                     )}
                   </div>
                   <div className="flex gap-3 mt-2">
