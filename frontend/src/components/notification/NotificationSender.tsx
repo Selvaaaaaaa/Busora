@@ -54,19 +54,19 @@ const NotificationSender: React.FC = () => {
   };
 
   return (
-    <div className="p-4 border rounded-xl bg-white dark:bg-gray-900 shadow mt-6">
-      <h2 className="text-lg font-bold mb-2">Send Notification</h2>
+    <div className="p-4 border border-dark-border rounded-xl bg-dark-card mt-6">
+      <h2 className="text-lg font-bold mb-2 text-white">Send Notification</h2>
       <div className="mb-2">
-        <label className="mr-2 font-medium">Type:</label>
-        <select value={notifType} onChange={e => setNotifType(e.target.value)} className="border rounded px-2 py-1">
+        <label className="mr-2 font-medium text-gray-200">Type:</label>
+        <select value={notifType} onChange={e => setNotifType(e.target.value)} className="border border-dark-border rounded px-2 py-1 bg-dark text-white">
           {NOTIF_TYPES.map(t => (
             <option key={t.value} value={t.value}>{t.label}</option>
           ))}
         </select>
       </div>
       <div className="mb-2">
-        <label className="mr-2 font-medium">Recipients:</label>
-        <select value={recipient} onChange={e => setRecipient(e.target.value)} className="border rounded px-2 py-1">
+        <label className="mr-2 font-medium text-gray-200">Recipients:</label>
+        <select value={recipient} onChange={e => setRecipient(e.target.value)} className="border border-dark-border rounded px-2 py-1 bg-dark text-white">
           {RECIPIENTS.map(r => (
             <option key={r.value} value={r.value}>{r.label}</option>
           ))}
@@ -74,45 +74,45 @@ const NotificationSender: React.FC = () => {
       </div>
       {recipient === 'custom' && (
         <div className="mb-2">
-          <label className="block font-medium mb-1">Custom List (comma, space, or semicolon separated):</label>
+          <label className="block font-medium mb-1 text-gray-200">Custom List (comma, space, or semicolon separated):</label>
           <input
             type="text"
             value={customList}
             onChange={e => setCustomList(e.target.value)}
-            className="border rounded px-2 py-1 w-full"
+            className="border border-dark-border rounded px-2 py-1 w-full bg-dark text-white"
             placeholder="Enter emails or phone numbers"
           />
         </div>
       )}
       <div className="mb-2">
-        <label className="block font-medium mb-1">Title:</label>
+        <label className="block font-medium mb-1 text-gray-200">Title:</label>
         <input
           type="text"
           value={title}
           onChange={e => setTitle(e.target.value)}
-          className="border rounded px-2 py-1 w-full"
+          className="border border-dark-border rounded px-2 py-1 w-full bg-dark text-white"
           placeholder="Notification title"
         />
       </div>
       <div className="mb-2">
-        <label className="block font-medium mb-1">Message:</label>
+        <label className="block font-medium mb-1 text-gray-200">Message:</label>
         <textarea
           value={message}
           onChange={e => setMessage(e.target.value)}
-          className="border rounded px-2 py-1 w-full"
+          className="border border-dark-border rounded px-2 py-1 w-full bg-dark text-white"
           rows={3}
           placeholder="Notification message"
         />
       </div>
       <button
-        className="px-4 py-2 bg-blue-600 text-white rounded hover:bg-blue-700 disabled:opacity-50"
+        className="px-4 py-2 bg-indigo-600 text-white rounded hover:bg-indigo-700 disabled:opacity-50"
         onClick={handleSend}
         disabled={loading || !title || !message}
       >
         {loading ? 'Sending...' : 'Send'}
       </button>
       {error && <div className="text-red-600 mt-2">{error}</div>}
-      {success && <div className="text-green-600 mt-2">{success}</div>}
+      {success && <div className="text-emerald-400 mt-2">{success}</div>}
     </div>
   );
 };

@@ -147,7 +147,7 @@ const BusMap: React.FC<BusMapProps> = ({ buses = [] }) => {
         if (location && location.latitude && location.longitude) {
           lat = location.latitude;
           lon = location.longitude;
-  } else if (fallbackLocations[bus.id]) {
+        } else if (fallbackLocations[bus.id]) {
           lat = fallbackLocations[bus.id].latitude;
           lon = fallbackLocations[bus.id].longitude;
         }
@@ -165,13 +165,13 @@ const BusMap: React.FC<BusMapProps> = ({ buses = [] }) => {
   }, [buses, liveLocations, fallbackLocations]);
 
   return (
-    <div className="w-full h-[600px] rounded-2xl overflow-hidden shadow-xl border border-blue-200 dark:border-gray-700 relative">
+    <div className="w-full h-[600px] rounded-2xl overflow-hidden shadow-xl border border-dark-border relative">
       <MapContainer center={DEFAULT_CENTER as [number, number]} zoom={12} style={{ height: '100%', width: '100%' }}>
         <TileLayer
           attribution='&copy; <a href="https://osm.org/copyright">OpenStreetMap</a> contributors'
           url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
         />
-  <FitBounds buses={buses} liveLocations={liveLocations} fallbackLocations={fallbackLocations} />
+        <FitBounds buses={buses} liveLocations={liveLocations} fallbackLocations={fallbackLocations} />
         {(buses || []).map(bus => {
           // Always use SVG marker for all buses
           // Prefer live, then fallback, then offline cache
@@ -200,7 +200,7 @@ const BusMap: React.FC<BusMapProps> = ({ buses = [] }) => {
                     <strong>{t('bus_map.bus', 'Bus')}:</strong> {bus.number}<br />
                     <strong>{t('bus_map.driver', 'Driver')}:</strong> {bus.driver?.name || t('bus_map.na', 'N/A')}<br />
                     <strong>{t('bus_map.location', 'Location')}:</strong> {lat}, {lon}<br />
-                    <span className="text-xs text-gray-500">{busAddresses[bus.id] || ''}</span>
+                    <span className="text-xs text-gray-400">{busAddresses[bus.id] || ''}</span>
                     {isOffline && (
                       <span className="text-yellow-600 font-semibold block mt-2">{t('bus_map.offline_cache', 'Offline: Showing last known location')}</span>
                     )}
@@ -216,7 +216,7 @@ const BusMap: React.FC<BusMapProps> = ({ buses = [] }) => {
         })}
       </MapContainer>
       {buses.length === 0 && (
-        <div className="absolute inset-0 flex items-center justify-center bg-white/70 z-10">{t('bus_map.no_bus_selected', 'No bus selected')}</div>
+        <div className="absolute inset-0 flex items-center justify-center bg-dark/80 text-gray-400 z-10">{t('bus_map.no_bus_selected', 'No bus selected')}</div>
       )}
     </div>
   );

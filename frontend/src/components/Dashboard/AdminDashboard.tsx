@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { AlertCircle,Trash2, Loader2 } from 'lucide-react';
+import { AlertCircle, Trash2, Loader2 } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { adminSOSAPI, busLocationAPI } from '../../lib/api';
 import type { SOSReport, IncidentReport, Bus as BusType } from '../../types';
@@ -26,7 +26,7 @@ const API = import.meta.env.VITE_API_BASE_URL;
 const AdminDashboard: React.FC = () => {
   const { user } = useAuth();
   const [analytics, setAnalytics] = useState<AdminAnalytics | null>(null);
-  const [feedbackStats, setFeedbackStats] = useState<{pending: number, resolved: number, percent_resolved: number, total: number} | null>(null);
+  const [feedbackStats, setFeedbackStats] = useState<{ pending: number, resolved: number, percent_resolved: number, total: number } | null>(null);
   const [loading, setLoading] = useState(true);
   const [buses, setBuses] = useState<BusType[]>([]);
 
@@ -137,10 +137,10 @@ const AdminDashboard: React.FC = () => {
 
   if (loading) {
     return (
-      <div className="min-h-screen flex items-center justify-center">
+      <div className="min-h-screen bg-dark flex items-center justify-center">
         <div className="flex items-center space-x-2">
-          <div className="w-8 h-8 border-4 border-blue-600 border-t-transparent rounded-full animate-spin"></div>
-          <span className="text-gray-600 dark:text-gray-400">Loading admin dashboard...</span>
+          <div className="w-8 h-8 border-4 border-indigo-600 border-t-transparent rounded-full animate-spin"></div>
+          <span className="text-gray-400">Loading admin dashboard...</span>
         </div>
       </div>
     );
@@ -148,10 +148,10 @@ const AdminDashboard: React.FC = () => {
 
   if (!analytics) {
     return (
-      <div className="min-h-screen flex items-center justify-center">
+      <div className="min-h-screen bg-dark flex items-center justify-center">
         <div className="text-center">
           <AlertTriangle className="w-12 h-12 text-red-500 mx-auto mb-4" />
-          <p className="text-gray-600 dark:text-gray-400">Failed to load dashboard data</p>
+          <p className="text-gray-400">Failed to load dashboard data</p>
         </div>
       </div>
     );
@@ -243,7 +243,7 @@ const AdminDashboard: React.FC = () => {
   };
 
   return (
-    <div className="min-h-screen bg-gray-50 dark:bg-gray-900 p-4 sm:p-6 lg:p-8">
+    <div className="min-h-screen bg-dark p-4 sm:p-6 lg:p-8">
       <div className="max-w-7xl mx-auto">
         {/* Header */}
         <motion.div
@@ -253,11 +253,11 @@ const AdminDashboard: React.FC = () => {
           className="mb-8 flex items-center justify-between"
         >
           <div>
-            <h1 className="text-3xl font-bold text-gray-900 dark:text-white mb-2">
+            <h1 className="text-xl font-bold text-white mb-2 leading-tight">
               Admin Dashboard 🚌
             </h1>
-            <p className="text-gray-600 dark:text-gray-400">
-              Monitor and manage the Smart Bus Platform operations.
+            <p className="text-gray-400 text-sm leading-relaxed">
+              Monitor and manage the Busora platform operations.
             </p>
           </div>
           <NotificationBell userType="admin" userId={user?.id || ''} />
@@ -270,7 +270,7 @@ const AdminDashboard: React.FC = () => {
           transition={{ duration: 0.5, delay: 0.2 }}
           className="mb-8"
         >
-          <h2 className="text-xl font-semibold text-gray-900 dark:text-white mb-6">Quick Actions</h2>
+          <h2 className="text-lg font-bold text-white mb-6">Quick Actions</h2>
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
             {quickActions.map((action, index) => {
               const Icon = action.icon;
@@ -279,15 +279,15 @@ const AdminDashboard: React.FC = () => {
                   key={index}
                   whileHover={{ scale: 1.02, y: -2 }}
                   whileTap={{ scale: 0.98 }}
-                  className="cursor-pointer bg-white dark:bg-gray-800 rounded-xl shadow-sm border border-gray-200 dark:border-gray-700 p-6 hover:shadow-md transition-all duration-200"
+                  className="cursor-pointer bg-dark-card rounded-xl border border-dark-border p-5 hover:bg-dark-secondary transition-all duration-200"
                   onClick={() => window.location.assign(action.path)}
                 >
                   <div className="flex items-center justify-between mb-4">
-                    <div className={`p-3 rounded-lg bg-${action.color}-100 dark:bg-${action.color}-900/30`}>
-                      <Icon className={`w-6 h-6 text-${action.color}-600 dark:text-${action.color}-400`} />
+                    <div className="p-2 rounded-lg bg-dark-secondary">
+                      <Icon className="w-5 h-5 text-indigo-400 flex-shrink-0" />
                     </div>
                     <div className="text-right">
-                      <p className="text-2xl font-bold text-gray-900 dark:text-white">
+                      <p className="text-2xl font-bold text-white">
                         {typeof action.count === 'string' ? action.count : action.count.toLocaleString()}
                       </p>
                       {typeof action.count === 'number' && action.count > 0 && (
@@ -295,10 +295,10 @@ const AdminDashboard: React.FC = () => {
                       )}
                     </div>
                   </div>
-                  <h3 className="text-lg font-semibold text-gray-900 dark:text-white mb-2">
+                  <h3 className="text-sm font-semibold text-white mb-1">
                     {action.title}
                   </h3>
-                  <p className="text-gray-600 dark:text-gray-400 text-sm">
+                  <p className="text-gray-400 text-xs">
                     {action.description}
                   </p>
                 </motion.div>
@@ -309,26 +309,26 @@ const AdminDashboard: React.FC = () => {
 
         {/* Live Bus Map for Admin - Larger Size */}
         <div className="my-12">
-          <h2 className="text-2xl font-bold mb-4 text-gray-900 dark:text-white">Live Bus Locations</h2>
-          <div className="w-full h-[600px] bg-white dark:bg-gray-800 rounded-xl shadow border border-blue-200 dark:border-blue-700 p-4 flex items-center justify-center">
+          <h2 className="text-lg font-bold mb-4 text-white">Live Bus Locations</h2>
+          <div className="w-full h-[600px] bg-dark-card rounded-xl border border-dark-border p-4 flex items-center justify-center">
             <BusMap buses={buses} />
           </div>
         </div>
 
         {/* Timetable Upload Section - moved below map */}
-        <div className="max-w-2xl mx-auto bg-white dark:bg-gray-800 rounded-xl shadow border border-blue-200 dark:border-blue-700 p-6 mb-10 mt-8">
-          <h2 className="text-xl font-bold mb-3 text-blue-700 dark:text-blue-300">Upload Bus Timetable PDF</h2>
+        <div className="max-w-2xl mx-auto bg-dark-card rounded-xl border border-dark-border p-6 mb-10 mt-8">
+          <h2 className="text-lg font-bold mb-3 text-white">Upload Bus Timetable PDF</h2>
           <form onSubmit={handleTTUpload} className="flex flex-col gap-4">
             <input
               type="file"
               accept="application/pdf"
               onChange={e => setTTFile(e.target.files?.[0] || null)}
-              className="block w-full text-sm text-gray-700 dark:text-gray-200 file:mr-4 file:py-2 file:px-4 file:rounded-full file:border-0 file:text-sm file:font-semibold file:bg-blue-50 file:text-blue-700 hover:file:bg-blue-100"
+              className="block w-full text-sm text-gray-200 file:mr-4 file:py-2 file:px-4 file:rounded-lg file:border-0 file:text-sm file:font-medium file:bg-dark-secondary file:text-white hover:file:bg-dark-secondary"
               disabled={ttUploading}
             />
             <button
               type="submit"
-              className="px-6 py-2 rounded-lg bg-gradient-to-r from-blue-600 to-cyan-400 text-white font-semibold shadow hover:from-blue-700 hover:to-cyan-500 transition-colors disabled:opacity-60"
+              className="px-6 py-2 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white font-medium text-sm transition-colors disabled:opacity-60"
               disabled={ttUploading || !ttFile}
             >
               {ttUploading ? 'Uploading...' : 'Upload Timetable'}
@@ -336,49 +336,49 @@ const AdminDashboard: React.FC = () => {
           </form>
           {ttUrl && (
             <div className="mt-4 flex flex-col gap-2">
-              <a href={ttUrl} target="_blank" rel="noopener noreferrer" className="text-blue-600 underline font-medium">View Timetable PDF</a>
-              <a href={ttUrl} download className="text-emerald-600 underline font-medium">Download Timetable PDF</a>
+              <a href={ttUrl} target="_blank" rel="noopener noreferrer" className="text-indigo-400 hover:text-indigo-300 underline font-medium text-sm">View Timetable PDF</a>
+              <a href={ttUrl} download className="text-emerald-400 hover:text-emerald-300 underline font-medium text-sm">Download Timetable PDF</a>
             </div>
           )}
         </div>
       </div>
 
       {/* SOS Reports Section */}
-      <div className="mt-12">
-        <h2 className="text-2xl font-bold mb-4 flex items-center gap-2 text-red-600"><AlertTriangle /> SOS Reports</h2>
-        <div className="bg-white dark:bg-gray-800 rounded-xl shadow border border-red-200 dark:border-red-700 p-6 overflow-x-auto">
+      <div className="mt-8 px-4 sm:px-6 lg:px-8">
+        <h2 className="text-lg font-bold mb-4 flex items-center gap-2 text-red-400 leading-tight"><AlertTriangle className="w-5 h-5 flex-shrink-0" /> SOS Reports</h2>
+        <div className="bg-dark-card rounded-xl border border-dark-border overflow-x-auto">
           {sosLoading ? (
-            <div className="flex items-center gap-2 text-gray-500"><Loader2 className="animate-spin" /> Loading...</div>
+            <div className="flex items-center gap-2 text-gray-400 p-6"><Loader2 className="animate-spin" /> Loading...</div>
           ) : sosReports.length === 0 ? (
-            <div className="text-gray-500">No SOS reports found.</div>
+            <div className="text-gray-400 p-6">No SOS reports found.</div>
           ) : (
             <table className="min-w-full text-sm">
               <thead>
-                <tr className="text-left border-b border-gray-200 dark:border-gray-700">
-                  <th className="py-2">User</th>
-                  <th className="py-2">Message</th>
-                  <th className="py-2">Location</th>
-                  <th className="py-2">Time</th>
-                  <th className="py-2">Status</th>
-                  <th className="py-2">Actions</th>
+                <tr className="bg-dark text-left">
+                  <th className="px-4 py-3 text-xs text-gray-400 uppercase tracking-wider">User</th>
+                  <th className="px-4 py-3 text-xs text-gray-400 uppercase tracking-wider">Message</th>
+                  <th className="px-4 py-3 text-xs text-gray-400 uppercase tracking-wider">Location</th>
+                  <th className="px-4 py-3 text-xs text-gray-400 uppercase tracking-wider">Time</th>
+                  <th className="px-4 py-3 text-xs text-gray-400 uppercase tracking-wider">Status</th>
+                  <th className="px-4 py-3 text-xs text-gray-400 uppercase tracking-wider">Actions</th>
                 </tr>
               </thead>
               <tbody>
                 {sosReports.map(r => (
-                  <tr key={r.id} className="border-b border-gray-100 dark:border-gray-700">
-                    <td className="py-2">{r.user_id}</td>
-                    <td className="py-2 max-w-xs truncate">{r.message || <span className="italic text-gray-400">(none)</span>}</td>
-                    <td className="py-2">{r.latitude && r.longitude ? `${r.latitude}, ${r.longitude}` : <span className="text-gray-400">N/A</span>}</td>
-                    <td className="py-2">{new Date(r.timestamp).toLocaleString()}</td>
-                    <td className="py-2">
-                      <span className={`px-2 py-1 rounded-full text-xs font-semibold ${r.status === 'solved' ? 'bg-green-100 text-green-700' : r.status === 'in-progress' ? 'bg-yellow-100 text-yellow-700' : 'bg-red-100 text-red-700'}`}>
+                  <tr key={r.id} className="border-b border-dark-border/50 hover:bg-dark-secondary/40 transition-colors">
+                    <td className="px-4 py-3 text-gray-200">{r.user_id}</td>
+                    <td className="px-4 py-3 text-gray-200 max-w-xs truncate">{r.message || <span className="italic text-gray-500">(none)</span>}</td>
+                    <td className="px-4 py-3 text-gray-200">{r.latitude && r.longitude ? `${r.latitude}, ${r.longitude}` : <span className="text-gray-500">N/A</span>}</td>
+                    <td className="px-4 py-3 text-gray-200">{new Date(r.timestamp).toLocaleString()}</td>
+                    <td className="px-4 py-3">
+                      <span className={`px-2.5 py-0.5 rounded-full text-xs font-semibold border ${r.status === 'solved' ? 'bg-emerald-900/40 text-emerald-400 border-emerald-700/40' : r.status === 'in-progress' ? 'bg-amber-900/40 text-amber-400 border-amber-700/40' : 'bg-red-900/40 text-red-400 border-red-700/40'}`}>
                         {r.status ? r.status.replace('-', ' ') : 'pending'}
                       </span>
                     </td>
-                    <td className="py-2 flex gap-2">
-                      <button onClick={() => handleSOSStatus(r.id, 'in-progress')} className="px-2 py-1 bg-yellow-100 text-yellow-700 rounded hover:bg-yellow-200 text-xs">In Progress</button>
-                      <button onClick={() => handleSOSStatus(r.id, 'solved')} className="px-2 py-1 bg-green-100 text-green-700 rounded hover:bg-green-200 text-xs">Solved</button>
-                      <button onClick={() => handleSOSDelete(r.id)} className="px-2 py-1 bg-red-100 text-red-700 rounded hover:bg-red-200 text-xs"><Trash2 className="w-4 h-4" /></button>
+                    <td className="px-4 py-3 flex gap-2">
+                      <button onClick={() => handleSOSStatus(r.id, 'in-progress')} className="px-2.5 py-1 bg-amber-600/20 text-amber-400 border border-amber-600/30 rounded-lg hover:bg-amber-600/30 text-xs transition-colors">In Progress</button>
+                      <button onClick={() => handleSOSStatus(r.id, 'solved')} className="px-2.5 py-1 bg-emerald-600/20 text-emerald-400 border border-emerald-600/30 rounded-lg hover:bg-emerald-600/30 text-xs transition-colors">Solved</button>
+                      <button onClick={() => handleSOSDelete(r.id)} className="px-2.5 py-1 bg-red-600/20 text-red-400 border border-red-600/30 rounded-lg hover:bg-red-600/30 text-xs transition-colors"><Trash2 className="w-4 h-4" /></button>
                     </td>
                   </tr>
                 ))}
@@ -389,43 +389,43 @@ const AdminDashboard: React.FC = () => {
       </div>
 
       {/* Incident Reports Section */}
-      <div className="mt-12">
-        <h2 className="text-2xl font-bold mb-4 flex items-center gap-2 text-yellow-600"><AlertCircle /> Incident Reports</h2>
-        <div className="bg-white dark:bg-gray-800 rounded-xl shadow border border-yellow-200 dark:border-yellow-700 p-6 overflow-x-auto">
+      <div className="mt-8 px-4 sm:px-6 lg:px-8">
+        <h2 className="text-lg font-bold mb-4 flex items-center gap-2 text-amber-400 leading-tight"><AlertCircle className="w-5 h-5 flex-shrink-0" /> Incident Reports</h2>
+        <div className="bg-dark-card rounded-xl border border-dark-border overflow-x-auto">
           {incidentLoading ? (
-            <div className="flex items-center gap-2 text-gray-500"><Loader2 className="animate-spin" /> Loading...</div>
+            <div className="flex items-center gap-2 text-gray-400 p-6"><Loader2 className="animate-spin" /> Loading...</div>
           ) : incidentReports.length === 0 ? (
-            <div className="text-gray-500">No incident reports found.</div>
+            <div className="text-gray-400 p-6">No incident reports found.</div>
           ) : (
             <table className="min-w-full text-sm">
               <thead>
-                <tr className="text-left border-b border-gray-200 dark:border-gray-700">
-                  <th className="py-2">User</th>
-                  <th className="py-2">Type</th>
-                  <th className="py-2">Description</th>
-                  <th className="py-2">Location</th>
-                  <th className="py-2">Time</th>
-                  <th className="py-2">Status</th>
-                  <th className="py-2">Actions</th>
+                <tr className="bg-dark text-left">
+                  <th className="px-4 py-3 text-xs text-gray-400 uppercase tracking-wider">User</th>
+                  <th className="px-4 py-3 text-xs text-gray-400 uppercase tracking-wider">Type</th>
+                  <th className="px-4 py-3 text-xs text-gray-400 uppercase tracking-wider">Description</th>
+                  <th className="px-4 py-3 text-xs text-gray-400 uppercase tracking-wider">Location</th>
+                  <th className="px-4 py-3 text-xs text-gray-400 uppercase tracking-wider">Time</th>
+                  <th className="px-4 py-3 text-xs text-gray-400 uppercase tracking-wider">Status</th>
+                  <th className="px-4 py-3 text-xs text-gray-400 uppercase tracking-wider">Actions</th>
                 </tr>
               </thead>
               <tbody>
                 {incidentReports.map(r => (
-                  <tr key={r.id} className="border-b border-gray-100 dark:border-gray-700">
-                    <td className="py-2">{r.user_id}</td>
-                    <td className="py-2">{r.type}</td>
-                    <td className="py-2 max-w-xs truncate">{r.description}</td>
-                    <td className="py-2">{r.latitude && r.longitude ? `${r.latitude}, ${r.longitude}` : <span className="text-gray-400">N/A</span>}</td>
-                    <td className="py-2">{new Date(r.timestamp).toLocaleString()}</td>
-                    <td className="py-2">
-                      <span className={`px-2 py-1 rounded-full text-xs font-semibold ${r.status === 'solved' ? 'bg-green-100 text-green-700' : r.status === 'in-progress' ? 'bg-yellow-100 text-yellow-700' : 'bg-red-100 text-red-700'}`}>
+                  <tr key={r.id} className="border-b border-dark-border/50 hover:bg-dark-secondary/40 transition-colors">
+                    <td className="px-4 py-3 text-gray-200">{r.user_id}</td>
+                    <td className="px-4 py-3 text-gray-200">{r.type}</td>
+                    <td className="px-4 py-3 text-gray-200 max-w-xs truncate">{r.description}</td>
+                    <td className="px-4 py-3 text-gray-200">{r.latitude && r.longitude ? `${r.latitude}, ${r.longitude}` : <span className="text-gray-500">N/A</span>}</td>
+                    <td className="px-4 py-3 text-gray-200">{new Date(r.timestamp).toLocaleString()}</td>
+                    <td className="px-4 py-3">
+                      <span className={`px-2.5 py-0.5 rounded-full text-xs font-semibold border ${r.status === 'solved' ? 'bg-emerald-900/40 text-emerald-400 border-emerald-700/40' : r.status === 'in-progress' ? 'bg-amber-900/40 text-amber-400 border-amber-700/40' : 'bg-red-900/40 text-red-400 border-red-700/40'}`}>
                         {r.status ? r.status.replace('-', ' ') : 'pending'}
                       </span>
                     </td>
-                    <td className="py-2 flex gap-2">
-                      <button onClick={() => handleIncidentStatus(r.id, 'in-progress')} className="px-2 py-1 bg-yellow-100 text-yellow-700 rounded hover:bg-yellow-200 text-xs">In Progress</button>
-                      <button onClick={() => handleIncidentStatus(r.id, 'solved')} className="px-2 py-1 bg-green-100 text-green-700 rounded hover:bg-green-200 text-xs">Solved</button>
-                      <button onClick={() => handleIncidentDelete(r.id)} className="px-2 py-1 bg-red-100 text-red-700 rounded hover:bg-red-200 text-xs"><Trash2 className="w-4 h-4" /></button>
+                    <td className="px-4 py-3 flex gap-2">
+                      <button onClick={() => handleIncidentStatus(r.id, 'in-progress')} className="px-2.5 py-1 bg-amber-600/20 text-amber-400 border border-amber-600/30 rounded-lg hover:bg-amber-600/30 text-xs transition-colors">In Progress</button>
+                      <button onClick={() => handleIncidentStatus(r.id, 'solved')} className="px-2.5 py-1 bg-emerald-600/20 text-emerald-400 border border-emerald-600/30 rounded-lg hover:bg-emerald-600/30 text-xs transition-colors">Solved</button>
+                      <button onClick={() => handleIncidentDelete(r.id)} className="px-2.5 py-1 bg-red-600/20 text-red-400 border border-red-600/30 rounded-lg hover:bg-red-600/30 text-xs transition-colors"><Trash2 className="w-4 h-4" /></button>
                     </td>
                   </tr>
                 ))}

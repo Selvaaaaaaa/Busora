@@ -23,7 +23,7 @@ const LanguageSelector: React.FC = () => {
         <button
           key={lang.code}
           onClick={() => setLang(lang.code)}
-          className={`px-2 py-1 rounded text-xs font-semibold border transition-colors ${current === lang.code ? 'bg-blue-600 text-white border-blue-600' : 'bg-white text-gray-700 border-gray-300 hover:bg-blue-50'}`}
+          className={`px-2 py-1 rounded text-xs font-semibold border transition-colors ${current === lang.code ? 'bg-indigo-600 text-white border-indigo-600' : 'bg-dark-card text-gray-200 border-dark-border hover:bg-dark-secondary'}`}
           aria-label={`Switch to ${lang.label}`}
         >
           {lang.label}

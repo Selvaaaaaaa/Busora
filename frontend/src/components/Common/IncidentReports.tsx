@@ -56,36 +56,36 @@ const IncidentReports: React.FC = () => {
 
   return (
     <div className="max-w-5xl mx-auto py-8">
-      <h1 className="text-3xl font-bold mb-6 flex items-center gap-2 text-yellow-600"><AlertCircle /> Incident Reports</h1>
+      <h1 className="text-xl font-bold mb-6 flex items-center gap-2 text-white"><AlertCircle className="text-amber-400" /> Incident Reports</h1>
       {/* Analytics */}
       <div className="grid grid-cols-2 md:grid-cols-4 gap-4 mb-8">
-        <div className="bg-white dark:bg-gray-800 rounded-lg p-4 shadow border text-center">
-          <div className="text-2xl font-bold text-gray-900 dark:text-white">{analytics.total}</div>
-          <div className="text-gray-500 text-sm">Total</div>
+        <div className="bg-dark-card border border-dark-border rounded-xl p-4 text-center">
+          <div className="text-2xl font-bold text-white">{analytics.total}</div>
+          <div className="text-gray-400 text-sm leading-relaxed">Total</div>
         </div>
-        <div className="bg-green-100 dark:bg-green-900/30 rounded-lg p-4 shadow border text-center">
-          <div className="text-2xl font-bold text-green-700">{analytics.solved}</div>
-          <div className="text-green-700 text-sm">Solved</div>
+        <div className="bg-emerald-900/40 border border-emerald-700/40 rounded-xl p-4 text-center">
+          <div className="text-2xl font-bold text-emerald-400">{analytics.solved}</div>
+          <div className="text-emerald-400 text-sm">Solved</div>
         </div>
-        <div className="bg-yellow-100 dark:bg-yellow-900/30 rounded-lg p-4 shadow border text-center">
-          <div className="text-2xl font-bold text-yellow-700">{analytics.inProgress}</div>
-          <div className="text-yellow-700 text-sm">In Progress</div>
+        <div className="bg-amber-900/40 border border-amber-700/40 rounded-xl p-4 text-center">
+          <div className="text-2xl font-bold text-amber-400">{analytics.inProgress}</div>
+          <div className="text-amber-400 text-sm">In Progress</div>
         </div>
-        <div className="bg-red-100 dark:bg-red-900/30 rounded-lg p-4 shadow border text-center">
-          <div className="text-2xl font-bold text-red-700">{analytics.pending}</div>
-          <div className="text-red-700 text-sm">Pending</div>
+        <div className="bg-red-900/40 border border-red-700/40 rounded-xl p-4 text-center">
+          <div className="text-2xl font-bold text-red-400">{analytics.pending}</div>
+          <div className="text-red-400 text-sm">Pending</div>
         </div>
       </div>
       {/* Table */}
-      <div className="bg-white dark:bg-gray-800 rounded-xl shadow border border-yellow-200 dark:border-yellow-700 p-6 overflow-x-auto">
+      <div className="bg-dark-card rounded-xl border border-dark-border p-6 overflow-x-auto">
         {loading ? (
-          <div className="flex items-center gap-2 text-gray-500"><Loader2 className="animate-spin" /> Loading...</div>
+          <div className="flex items-center gap-2 text-gray-400"><Loader2 className="animate-spin" /> Loading...</div>
         ) : reports.length === 0 ? (
-          <div className="text-gray-500">No incident reports found.</div>
+          <div className="text-gray-400">No incident reports found.</div>
         ) : (
           <table className="min-w-full text-sm">
             <thead>
-              <tr className="text-left border-b border-gray-200 dark:border-gray-700">
+              <tr className="text-left border-b border-dark-border text-xs text-gray-400 uppercase tracking-wider">
                 <th className="py-2">User</th>
                 <th className="py-2">Type</th>
                 <th className="py-2">Description</th>
@@ -97,21 +97,21 @@ const IncidentReports: React.FC = () => {
             </thead>
             <tbody>
               {reports.map(r => (
-                <tr key={r.id} className="border-b border-gray-100 dark:border-gray-700">
+                <tr key={r.id} className="border-b border-dark-border/50 text-sm text-gray-200 hover:bg-dark-secondary/40">
                   <td className="py-2">{r.user_id}</td>
                   <td className="py-2">{r.type}</td>
                   <td className="py-2 max-w-xs truncate">{r.description}</td>
-                  <td className="py-2">{r.latitude && r.longitude ? `${r.latitude}, ${r.longitude}` : <span className="text-gray-400">N/A</span>}</td>
+                  <td className="py-2">{r.latitude && r.longitude ? `${r.latitude}, ${r.longitude}` : <span className="text-gray-500">N/A</span>}</td>
                   <td className="py-2">{new Date(r.timestamp).toLocaleString()}</td>
                   <td className="py-2">
-                    <span className={`px-2 py-1 rounded-full text-xs font-semibold ${r.status === 'solved' ? 'bg-green-100 text-green-700' : r.status === 'in-progress' ? 'bg-yellow-100 text-yellow-700' : 'bg-red-100 text-red-700'}`}>
+                    <span className={`px-2 py-1 rounded-full text-xs font-semibold ${r.status === 'solved' ? 'bg-emerald-900/40 text-emerald-400' : r.status === 'in-progress' ? 'bg-amber-900/40 text-amber-400' : 'bg-red-900/40 text-red-400'}`}>
                       {r.status ? r.status.replace('-', ' ') : 'pending'}
                     </span>
                   </td>
                   <td className="py-2 flex gap-2">
-                    <button onClick={() => handleStatus(r.id, 'in-progress')} className="px-2 py-1 bg-yellow-100 text-yellow-700 rounded hover:bg-yellow-200 text-xs">In Progress</button>
-                    <button onClick={() => handleStatus(r.id, 'solved')} className="px-2 py-1 bg-green-100 text-green-700 rounded hover:bg-green-200 text-xs">Solved</button>
-                    <button onClick={() => handleDelete(r.id)} className="px-2 py-1 bg-red-100 text-red-700 rounded hover:bg-red-200 text-xs">Delete</button>
+                    <button onClick={() => handleStatus(r.id, 'in-progress')} className="px-2 py-1 bg-amber-600/20 text-amber-400 border border-amber-600/30 rounded text-xs hover:bg-amber-600/30">In Progress</button>
+                    <button onClick={() => handleStatus(r.id, 'solved')} className="px-2 py-1 bg-emerald-600/20 text-emerald-400 border border-emerald-600/30 rounded text-xs hover:bg-emerald-600/30">Solved</button>
+                    <button onClick={() => handleDelete(r.id)} className="px-2 py-1 bg-red-600/20 text-red-400 border border-red-600/30 rounded text-xs hover:bg-red-600/30">Delete</button>
                   </td>
                 </tr>
               ))}
