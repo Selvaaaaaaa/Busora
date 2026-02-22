@@ -6,14 +6,10 @@ import {
   MapPin,
   MessageSquare,
   Package,
-  Award,
   Bus,
-  TrendingUp,
-  Star,
-  Target,
 } from 'lucide-react';
 import { useAuth } from '../../contexts/AuthContext';
-import { busAPI, achievementsAPI, userDashboardAnalyticsAPI } from '../../lib/api';
+import { busAPI, userDashboardAnalyticsAPI } from '../../lib/api';
 import { sosAPI } from '../../lib/api';
 import { Link } from 'react-router-dom';
 
@@ -41,8 +37,6 @@ const UserDashboard: React.FC = () => {
     try {
       const [analyticsData] = await Promise.all([
         busAPI.getBuses(),
-        achievementsAPI.getAchievements(),
-        achievementsAPI.getUserAchievements(user.id),
         userDashboardAnalyticsAPI.getAnalytics(),
       ]);
       setAnalytics(analyticsData);
@@ -80,13 +74,6 @@ const UserDashboard: React.FC = () => {
       path: '/lost-found',
       iconColor: 'text-amber-400',
     },
-    {
-      icon: Award,
-      title: 'Rewards',
-      description: 'Redeem your points',
-      path: '/rewards',
-      iconColor: 'text-purple-400',
-    },
   ];
 
   if (loading) {
@@ -98,26 +85,6 @@ const UserDashboard: React.FC = () => {
         </div>
       </div>
     );
-  }
-
-  // Calculate points change and level progress
-  let pointsChange = null;
-  let percentToNextLevel = null;
-  if (analytics) {
-    // Example: analytics.last_month_points, analytics.points
-    if (typeof analytics.last_month_points === 'number' && typeof analytics.points === 'number') {
-      const diff = analytics.points - analytics.last_month_points;
-      if (analytics.last_month_points > 0) {
-        pointsChange = ((diff / analytics.last_month_points) * 100).toFixed(1);
-      } else if (analytics.points > 0) {
-        pointsChange = '100';
-      } else {
-        pointsChange = '0';
-      }
-    }
-    if (typeof analytics.level_progress === 'number') {
-      percentToNextLevel = Math.round(analytics.level_progress * 100);
-    }
   }
 
   return (
@@ -313,47 +280,8 @@ const UserDashboard: React.FC = () => {
           transition={{ duration: 0.5, delay: 0.1 }}
           className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6"
         >
-          {/* Stat Card - Total Points */}
-          <div className="bg-dark-card border border-dark-border rounded-xl p-5">
-            <div className="flex items-center justify-between">
-              <div className="bg-dark-secondary rounded-lg p-2 w-10 h-10 flex items-center justify-center">
-                <Star className="w-5 h-5 text-indigo-400 flex-shrink-0" />
-              </div>
-            </div>
-            <p className="text-xs font-medium text-gray-400 uppercase tracking-wider mt-3">{t('Total Points')}</p>
-            <p className="text-2xl font-bold text-white mt-1">{analytics?.points ?? 0}</p>
-            <div className="mt-2 flex items-center text-xs">
-              <TrendingUp className="w-3.5 h-3.5 mr-1 flex-shrink-0" />
-              <span className={Number(pointsChange) >= 0 ? 'text-emerald-400' : 'text-red-400'}>
-                {pointsChange !== null
-                  ? t('{{val}}% from last month', { val: pointsChange })
-                  : t('No data for last month')}
-              </span>
-            </div>
-          </div>
-          {/* Stat Card - Current Level */}
-          <div className="bg-dark-card border border-dark-border rounded-xl p-5">
-            <div className="flex items-center justify-between">
-              <div className="bg-dark-secondary rounded-lg p-2 w-10 h-10 flex items-center justify-center">
-                <Target className="w-5 h-5 text-emerald-400 flex-shrink-0" />
-              </div>
-            </div>
-            <p className="text-xs font-medium text-gray-400 uppercase tracking-wider mt-3">{t('Current Level')}</p>
-            <p className="text-2xl font-bold text-white mt-1">{analytics?.level ?? 1}</p>
-            <div className="mt-3">
-              <div className="bg-dark-secondary rounded-full h-2 w-full">
-                <div
-                  className="bg-indigo-600 rounded-full h-2 transition-all"
-                  style={{ width: `${percentToNextLevel ?? 0}%` }}
-                ></div>
-              </div>
-              <p className="text-gray-400 text-xs mt-2">
-                {percentToNextLevel !== null
-                  ? t('{{val}}% to next level', { val: percentToNextLevel })
-                  : t('No progress data')}
-              </p>
-            </div>
-          </div>
+          {/* Stat Card - Total Points removed */}
+          {/* Stat Card - Current Level removed */}
           {/* Stat Card - Active Buses */}
           <div className="bg-dark-card border border-dark-border rounded-xl p-5">
             <div className="flex items-center justify-between">
@@ -369,21 +297,7 @@ const UserDashboard: React.FC = () => {
               {t('Out of {{count}} total buses', { count: analytics?.total_buses ?? 0 })}
             </p>
           </div>
-          {/* Stat Card - Achievements */}
-          <div className="bg-dark-card border border-dark-border rounded-xl p-5">
-            <div className="flex items-center justify-between">
-              <div className="bg-dark-secondary rounded-lg p-2 w-10 h-10 flex items-center justify-center">
-                <Award className="w-5 h-5 text-purple-400 flex-shrink-0" />
-              </div>
-            </div>
-            <p className="text-xs font-medium text-gray-400 uppercase tracking-wider mt-3">{t('Achievements')}</p>
-            <p className="text-2xl font-bold text-white mt-1">
-              {analytics?.completed_achievements ?? 0}
-            </p>
-            <p className="text-xs text-gray-400 mt-2">
-              {t('Out of {{count}} total', { count: analytics?.total_achievements ?? 0 })}
-            </p>
-          </div>
+          {/* Stat Card - Achievements removed */}
         </motion.div>
 
         {/* Quick Actions */}

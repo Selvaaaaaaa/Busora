@@ -11,7 +11,6 @@ import {
   MapPin,
   MessageSquare,
   Package,
-  Award,
   Users,
   BarChart3,
   Shield,
@@ -35,7 +34,6 @@ const Navbar: React.FC = () => {
     { path: '/tracking', icon: MapPin, label: t('nav.tracking', 'Bus Tracking') },
     { path: '/feedback', icon: MessageSquare, label: t('nav.feedback', 'Feedback') },
     { path: '/lost-found', icon: Package, label: t('nav.lostfound', 'Lost & Found') },
-    { path: '/rewards', icon: Award, label: t('nav.rewards', 'Rewards') },
   ];
 
   const adminNavItems = [

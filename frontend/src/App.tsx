@@ -36,7 +36,6 @@ const ProfilePage = lazy(() => import('./components/Profile/ProfilePage'));
 const Contact = lazy(() => import('./pages/Contact').then(m => ({ default: m.default })));
 const Privacy = lazy(() => import('./pages/Privacy').then(m => ({ default: m.default })));
 const About = lazy(() => import('./pages/About').then(m => ({ default: m.default })));
-const RewardPage = lazy(() => import('./components/Reward/RewardPage').then(m => ({ default: m.default })));
 const Hero = lazy(() => import('./components/HomePage/Hero').then(m => ({ default: m.default })));
 const FAQ = lazy(() => import('./pages/FAQ').then(m => ({ default: m.default })));
 
@@ -106,7 +105,6 @@ function App() {
               <Route path="tracking" element={<BusTracking />} />
               <Route path="feedback" element={<LazyLoadComponent><FeedbackForm /></LazyLoadComponent>} />
               <Route path="lost-found" element={<LazyLoadComponent><LostFound /></LazyLoadComponent>} />
-              <Route path="rewards" element={<LazyLoadComponent><RewardPage /></LazyLoadComponent>} />
               <Route path="profile" element={<LazyLoadComponent><ProfilePage /></LazyLoadComponent>} />
 
               {/* Admin Routes */}

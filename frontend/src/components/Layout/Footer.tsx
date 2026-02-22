@@ -51,11 +51,6 @@ const Footer: React.FC = () => {
                 </Link>
               </li>
               <li>
-                <Link to="/rewards" className="text-gray-400 hover:text-white transition-colors">
-                  {t('nav.rewards', 'Rewards')}
-                </Link>
-              </li>
-              <li>
                 <Link to="/contact" className="text-gray-400 hover:text-white transition-colors">
                   {t('footer.contact', 'Contact')}
                 </Link>
