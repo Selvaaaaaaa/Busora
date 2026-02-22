@@ -22,7 +22,7 @@ function isTokenExpired(token: string): boolean {
 interface AuthContextType {
   user: User | null;
   token: string | null;
-  isLoading: boolean;
+  loading: boolean;
   login: (email: string, password: string) => Promise<void>;
   register: (userData: any) => Promise<void>;
   logout: () => void;
@@ -65,7 +65,7 @@ interface AuthProviderProps {
 export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
   const [user, setUser] = useState<User | null>(null);
   const [token, setToken] = useState<string | null>(null);
-  const [isLoading, setIsLoading] = useState(true);
+  const [loading, setLoading] = useState(true);
 
   useEffect(() => {
     // On mount: check for stored tokens, refresh if expired
@@ -97,7 +97,7 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
           localStorage.removeItem('user');
         }
       }
-      setIsLoading(false);
+      setLoading(false);
     };
     checkAuth();
   }, []);
@@ -105,7 +105,7 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
 
   const login = async (email: string, password: string) => {
     try {
-      setIsLoading(true);
+      setLoading(true);
       // Always refresh token before login to avoid race
       const storedToken = localStorage.getItem('access_token');
       if (storedToken && isTokenExpired(storedToken)) {
@@ -123,14 +123,14 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
       toast.error(error.response?.data?.message || 'Login failed. Please try again.');
       throw error;
     } finally {
-      setIsLoading(false);
+      setLoading(false);
     }
   };
 
 
   const register = async (userData: any) => {
     try {
-      setIsLoading(true);
+      setLoading(true);
       // Always refresh token before register to avoid race
       const storedToken = localStorage.getItem('access_token');
       if (storedToken && isTokenExpired(storedToken)) {
@@ -152,7 +152,7 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
       }
       throw error;
     } finally {
-      setIsLoading(false);
+      setLoading(false);
     }
   };
 
@@ -168,7 +168,7 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
 
   const updateUser = (updates: Partial<User>) => {
     if (!user) return;
-    
+
     const updatedUser = { ...user, ...updates };
     setUser(updatedUser);
     localStorage.setItem('user', JSON.stringify(updatedUser));
@@ -178,7 +178,7 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
   const value: AuthContextType = {
     user,
     token,
-    isLoading,
+    loading,
     login,
     register,
     logout,

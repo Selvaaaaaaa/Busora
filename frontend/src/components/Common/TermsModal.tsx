@@ -16,7 +16,7 @@ const TermsModal = ({ open, onClose }: { open: boolean; onClose: () => void }) =
         <div className="max-h-[60vh] overflow-y-auto text-sm text-white space-y-4 px-1">
           <ol className="list-decimal pl-5 space-y-2">
             <li>
-              <strong>Service Usage:</strong> YatraOne provides real-time bus tracking, ticketing, and information services for public transport users. Use of our platform is subject to these terms.
+              <strong>Service Usage:</strong> Busora provides real-time bus tracking, ticketing, and information services for public transport users. Use of our platform is subject to these terms.
             </li>
             <li>
               <strong>Account Responsibility:</strong> You are responsible for maintaining the confidentiality of your account and OTPs. Do not share your credentials with others.
@@ -37,13 +37,13 @@ const TermsModal = ({ open, onClose }: { open: boolean; onClose: () => void }) =
               <strong>Data Usage:</strong> Your location and travel data may be used to improve service quality and for analytics, as described in our Privacy Policy.
             </li>
             <li>
-              <strong>Liability:</strong> YatraOne is not liable for delays, cancellations, or inaccuracies in bus schedules, as these are managed by the transport authority.
+              <strong>Liability:</strong> Busora is not liable for delays, cancellations, or inaccuracies in bus schedules, as these are managed by the transport authority.
             </li>
             <li>
               <strong>Changes to Terms:</strong> We may update these terms from time to time. Continued use of the service means you accept the revised terms.
             </li>
             <li>
-              <strong>Contact:</strong> For any queries, contact us at <a href="mailto:support@yatraone.com" className="text-[#E2231A] underline">support@yatraone.com</a>.
+              <strong>Contact:</strong> For any queries, contact us at <a href="mailto:support@Busora.com" className="text-[#E2231A] underline">support@Busora.com</a>.
             </li>
           </ol>
           <p className="text-xs text-[#6B6B6B] mt-4 text-center">

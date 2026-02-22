@@ -11,7 +11,6 @@ import {
   MapPin,
   MessageSquare,
   Package,
-  Award,
   Users,
   BarChart3,
   Shield,
@@ -35,7 +34,6 @@ const Navbar: React.FC = () => {
     { path: '/tracking', icon: MapPin, label: t('nav.tracking', 'Bus Tracking') },
     { path: '/feedback', icon: MessageSquare, label: t('nav.feedback', 'Feedback') },
     { path: '/lost-found', icon: Package, label: t('nav.lostfound', 'Lost & Found') },
-    { path: '/rewards', icon: Award, label: t('nav.rewards', 'Rewards') },
   ];
 
   const adminNavItems = [
@@ -48,9 +46,15 @@ const Navbar: React.FC = () => {
 
   const navItems = user?.role === 'admin' ? adminNavItems : userNavItems;
 
+  const logoDestination = user
+    ? user.role === 'admin'
+      ? '/admin'
+      : '/dashboard'
+    : '/';
+
   const handleLogout = () => {
     logout();
-    navigate('/login');
+    navigate('/', { replace: true });
     setShowProfileMenu(false);
   };
 
@@ -66,7 +70,7 @@ const Navbar: React.FC = () => {
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         <div className="flex justify-between items-center h-16">
           {/* Logo */}
-          <Link to="/" className="flex items-center gap-3 group">
+          <Link to={logoDestination} className="flex items-center gap-3 group">
             <img src={logo} alt="Busora Logo" className="h-8 w-auto object-contain flex-shrink-0" />
           </Link>
 

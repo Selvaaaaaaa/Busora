@@ -111,6 +111,7 @@ const MobileBusMap: React.FC<MobileBusMapProps> = ({ busId, route, bus, defaultZ
   const [_upcomingStop, setUpcomingStop] = useState<string>("");
   const [_eta, setEta] = useState<string>('N/A');
   const [_avgSpeed, setAvgSpeed] = useState<string>('N/A');
+  const [routeCoords, setRouteCoords] = useState<[number, number][]>([]);
   // Fetch ETA and avg speed when location or route changes
   useEffect(() => {
     async function fetchEta() {
@@ -222,6 +223,48 @@ const MobileBusMap: React.FC<MobileBusMapProps> = ({ busId, route, bus, defaultZ
     }
   }, [route, busLocation]);
 
+  const getRoadRoute = async (
+    startLat: number,
+    startLng: number,
+    endLat: number,
+    endLng: number
+  ): Promise<[number, number][]> => {
+    try {
+      const url = `https://router.project-osrm.org/route/v1/driving/${startLng},${startLat};${endLng},${endLat}?overview=full&geometries=geojson`;
+      const response = await fetch(url);
+      const data = await response.json();
+      if (data.routes && data.routes[0]) {
+        return data.routes[0].geometry.coordinates.map(
+          ([lng, lat]: [number, number]) => [lat, lng]
+        );
+      }
+      return [];
+    } catch (error) {
+      console.error('Route fetch failed:', error);
+      return [];
+    }
+  };
+
+  useEffect(() => {
+    if (
+      route?.start_latitude &&
+      route?.start_longitude &&
+      route?.end_latitude &&
+      route?.end_longitude
+    ) {
+      getRoadRoute(
+        route.start_latitude,
+        route.start_longitude,
+        route.end_latitude,
+        route.end_longitude
+      ).then(coords => {
+        if (coords.length > 0) {
+          setRouteCoords(coords);
+        }
+      });
+    }
+  }, [route]);
+
   // Fallback polling if no WebSocket data for 15s
   useEffect(() => {
     if (busLocation) return;
@@ -292,8 +335,14 @@ const MobileBusMap: React.FC<MobileBusMapProps> = ({ busId, route, bus, defaultZ
             url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
             attribution="&copy; OpenStreetMap contributors"
           />
-          {routePoints.length > 1 && (
-            <Polyline positions={routePoints} color="#2563eb" weight={6} opacity={0.8} />
+          {routeCoords.length > 0 && (
+            <Polyline
+              positions={routeCoords}
+              color="#E2231A"
+              weight={4}
+              opacity={0.8}
+              dashArray="8 4"
+            />
           )}
           {/* Start marker */}
           {route && (

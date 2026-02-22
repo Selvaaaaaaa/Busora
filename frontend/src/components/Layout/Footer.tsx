@@ -50,11 +50,7 @@ const Footer: React.FC = () => {
                   {t('nav.lostfound', 'Lost & Found')}
                 </Link>
               </li>
-              <li>
-                <Link to="/rewards" className="text-[#A0A0A0] hover:text-white transition-colors">
-                  {t('nav.rewards', 'Rewards')}
-                </Link>
-              </li>
+
               <li>
                 <Link to="/contact" className="text-[#A0A0A0] hover:text-white transition-colors">
                   {t('footer.contact', 'Contact')}
@@ -69,7 +65,7 @@ const Footer: React.FC = () => {
             <ul className="space-y-3">
               <li className="flex items-center space-x-2">
                 <Phone className="w-4 h-4 text-[#E2231A] flex-shrink-0" />
-                <span className="text-[#A0A0A0]">+1 (555) 123-4567</span>
+                <span className="text-[#A0A0A0]">+91 9876543210</span>
               </li>
               <li className="flex items-center space-x-2">
                 <Mail className="w-4 h-4 text-[#E2231A] flex-shrink-0" />
@@ -77,7 +73,7 @@ const Footer: React.FC = () => {
               </li>
               <li className="flex items-center space-x-2">
                 <MapPin className="w-4 h-4 text-[#E2231A] flex-shrink-0" />
-                <span className="text-[#A0A0A0]">Invertis University , Bareilly</span>
+                <span className="text-[#A0A0A0]">Rathinam Technical Campus , Coimbatore</span>
               </li>
             </ul>
           </div>

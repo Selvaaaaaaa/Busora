@@ -48,7 +48,7 @@ function FAQ() {
             {t("faq_title", "Frequently Asked Questions")}
           </h1>
           <p className="text-base md:text-lg text-[#A0A0A0] leading-relaxed">
-            {t("faq_intro", "Find answers to common questions about YatraOne, our features, and how to get the most out of your smart transit experience.")}
+            {t("faq_intro", "Find answers to common questions about Busora, our features, and how to get the most out of your smart transit experience.")}
           </p>
         </div>
       </section>

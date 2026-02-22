@@ -5,9 +5,9 @@ import { X } from 'lucide-react';
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { motion } from "framer-motion";
-import { MapPin, Shield, Clock, Award } from "lucide-react";
+import { MapPin, Shield, Clock } from "lucide-react";
 import { useAuth } from "../../contexts/AuthContext";
-import { Link } from "react-router-dom";
+import { Link, Navigate } from "react-router-dom";
 import { timetableAPI } from '../../lib/api';
 import HeroNav from "./publicnav"
 
@@ -84,7 +84,17 @@ function TimetableSection({ t, timetablePdfUrl, setTimetableModalOpen }: Timetab
 
 function Hero() {
   const { t } = useTranslation();
-  const { user } = useAuth();
+  const { user, loading } = useAuth();
+  const userRole = user?.role;
+
+  // Wait for auth before redirecting
+  if (loading) return null;
+
+  // Redirect logged-in users to their dashboard
+  if (user) {
+    return <Navigate to={userRole === 'admin' ? '/admin' : '/dashboard'} replace />;
+  }
+
   const [activeTab, setActiveTab] = useState(0);
   const [modalOpen, setModalOpen] = useState<number | null>(null);
   const [timetableModalOpen, setTimetableModalOpen] = useState(false);
@@ -208,28 +218,6 @@ function Hero() {
         ),
       },
     },
-    {
-      icon: Award,
-      title: t('hero.feature_rewards', 'Rewards & Community'),
-      description: t('hero.feature_rewards_desc', 'Earn points for eco-friendly travel, redeem benefits, and join a safe commuter community.'),
-      color: "from-purple-600 to-pink-400",
-      modal: {
-        heading: t('hero.feature_rewards_modal_title', 'Rewards & Community'),
-        content: (
-          <>
-            <p className="mb-3 text-base text-white">
-              Join India&apos;s most vibrant commuter community! Earn points for every eco-friendly ride, unlock exclusive rewards, and connect with fellow travelers. Busora is more than a transit app—it&apos;s a movement for smarter, greener, and safer journeys.
-            </p>
-            <ul className="list-disc list-inside text-sm text-[#A0A0A0] mb-2">
-              <li>Points for every ride and green action</li>
-              <li>Redeem rewards and special offers</li>
-              <li>Community events, safety tips, and more</li>
-            </ul>
-            <div className="mt-2 text-xs text-purple-700 font-semibold">Ride together. Grow together.</div>
-          </>
-        ),
-      },
-    },
   ];
 
 
@@ -264,21 +252,20 @@ function Hero() {
             {t('hero.brand_desc', "Experience India's next-gen transit platform:")}{' '}
             <span className="text-[#E2231A] font-medium">{t('hero.brand_live_tracking', 'Live Tracking')}</span>,{' '}
             <span className="text-red-400 font-medium">{t('hero.brand_sos_safety', 'SOS Safety')}</span>,{' '}
-            <span className="text-emerald-400 font-medium">{t('hero.brand_smart_analytics', 'Smart Analytics')}</span>,{' '}
             {t('hero.brand_and', 'and')}{' '}
-            <span className="text-purple-400 font-medium">{t('hero.brand_rewards', 'Rewards')}</span>.
+            <span className="text-emerald-400 font-medium">{t('hero.brand_smart_analytics', 'Smart Analytics')}</span>.
           </p>
           <div className="flex flex-col gap-3 mt-6 w-full">
             {user ? (
               <Link
-                to={user.role === "admin" ? "/admin" : "/dashboard"}
+                to={userRole === "admin" ? "/admin" : "/dashboard"}
                 className="w-full px-6 py-3 bg-[#E2231A] hover:bg-[#CC1F17] text-white font-semibold rounded-xl text-center text-sm transition-colors"
               >
                 {t('hero.cta_dashboard', 'Go to Dashboard')}
               </Link>
             ) : (
               <Link
-                to="/login"
+                to="/register"
                 className="w-full px-6 py-3 bg-[#E2231A] hover:bg-[#CC1F17] text-white font-semibold rounded-xl text-center text-sm transition-colors"
               >
                 {t('hero.cta_get_started', 'Get Started Free')}
@@ -431,7 +418,7 @@ function Hero() {
         <div className="fixed bottom-6 left-0 w-full flex justify-center z-50 lg:hidden pointer-events-none">
           <div className="pointer-events-auto">
             <Link
-              to={user ? (user.role === "admin" ? "/admin" : "/dashboard") : "/login"}
+              to={user ? (userRole === "admin" ? "/admin" : "/dashboard") : "/login"}
               className="px-8 py-3.5 bg-[#E2231A] hover:bg-[#CC1F17] text-white font-semibold rounded-full shadow-lg transition-colors text-sm"
             >
               {user ? t('hero.cta_dashboard', 'Go to Dashboard') : t('hero.cta_get_started', 'Get Started Free')}
@@ -470,9 +457,8 @@ function Hero() {
                 {t('hero.brand_desc', "Experience India's next-gen transit platform:")}{' '}
                 <span className="text-[#E2231A] font-medium">{t('hero.brand_live_tracking', 'Live Tracking')}</span>,{' '}
                 <span className="text-red-400 font-medium">{t('hero.brand_sos_safety', 'SOS Safety')}</span>,{' '}
-                <span className="text-emerald-400 font-medium">{t('hero.brand_smart_analytics', 'Smart Analytics')}</span>,{' '}
                 {t('hero.brand_and', 'and')}{' '}
-                <span className="text-purple-400 font-medium">{t('hero.brand_rewards', 'Rewards')}</span>.
+                <span className="text-emerald-400 font-medium">{t('hero.brand_smart_analytics', 'Smart Analytics')}</span>.
               </p>
             </motion.div>
 
@@ -485,7 +471,7 @@ function Hero() {
             >
               {user ? (
                 <Link
-                  to={user.role === "admin" ? "/admin" : "/dashboard"}
+                  to={userRole === "admin" ? "/admin" : "/dashboard"}
                   className="px-7 py-3 bg-[#E2231A] hover:bg-[#CC1F17] text-white font-semibold rounded-xl text-sm transition-colors"
                 >
                   {t('hero.cta_dashboard', 'Go to Dashboard')}
@@ -493,13 +479,13 @@ function Hero() {
               ) : (
                 <>
                   <Link
-                    to="/login"
+                    to="/register"
                     className="px-7 py-3 bg-[#E2231A] hover:bg-[#CC1F17] text-white font-semibold rounded-xl text-sm transition-colors"
                   >
                     {t('hero.cta_get_started', 'Get Started Free')}
                   </Link>
                   <Link
-                    to="/register"
+                    to="/login"
                     className="px-7 py-3 bg-transparent hover:bg-dark-secondary text-white font-semibold rounded-xl text-sm border border-dark-border transition-colors"
                   >
                     {t('hero.cta_signup', 'Sign Up')}
@@ -643,8 +629,8 @@ function Hero() {
             <h4 className="text-xs font-semibold text-white uppercase tracking-wider mb-4">{t('footer.contact', 'Contact')}</h4>
             <ul className="space-y-2 text-sm">
               <li>{t('footer.email', 'Email')}: <a href="mailto:busora.app@gmail.com" className="hover:text-[#CC1F17] transition-colors">busora.app@gmail.com</a></li>
-              <li>{t('footer.phone', 'Phone')}: <a href="tel:+1234567890" className="hover:text-[#CC1F17] transition-colors">+91 9258728706</a></li>
-              <li>{t('footer.address', 'Address')}: Invertis University, Bareilly</li>
+              <li>{t('footer.phone', 'Phone')}: <a href="tel:+1234567890" className="hover:text-[#CC1F17] transition-colors">+91 9876543210</a></li>
+              <li>{t('footer.address', 'Address')}: Rathinam Technical Campus , Coimbatore.</li>
             </ul>
           </div>
 

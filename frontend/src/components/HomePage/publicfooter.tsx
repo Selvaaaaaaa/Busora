@@ -58,11 +58,11 @@ const Footer: React.FC = () => {
             <li>
               {t('footer.phone', 'Phone')}:{' '}
               <a href="tel:+1234567890" className="hover:text-[#CC1F17] transition-colors">
-                +91 9258728706
+                +91 9876543210
               </a>
             </li>
             <li>
-              {t('footer.address', 'Address')}: Invertis University, Bareilly
+              {t('footer.address', 'Address')}: Rathinam Technical Campus , Coimbatore.
             </li>
           </ul>
         </div>

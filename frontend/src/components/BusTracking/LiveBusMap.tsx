@@ -157,6 +157,7 @@ const LiveBusMap: React.FC<LiveBusMapProps> = ({ busId, route, bus }) => {
   const [upcomingStop, setUpcomingStop] = React.useState<string>("");
   const [eta, setEta] = React.useState<string>('N/A');
   const [avgSpeed, setAvgSpeed] = React.useState<string>('N/A');
+  const [routeCoords, setRouteCoords] = React.useState<[number, number][]>([]);
 
   const mapRef = useRef<LeafletMap | null>(null);
 
@@ -269,6 +270,48 @@ const LiveBusMap: React.FC<LiveBusMapProps> = ({ busId, route, bus }) => {
     }
   }, [route, location, fallbackLocation]);
 
+  const getRoadRoute = async (
+    startLat: number,
+    startLng: number,
+    endLat: number,
+    endLng: number
+  ): Promise<[number, number][]> => {
+    try {
+      const url = `https://router.project-osrm.org/route/v1/driving/${startLng},${startLat};${endLng},${endLat}?overview=full&geometries=geojson`;
+      const response = await fetch(url);
+      const data = await response.json();
+      if (data.routes && data.routes[0]) {
+        return data.routes[0].geometry.coordinates.map(
+          ([lng, lat]: [number, number]) => [lat, lng]
+        );
+      }
+      return [];
+    } catch (error) {
+      console.error('Route fetch failed:', error);
+      return [];
+    }
+  };
+
+  React.useEffect(() => {
+    if (
+      route?.start_latitude &&
+      route?.start_longitude &&
+      route?.end_latitude &&
+      route?.end_longitude
+    ) {
+      getRoadRoute(
+        route.start_latitude,
+        route.start_longitude,
+        route.end_latitude,
+        route.end_longitude
+      ).then(coords => {
+        if (coords.length > 0) {
+          setRouteCoords(coords);
+        }
+      });
+    }
+  }, [route]);
+
   // Auto-focus map on marker when location changes, but fix zoom
   React.useEffect(() => {
     const loc = location || fallbackLocation;
@@ -320,7 +363,15 @@ const LiveBusMap: React.FC<LiveBusMapProps> = ({ busId, route, bus }) => {
             url="https://{s}.tile.openstreetmap.fr/hot/{z}/{x}/{y}.png"
           />
           {/* Draw route polyline */}
-          {route && <Polyline positions={routeLine} color="#2563eb" weight={6} opacity={0.8} dashArray="8 12" />}
+          {routeCoords.length > 0 && (
+            <Polyline
+              positions={routeCoords}
+              color="#E2231A"
+              weight={4}
+              opacity={0.8}
+              dashArray="8 4"
+            />
+          )}
           {/* Start marker */}
           {routeLine.length === 2 && (
             <Marker position={routeLine[0]} icon={startIcon}>

@@ -9,7 +9,7 @@ import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
 import { useAuth } from '../../contexts/AuthContext';
-import { Link, useNavigate } from 'react-router-dom';
+import { Link, useNavigate, Navigate } from 'react-router-dom';
 import Logo from '/logo.png';
 import HeroNav from '../HomePage/publicnav';
 
@@ -28,15 +28,18 @@ function LoginForm() {
   const [isLoading, setIsLoading] = useState(false);
   const [showPassword, setShowPassword] = useState(false);
   const [showConfetti, setShowConfetti] = useState(false);
-  const [passwordFocused, setPasswordFocused] = useState(false);
-  const { login } = useAuth();
+  const { login, user } = useAuth();
   const navigate = useNavigate();
+
+  // Redirect if already logged in
+  if (user) {
+    return <Navigate to={user.role === 'admin' ? '/admin' : '/dashboard'} replace />;
+  }
 
 
   const {
     register,
     handleSubmit,
-    getValues,
     formState: { errors, isValid, dirtyFields, submitCount },
     watch,
   } = useForm<LoginForm>({
@@ -60,9 +63,11 @@ function LoginForm() {
       try {
         await login(data.email, data.password);
         setShowConfetti(true);
+        // Small delay lets Firebase auth state propagate before redirect
         setTimeout(() => {
           setShowConfetti(false);
-          navigate('/dashboard');
+          const freshUser = JSON.parse(localStorage.getItem('user') || 'null');
+          navigate(freshUser?.role === 'admin' ? '/admin' : '/dashboard', { replace: true });
         }, 1500);
       } catch (err: any) {
         let msg = 'Login failed!';
@@ -167,8 +172,6 @@ function LoginForm() {
                   type={showPassword ? 'text' : 'password'}
                   className={`w-full pl-10 pr-10 py-2.5 bg-dark border ${errors.password && (dirtyFields.password || submitCount > 0) ? 'border-red-500' : 'border-dark-border'} rounded-lg text-white text-sm placeholder:text-[#6B6B6B] focus:outline-none focus:border-[#E2231A] focus:ring-1 focus:ring-[#E2231A] transition-colors ${isLoading ? 'opacity-60 cursor-not-allowed' : ''}`}
                   placeholder={t('login_password_label', 'Password')}
-                  onFocus={() => setPasswordFocused(true)}
-                  onBlur={() => setPasswordFocused(false)}
                   disabled={isLoading}
                   autoComplete="current-password"
                 />

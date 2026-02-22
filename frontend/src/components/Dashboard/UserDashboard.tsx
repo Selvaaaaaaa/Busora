@@ -6,7 +6,6 @@ import {
   MapPin,
   MessageSquare,
   Package,
-  Award,
   Bus,
   TrendingUp,
   Star,
@@ -79,13 +78,6 @@ const UserDashboard: React.FC = () => {
       description: 'Report or find items',
       path: '/lost-found',
       iconColor: 'text-orange-500',
-    },
-    {
-      icon: Award,
-      title: 'Rewards',
-      description: 'Redeem your points',
-      path: '/rewards',
-      iconColor: 'text-[#E2231A]',
     },
   ];
 
@@ -373,7 +365,7 @@ const UserDashboard: React.FC = () => {
           <div className="bg-[#1A1A1A] border border-[#2E2E2E] rounded-xl p-5">
             <div className="flex items-center justify-between">
               <div className="w-10 h-10 rounded-lg bg-[#2E2E2E] flex items-center justify-center">
-                <Award className="w-5 h-5 text-[#E2231A] flex-shrink-0" />
+                <Star className="w-5 h-5 text-[#E2231A] flex-shrink-0" />
               </div>
             </div>
             <p className="text-[#6B6B6B] text-xs font-medium uppercase tracking-widest mt-3">{t('Achievements')}</p>

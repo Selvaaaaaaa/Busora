@@ -30,10 +30,10 @@ const PrivacyModal = ({ open, onClose }: { open: boolean; onClose: () => void })
             <strong>Security:</strong> We use industry-standard security measures to protect your data. However, no method is 100% secure.
           </p>
           <p>
-            <strong>Your Rights:</strong> You can request to view, update, or delete your personal data by contacting us at <a href="mailto:support@yatraone.com" className="text-[#E2231A] underline">support@yatraone.com</a>.
+            <strong>Your Rights:</strong> You can request to view, update, or delete your personal data by contacting us at <a href="mailto:support@Busora.com" className="text-[#E2231A] underline">support@Busora.com</a>.
           </p>
           <p>
-            <strong>Policy Updates:</strong> We may update this policy. Continued use of YatraOne means you accept the revised policy.
+            <strong>Policy Updates:</strong> We may update this policy. Continued use of Busora means you accept the revised policy.
           </p>
           <p className="text-xs text-[#6B6B6B] mt-4 text-center">
             Last updated: July 2025

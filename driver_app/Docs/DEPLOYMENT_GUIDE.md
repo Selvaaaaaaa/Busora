@@ -8,11 +8,11 @@
 ## Steps
 1. Clone the repository:
    ```
-   git clone https://github.com/Arya182-ui/YatraOne.git
+   git clone https://github.com/Arya182-ui/Busora.git
    ```
 2. Navigate to the driver app folder:
    ```
-   cd YatraOne/driver_app
+   cd Busora/driver_app
    ```
 3. Install dependencies:
    ```

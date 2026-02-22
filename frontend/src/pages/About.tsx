@@ -26,11 +26,6 @@ function About() {
       title: t("about_features_analytics_title", "Smart Analytics"),
       desc: t("about_features_analytics_desc", "Personalized trip insights, crowd prediction, and carbon footprint tracking."),
     },
-    {
-      icon: "🏆",
-      title: t("about_features_rewards_title", "Rewards"),
-      desc: t("about_features_rewards_desc", "Earn points and badges for sustainable travel choices."),
-    },
   ];
 
   // Set lang attribute for Unicode font support
@@ -53,10 +48,10 @@ function About() {
           />
 
           <h1 className="text-3xl md:text-4xl lg:text-5xl font-bold text-white tracking-tight mb-6">
-            {t("about_title", "About YatraOne")}
+            {t("about_title", "About Busora")}
           </h1>
           <p className="text-base md:text-lg text-[#A0A0A0] leading-relaxed">
-            <span className="font-semibold text-[#E2231A]">YatraOne</span> {t("about_hero_desc1", "is a next-generation public transportation platform designed for")}
+            <span className="font-semibold text-[#E2231A]">Busora</span> {t("about_hero_desc1", "is a next-generation public transportation platform designed for")}
             <span className="text-green-500 font-semibold">{t("about_hero_safety", "safety")}</span>,
             <span className="text-white font-semibold">{t("about_hero_efficiency", "efficiency")}</span>,
             {t("about_hero_and", "and")}
@@ -117,10 +112,10 @@ function About() {
       <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10">
         <div className="bg-[#1A1A1A] border border-[#2E2E2E] rounded-xl p-6 text-center">
           <h2 className="text-white font-bold text-2xl tracking-tight mb-4">
-            {t("about_why_title", "Why Choose YatraOne?")}
+            {t("about_why_title", "Why Choose Busora?")}
           </h2>
           <p className="text-[#A0A0A0] text-sm leading-relaxed max-w-3xl mx-auto">
-            {t("about_why_desc", "Unlike traditional transport apps, YatraOne combines safety, rewards, and analytics to create a truly holistic travel experience. From your first ride of the day to the last, our platform ensures peace of mind and a sense of contribution\u0014towards both your personal journey and the planet.")}
+            {t("about_why_desc", "Unlike traditional transport apps, Busora combines safety, rewards, and analytics to create a truly holistic travel experience. From your first ride of the day to the last, our platform ensures peace of mind and a sense of contribution\u0014towards both your personal journey and the planet.")}
           </p>
         </div>
       </section>

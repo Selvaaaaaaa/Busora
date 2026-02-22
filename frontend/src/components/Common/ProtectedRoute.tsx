@@ -8,15 +8,16 @@ interface ProtectedRouteProps {
 }
 
 const ProtectedRoute: React.FC<ProtectedRouteProps> = ({ children, requireAdmin = false }) => {
-  const { user, isLoading } = useAuth();
+  const { user, loading } = useAuth();
   const location = useLocation();
 
-  if (isLoading) {
+  // Show spinner while Firebase loads auth state
+  if (loading) {
     return (
-      <div className="min-h-screen flex items-center justify-center">
-        <div className="flex items-center space-x-2">
-          <div className="w-8 h-8 border-4 border-[#E2231A] border-t-transparent rounded-full animate-spin"></div>
-          <span className="text-[#A0A0A0]">Loading...</span>
+      <div className="min-h-screen bg-[#0D0D0D] flex items-center justify-center">
+        <div className="flex flex-col items-center gap-4">
+          <div className="w-8 h-8 border-2 border-[#2E2E2E] border-t-[#E2231A] rounded-full animate-spin" />
+          <span className="text-[#6B6B6B] text-sm">Loading...</span>
         </div>
       </div>
     );
@@ -28,6 +29,11 @@ const ProtectedRoute: React.FC<ProtectedRouteProps> = ({ children, requireAdmin 
 
   if (requireAdmin && user.role !== 'admin') {
     return <Navigate to="/dashboard" replace />;
+  }
+
+  // Admin accessing user-only pages → redirect to /admin
+  if (!requireAdmin && user.role === 'admin' && location.pathname === '/dashboard') {
+    return <Navigate to="/admin" replace />;
   }
 
   return <>{children}</>;

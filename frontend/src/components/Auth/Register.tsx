@@ -1,6 +1,6 @@
-import React, { useState, useRef, useCallback } from 'react';
+import React, { useState, useCallback } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Link, useNavigate } from 'react-router-dom';
+import { Link, useNavigate, Navigate } from 'react-router-dom';
 import { motion } from 'framer-motion';
 import Confetti from 'react-confetti';
 import { Mail, Lock, User, Phone, Eye, EyeOff } from 'lucide-react';
@@ -35,10 +35,14 @@ const Register: React.FC = () => {
   const [otpVerified, setOtpVerified] = useState(false);
   const [showTerms, setShowTerms] = useState(false);
   const [showPrivacy, setShowPrivacy] = useState(false);
-  const _timerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const navigate = useNavigate();
-  const { register } = useAuth();
+  const { register, user } = useAuth();
   const { sendOtp, verifyOtp } = authAPI;
+
+  // Redirect if already logged in
+  if (user) {
+    return <Navigate to={user.role === 'admin' ? '/admin' : '/dashboard'} replace />;
+  }
 
   // Debounced Send OTP
   // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -138,8 +142,12 @@ const Register: React.FC = () => {
           password: currentFormData.password,
         });
         setShowConfetti(true);
-        setTimeout(() => setShowConfetti(false), 2000);
-        navigate('/dashboard');
+        // Small delay lets Firebase auth state propagate before redirect
+        setTimeout(() => {
+          setShowConfetti(false);
+          const freshUser = JSON.parse(localStorage.getItem('user') || 'null');
+          navigate(freshUser?.role === 'admin' ? '/admin' : '/dashboard', { replace: true });
+        }, 500);
       } catch (err: any) {
         // Show backend error detail if available
         const backendMsg = err?.response?.data?.detail || err?.response?.data?.message;

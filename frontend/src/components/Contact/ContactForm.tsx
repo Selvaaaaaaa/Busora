@@ -119,7 +119,7 @@ const ContactForm: React.FC = () => {
                 <input
                   type="text"
                   className={`w-full pl-10 pr-4 py-3 border ${name ? 'border-emerald-500' : 'border-dark-border'
-                    } rounded-lg focus:ring-2 focus:ring-2 focus:ring-[#E2231A] focus:border-[#E2231A] bg-dark text-white transition-colors pr-20 ${loading ? 'opacity-60 cursor-not-allowed' : ''
+                    } rounded-lg focus:ring-2 focus:ring-[#E2231A] focus:border-[#E2231A] bg-dark text-white transition-colors pr-20 ${loading ? 'opacity-60 cursor-not-allowed' : ''
                     }`}
                   value={name}
                   onChange={(e) => setName(e.target.value.slice(0, nameLimit))}
