@@ -115,14 +115,14 @@ function LoginForm() {
               {[1, 2, 3].map((s) => (
                 <div
                   key={s}
-                  className={`h-1.5 w-8 rounded-full ${s === 1 ? 'bg-indigo-600' : 'bg-dark-secondary'
+                  className={`h-1.5 w-8 rounded-full ${s === 1 ? 'bg-[#E2231A]' : 'bg-dark-secondary'
                     } transition-all`}
                 />
               ))}
             </div>
 
             <h2 className="text-2xl font-bold text-white">{t('login_title', 'Welcome back')}</h2>
-            <p className="mt-2 text-sm text-gray-400">
+            <p className="mt-2 text-sm text-[#A0A0A0]">
               {t('login_subtitle', 'Sign in to your account to continue')}
             </p>
           </div>
@@ -131,15 +131,15 @@ function LoginForm() {
 
             {/* Email */}
             <div>
-              <label className="block text-xs font-medium text-gray-400 uppercase tracking-wider mb-1">
+              <label className="block text-xs font-medium text-[#A0A0A0] uppercase tracking-wider mb-1">
                 {t('login_email_label', 'Email Address')}
               </label>
               <div className="relative">
-                <Mail className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-gray-500 pointer-events-none flex-shrink-0" />
+                <Mail className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-[#6B6B6B] pointer-events-none flex-shrink-0" />
                 <input
                   {...register('email')}
                   type="email"
-                  className={`w-full pl-10 pr-4 py-2.5 bg-dark border ${errors.email && (dirtyFields.email || submitCount > 0) ? 'border-red-500' : 'border-dark-border'} rounded-lg text-white text-sm placeholder-gray-500 focus:outline-none focus:border-indigo-500 focus:ring-1 focus:ring-indigo-500 transition-colors ${isLoading ? 'opacity-60 cursor-not-allowed' : ''}`}
+                  className={`w-full pl-10 pr-4 py-2.5 bg-dark border ${errors.email && (dirtyFields.email || submitCount > 0) ? 'border-red-500' : 'border-dark-border'} rounded-lg text-white text-sm placeholder:text-[#6B6B6B] focus:outline-none focus:border-[#E2231A] focus:ring-1 focus:ring-[#E2231A] transition-colors ${isLoading ? 'opacity-60 cursor-not-allowed' : ''}`}
                   placeholder={t('login_email_label', 'Email Address')}
                   disabled={isLoading}
                   autoComplete="username"
@@ -157,15 +157,15 @@ function LoginForm() {
 
             {/* Password */}
             <div>
-              <label className="block text-xs font-medium text-gray-400 uppercase tracking-wider mb-1">
+              <label className="block text-xs font-medium text-[#A0A0A0] uppercase tracking-wider mb-1">
                 {t('login_password_label', 'Password')}
               </label>
               <div className="relative">
-                <Lock className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-gray-500 pointer-events-none flex-shrink-0" />
+                <Lock className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-[#6B6B6B] pointer-events-none flex-shrink-0" />
                 <input
                   {...register('password')}
                   type={showPassword ? 'text' : 'password'}
-                  className={`w-full pl-10 pr-10 py-2.5 bg-dark border ${errors.password && (dirtyFields.password || submitCount > 0) ? 'border-red-500' : 'border-dark-border'} rounded-lg text-white text-sm placeholder-gray-500 focus:outline-none focus:border-indigo-500 focus:ring-1 focus:ring-indigo-500 transition-colors ${isLoading ? 'opacity-60 cursor-not-allowed' : ''}`}
+                  className={`w-full pl-10 pr-10 py-2.5 bg-dark border ${errors.password && (dirtyFields.password || submitCount > 0) ? 'border-red-500' : 'border-dark-border'} rounded-lg text-white text-sm placeholder:text-[#6B6B6B] focus:outline-none focus:border-[#E2231A] focus:ring-1 focus:ring-[#E2231A] transition-colors ${isLoading ? 'opacity-60 cursor-not-allowed' : ''}`}
                   placeholder={t('login_password_label', 'Password')}
                   onFocus={() => setPasswordFocused(true)}
                   onBlur={() => setPasswordFocused(false)}
@@ -174,7 +174,7 @@ function LoginForm() {
                 />
                 <button
                   type="button"
-                  className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-500 hover:text-gray-200 transition-colors z-10"
+                  className="absolute right-3 top-1/2 -translate-y-1/2 text-[#6B6B6B] hover:text-white transition-colors z-10"
                   onClick={() => setShowPassword((v) => !v)}
                   tabIndex={-1}
                   disabled={isLoading}
@@ -200,7 +200,7 @@ function LoginForm() {
             <div className="text-right">
               <Link
                 to="/reset-password"
-                className="text-xs text-indigo-400 hover:text-indigo-300 transition-colors"
+                className="text-xs text-[#E2231A] hover:text-[#CC1F17] transition-colors"
               >
                 {t('login_forgot_password', 'Forgot your password?')}
               </Link>
@@ -210,7 +210,7 @@ function LoginForm() {
             <motion.button
               type="submit"
               disabled={isLoading || !isValid || !emailValue || !passwordValue}
-              className="w-full flex justify-center items-center py-2.5 bg-indigo-600 hover:bg-indigo-700 text-white font-semibold rounded-lg text-sm transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+              className="w-full flex justify-center items-center py-2.5 bg-[#E2231A] hover:bg-[#CC1F17] text-white font-semibold rounded-lg text-sm transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
               whileHover={{ scale: 1.01 }}
               whileTap={{ scale: 0.98 }}
               aria-busy={isLoading}
@@ -225,11 +225,11 @@ function LoginForm() {
 
             {/* Links */}
             <div className="text-center space-y-2 pt-2">
-              <p className="text-sm text-gray-400">
+              <p className="text-sm text-[#A0A0A0]">
                 {t('login_no_account', "Don't have an account?")}{' '}
                 <Link
                   to="/register"
-                  className="text-indigo-400 hover:text-indigo-300 transition-colors"
+                  className="text-[#E2231A] hover:text-[#CC1F17] transition-colors"
                 >
                   {t('login_sign_up_here', 'Sign up here')}
                 </Link>
@@ -240,27 +240,27 @@ function LoginForm() {
       </div>
 
       {/* Footer */}
-      <footer className="w-full bg-dark text-gray-400 py-6 mt-auto border-t border-dark-border">
+      <footer className="w-full bg-dark text-[#A0A0A0] py-6 mt-auto border-t border-dark-border">
         <div className="max-w-7xl mx-auto px-4 flex flex-col md:flex-row items-center justify-between gap-4">
-          <span className="text-xs text-gray-500">
+          <span className="text-xs text-[#6B6B6B]">
             © {new Date().getFullYear()} Busora. All rights reserved.
           </span>
           <div className="flex gap-6 text-sm">
             <Link
               to="/about"
-              className="text-gray-400 hover:text-indigo-400 transition-colors"
+              className="text-[#A0A0A0] hover:text-[#CC1F17] transition-colors"
             >
               {t('About Us', 'About')}
             </Link>
             <Link
               to="/contact"
-              className="text-gray-400 hover:text-indigo-400 transition-colors"
+              className="text-[#A0A0A0] hover:text-[#CC1F17] transition-colors"
             >
               {t('Contact Us', 'Contact')}
             </Link>
             <Link
               to="/privacy"
-              className="text-gray-400 hover:text-indigo-400 transition-colors"
+              className="text-[#A0A0A0] hover:text-[#CC1F17] transition-colors"
             >
               {t('Privacy Policy', 'Privacy')}
             </Link>

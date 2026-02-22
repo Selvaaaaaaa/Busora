@@ -61,7 +61,7 @@ const IncidentReports: React.FC = () => {
       <div className="grid grid-cols-2 md:grid-cols-4 gap-4 mb-8">
         <div className="bg-dark-card border border-dark-border rounded-xl p-4 text-center">
           <div className="text-2xl font-bold text-white">{analytics.total}</div>
-          <div className="text-gray-400 text-sm leading-relaxed">Total</div>
+          <div className="text-[#A0A0A0] text-sm leading-relaxed">Total</div>
         </div>
         <div className="bg-emerald-900/40 border border-emerald-700/40 rounded-xl p-4 text-center">
           <div className="text-2xl font-bold text-emerald-400">{analytics.solved}</div>
@@ -79,13 +79,13 @@ const IncidentReports: React.FC = () => {
       {/* Table */}
       <div className="bg-dark-card rounded-xl border border-dark-border p-6 overflow-x-auto">
         {loading ? (
-          <div className="flex items-center gap-2 text-gray-400"><Loader2 className="animate-spin" /> Loading...</div>
+          <div className="flex items-center gap-2 text-[#A0A0A0]"><Loader2 className="animate-spin" /> Loading...</div>
         ) : reports.length === 0 ? (
-          <div className="text-gray-400">No incident reports found.</div>
+          <div className="text-[#A0A0A0]">No incident reports found.</div>
         ) : (
           <table className="min-w-full text-sm">
             <thead>
-              <tr className="text-left border-b border-dark-border text-xs text-gray-400 uppercase tracking-wider">
+              <tr className="text-left border-b border-dark-border text-xs text-[#A0A0A0] uppercase tracking-wider">
                 <th className="py-2">User</th>
                 <th className="py-2">Type</th>
                 <th className="py-2">Description</th>
@@ -97,11 +97,11 @@ const IncidentReports: React.FC = () => {
             </thead>
             <tbody>
               {reports.map(r => (
-                <tr key={r.id} className="border-b border-dark-border/50 text-sm text-gray-200 hover:bg-dark-secondary/40">
+                <tr key={r.id} className="border-b border-dark-border/50 text-sm text-white hover:bg-dark-secondary/40">
                   <td className="py-2">{r.user_id}</td>
                   <td className="py-2">{r.type}</td>
                   <td className="py-2 max-w-xs truncate">{r.description}</td>
-                  <td className="py-2">{r.latitude && r.longitude ? `${r.latitude}, ${r.longitude}` : <span className="text-gray-500">N/A</span>}</td>
+                  <td className="py-2">{r.latitude && r.longitude ? `${r.latitude}, ${r.longitude}` : <span className="text-[#6B6B6B]">N/A</span>}</td>
                   <td className="py-2">{new Date(r.timestamp).toLocaleString()}</td>
                   <td className="py-2">
                     <span className={`px-2 py-1 rounded-full text-xs font-semibold ${r.status === 'solved' ? 'bg-emerald-900/40 text-emerald-400' : r.status === 'in-progress' ? 'bg-amber-900/40 text-amber-400' : 'bg-red-900/40 text-red-400'}`}>

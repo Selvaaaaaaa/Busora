@@ -79,8 +79,8 @@ const Navbar: React.FC = () => {
                   key={item.path}
                   to={item.path}
                   className={`flex items-center space-x-2 px-3 py-2 rounded-md text-sm font-medium transition-colors ${isActivePath(item.path)
-                    ? 'text-indigo-400 bg-dark-card'
-                    : 'text-gray-400 hover:text-white hover:bg-dark-card'
+                    ? 'text-[#E2231A] bg-dark-card'
+                    : 'text-[#A0A0A0] hover:text-white hover:bg-dark-card'
                     }`}
                 >
                   <Icon className="w-4 h-4 flex-shrink-0" />
@@ -102,7 +102,7 @@ const Navbar: React.FC = () => {
             <div className="relative">
               <button
                 onClick={() => setShowProfileMenu(!showProfileMenu)}
-                className="flex items-center space-x-2 text-gray-200 hover:text-white transition-colors"
+                className="flex items-center space-x-2 text-white hover:text-white transition-colors"
               >
                 <img
                   src={user.photoUrl || user.avatar || `https://images.pexels.com/photos/220453/pexels-photo-220453.jpeg?auto=compress&cs=tinysrgb&w=40&h=40&dpr=2`}
@@ -124,7 +124,7 @@ const Navbar: React.FC = () => {
                   >
                     <Link
                       to="/profile"
-                      className="flex items-center px-4 py-2 text-sm text-gray-200 hover:bg-dark-secondary"
+                      className="flex items-center px-4 py-2 text-sm text-white hover:bg-dark-secondary"
                       onClick={() => setShowProfileMenu(false)}
                     >
                       <User className="w-4 h-4 mr-3 flex-shrink-0" />
@@ -133,7 +133,7 @@ const Navbar: React.FC = () => {
                     {user.role === 'admin' && (
                       <Link
                         to="/admin"
-                        className="flex items-center px-4 py-2 text-sm text-gray-200 hover:bg-dark-secondary"
+                        className="flex items-center px-4 py-2 text-sm text-white hover:bg-dark-secondary"
                         onClick={() => setShowProfileMenu(false)}
                       >
                         <Shield className="w-4 h-4 mr-3 flex-shrink-0" />
@@ -156,7 +156,7 @@ const Navbar: React.FC = () => {
             {/* Mobile Menu Button */}
             <button
               onClick={() => setIsOpen(!isOpen)}
-              className="md:hidden p-2 text-gray-200 hover:text-white transition-colors"
+              className="md:hidden p-2 text-white hover:text-white transition-colors"
             >
               {isOpen ? <X className="w-6 h-6" /> : <Menu className="w-6 h-6" />}
             </button>
@@ -182,8 +182,8 @@ const Navbar: React.FC = () => {
                     to={item.path}
                     onClick={() => setIsOpen(false)}
                     className={`flex items-center space-x-3 px-3 py-2 rounded-md text-base font-medium transition-colors ${isActivePath(item.path)
-                      ? 'text-indigo-400 bg-dark-card'
-                      : 'text-gray-400 hover:text-white hover:bg-dark-card'
+                      ? 'text-[#E2231A] bg-dark-card'
+                      : 'text-[#A0A0A0] hover:text-white hover:bg-dark-card'
                       }`}
                   >
                     <Icon className="w-5 h-5 flex-shrink-0" />

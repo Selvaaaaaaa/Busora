@@ -64,37 +64,37 @@ const UserDashboard: React.FC = () => {
       title: 'Track Buses',
       description: 'Real-time bus locations',
       path: '/tracking',
-      iconColor: 'text-indigo-400',
+      iconColor: 'text-[#E2231A]',
     },
     {
       icon: MessageSquare,
       title: 'Give Feedback',
       description: 'Share your experience',
       path: '/feedback',
-      iconColor: 'text-emerald-400',
+      iconColor: 'text-green-500',
     },
     {
       icon: Package,
       title: 'Lost & Found',
       description: 'Report or find items',
       path: '/lost-found',
-      iconColor: 'text-amber-400',
+      iconColor: 'text-orange-500',
     },
     {
       icon: Award,
       title: 'Rewards',
       description: 'Redeem your points',
       path: '/rewards',
-      iconColor: 'text-purple-400',
+      iconColor: 'text-[#E2231A]',
     },
   ];
 
   if (loading) {
     return (
-      <div className="min-h-screen bg-dark flex items-center justify-center">
+      <div className="min-h-screen bg-[#0D0D0D] font-sans flex items-center justify-center">
         <div className="flex items-center space-x-3">
-          <div className="w-6 h-6 border-2 border-indigo-600 border-t-transparent rounded-full animate-spin"></div>
-          <span className="text-gray-400 text-sm leading-relaxed">{t('Loading dashboard...')}</span>
+          <div className="w-6 h-6 border-2 border-[#2E2E2E] border-t-[#E2231A] rounded-full animate-spin"></div>
+          <span className="text-[#A0A0A0] text-sm leading-relaxed">{t('Loading dashboard...')}</span>
         </div>
       </div>
     );
@@ -121,21 +121,21 @@ const UserDashboard: React.FC = () => {
   }
 
   return (
-    <div className="min-h-screen bg-dark">
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 py-6 flex flex-col gap-6">
+    <div className="min-h-screen bg-[#0D0D0D] font-sans">
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 py-8 flex flex-col gap-6">
         <div className="fixed z-50 bottom-8 right-8 flex flex-col gap-6 items-end">
-          {/* Modern, dark SOS Button */}
+          {/* SOS Button */}
           <button
             onClick={() => setShowSOS(true)}
-            className="w-14 h-14 flex items-center justify-center rounded-xl bg-red-600 hover:bg-red-700 text-white transition-colors focus:outline-none focus:ring-2 focus:ring-red-500 relative group"
+            className="w-14 h-14 flex items-center justify-center rounded-xl bg-[#E2231A] hover:bg-[#CC1F17] text-white transition-colors focus:outline-none focus:ring-2 focus:ring-[#E2231A] relative group"
             title={t('Send SOS')}
           >
             <AlertTriangle className="w-6 h-6 flex-shrink-0" />
           </button>
-          {/* Modern, dark Incident Report Button */}
+          {/* Incident Report Button */}
           <button
             onClick={() => setShowIncident(true)}
-            className="w-14 h-14 flex items-center justify-center rounded-xl bg-amber-600 hover:bg-amber-700 text-white transition-colors focus:outline-none focus:ring-2 focus:ring-amber-500 relative group"
+            className="w-14 h-14 flex items-center justify-center rounded-xl bg-orange-500 hover:bg-orange-600 text-white transition-colors focus:outline-none focus:ring-2 focus:ring-orange-500 relative group"
             title={t('Report Incident')}
           >
             <FileText className="w-6 h-6 flex-shrink-0" />
@@ -144,12 +144,12 @@ const UserDashboard: React.FC = () => {
 
         {/* SOS Modal */}
         {showSOS && (
-          <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40">
-            <div className="bg-dark border border-dark-border rounded-2xl p-8 w-full max-w-md relative max-h-[90vh] overflow-y-auto">
-              <button onClick={() => setShowSOS(false)} className="absolute top-3 right-3 text-gray-400 hover:text-white">✕</button>
-              <h2 className="text-xl font-bold mb-4 flex items-center gap-2 text-red-400"><AlertTriangle /> {t('Send SOS')}</h2>
+          <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/70">
+            <div className="bg-[#1A1A1A] border border-[#2E2E2E] rounded-2xl p-8 w-full max-w-md relative max-h-[90vh] overflow-y-auto">
+              <button onClick={() => setShowSOS(false)} className="absolute top-3 right-3 text-[#6B6B6B] hover:text-white transition-colors">✕</button>
+              <h2 className="text-xl font-bold mb-4 flex items-center gap-2 text-[#E2231A] tracking-tight"><AlertTriangle /> {t('Send SOS')}</h2>
               {sosSent ? (
-                <div className="text-emerald-400 font-semibold text-center py-8">{t('SOS sent successfully!')}</div>
+                <div className="text-green-500 font-semibold text-center py-8">{t('SOS sent successfully!')}</div>
               ) : (
                 <form
                   onSubmit={async e => {
@@ -169,7 +169,7 @@ const UserDashboard: React.FC = () => {
                   className="space-y-4"
                 >
                   <textarea
-                    className="w-full p-3 border border-dark-border rounded-lg bg-dark-card text-white placeholder-gray-500"
+                    className="w-full bg-[#0D0D0D] border border-[#2E2E2E] rounded-lg px-4 py-2.5 text-white text-sm placeholder:text-[#6B6B6B] focus:outline-none focus:border-[#E2231A] focus:ring-1 focus:ring-[#E2231A] resize-none transition-colors"
                     rows={4}
                     placeholder={t('Describe your emergency (optional)')}
                     value={sosMessage}
@@ -177,7 +177,7 @@ const UserDashboard: React.FC = () => {
                   />
                   <button
                     type="submit"
-                    className="w-full flex items-center justify-center gap-2 px-4 py-2 bg-red-600 hover:bg-red-700 text-white rounded-lg font-semibold text-base disabled:opacity-60"
+                    className="w-full flex items-center justify-center gap-2 bg-[#E2231A] hover:bg-[#CC1F17] text-white font-semibold rounded-lg px-5 py-2.5 text-sm transition-colors disabled:opacity-60"
                     disabled={sosSending}
                   >
                     <Send className="w-4 h-4 flex-shrink-0" /> {sosSending ? t('Sending...') : t('Send SOS')}
@@ -190,12 +190,12 @@ const UserDashboard: React.FC = () => {
 
         {/* Incident Report Modal */}
         {showIncident && (
-          <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40">
-            <div className="bg-dark border border-dark-border rounded-2xl p-8 w-full max-w-md relative max-h-[90vh] overflow-y-auto">
-              <button onClick={() => setShowIncident(false)} className="absolute top-3 right-3 text-gray-400 hover:text-white">✕</button>
-              <h2 className="text-xl font-bold mb-4 flex items-center gap-2 text-amber-400"><FileText /> {t('Report Incident')}</h2>
+          <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/70">
+            <div className="bg-[#1A1A1A] border border-[#2E2E2E] rounded-2xl p-8 w-full max-w-md relative max-h-[90vh] overflow-y-auto">
+              <button onClick={() => setShowIncident(false)} className="absolute top-3 right-3 text-[#6B6B6B] hover:text-white transition-colors">✕</button>
+              <h2 className="text-xl font-bold mb-4 flex items-center gap-2 text-orange-500 tracking-tight"><FileText /> {t('Report Incident')}</h2>
               {incidentSent ? (
-                <div className="text-emerald-400 font-semibold text-center py-8">{t('Incident reported successfully!')}</div>
+                <div className="text-green-500 font-semibold text-center py-8">{t('Incident reported successfully!')}</div>
               ) : (
                 <form
                   onSubmit={async e => {
@@ -228,7 +228,7 @@ const UserDashboard: React.FC = () => {
                   className="space-y-4"
                 >
                   <select
-                    className="w-full p-3 border border-dark-border rounded-lg bg-dark-card text-white"
+                    className="w-full bg-[#0D0D0D] border border-[#2E2E2E] rounded-lg px-4 py-2.5 text-white text-sm focus:outline-none focus:border-[#E2231A] focus:ring-1 focus:ring-[#E2231A] transition-colors"
                     value={incidentType}
                     onChange={e => setIncidentType(e.target.value)}
                     required
@@ -241,7 +241,7 @@ const UserDashboard: React.FC = () => {
                     <option value="other">{t('Other')}</option>
                   </select>
                   <textarea
-                    className="w-full p-3 border border-dark-border rounded-lg bg-dark-card text-white placeholder-gray-500"
+                    className="w-full bg-[#0D0D0D] border border-[#2E2E2E] rounded-lg px-4 py-2.5 text-white text-sm placeholder:text-[#6B6B6B] focus:outline-none focus:border-[#E2231A] focus:ring-1 focus:ring-[#E2231A] resize-none transition-colors"
                     rows={4}
                     placeholder={t('Describe the incident...')}
                     value={incidentDesc}
@@ -249,8 +249,8 @@ const UserDashboard: React.FC = () => {
                     required
                   />
                   <label className="flex items-center gap-2 cursor-pointer">
-                    <Camera className="w-5 h-5 text-gray-400" />
-                    <span className="text-gray-200 text-sm">{t('Attach Photo (optional)')}</span>
+                    <Camera className="w-5 h-5 text-[#6B6B6B]" />
+                    <span className="text-[#A0A0A0] text-sm">{t('Attach Photo (optional)')}</span>
                     <input
                       type="file"
                       accept="image/*"
@@ -259,11 +259,11 @@ const UserDashboard: React.FC = () => {
                     />
                   </label>
                   {incidentPhoto && (
-                    <div className="text-xs text-gray-500 mt-1">{incidentPhoto.name}</div>
+                    <div className="text-xs text-[#6B6B6B] mt-1">{incidentPhoto.name}</div>
                   )}
                   <button
                     type="submit"
-                    className="w-full flex items-center justify-center gap-2 px-4 py-2 bg-yellow-500 hover:bg-yellow-600 text-white rounded-lg font-semibold text-base disabled:opacity-60"
+                    className="w-full flex items-center justify-center gap-2 bg-orange-500 hover:bg-orange-600 text-white font-semibold rounded-lg px-5 py-2.5 text-sm transition-colors disabled:opacity-60"
                     disabled={incidentSending}
                   >
                     <Send className="w-4 h-4 flex-shrink-0" /> {incidentSending ? t('Reporting...') : t('Report Incident')}
@@ -278,30 +278,30 @@ const UserDashboard: React.FC = () => {
           initial={{ opacity: 0, y: -20 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ duration: 0.5 }}
-          className="bg-dark-card border border-dark-border rounded-xl p-6 flex flex-col sm:flex-row items-center gap-4"
+          className="bg-[#1A1A1A] border border-[#2E2E2E] rounded-xl p-6 flex flex-col sm:flex-row items-center gap-4"
         >
           <div className="flex items-center gap-4 flex-1">
             {user?.photoUrl ? (
               <img
                 src={user.photoUrl}
                 alt={user.firstName || 'User'}
-                className="rounded-full border-2 border-dark-border h-12 w-12 object-cover flex-shrink-0"
+                className="rounded-full border-2 border-[#2E2E2E] h-12 w-12 object-cover flex-shrink-0"
               />
             ) : (
-              <div className="rounded-full border-2 border-dark-border h-12 w-12 bg-dark-secondary flex items-center justify-center flex-shrink-0 text-white font-bold text-lg">
+              <div className="rounded-full border-2 border-[#2E2E2E] h-12 w-12 bg-[#242424] flex items-center justify-center flex-shrink-0 text-white font-bold text-lg">
                 {user?.firstName?.[0] ?? 'U'}
               </div>
             )}
             <div>
-              <h1 className="text-white font-bold text-xl">
+              <h1 className="text-white font-bold text-xl tracking-tight">
                 {t('Welcome back, {{name}}! 👋', { name: user?.firstName })}
               </h1>
-              <p className="text-gray-400 text-sm leading-relaxed">
+              <p className="text-[#A0A0A0] text-sm leading-relaxed">
                 {t("Here's what's happening with your Smart Bus experience today.")}
               </p>
             </div>
           </div>
-          <span className="bg-indigo-900/40 text-indigo-400 border border-indigo-700/40 rounded-full px-3 py-1 text-xs font-medium">
+          <span className="bg-[#E2231A]/10 text-[#E2231A] border border-[#E2231A]/20 rounded-full px-3 py-1 text-xs font-medium">
             {user?.role ?? 'User'}
           </span>
         </motion.div>
@@ -314,17 +314,17 @@ const UserDashboard: React.FC = () => {
           className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6"
         >
           {/* Stat Card - Total Points */}
-          <div className="bg-dark-card border border-dark-border rounded-xl p-5">
+          <div className="bg-[#1A1A1A] border border-[#2E2E2E] rounded-xl p-5">
             <div className="flex items-center justify-between">
-              <div className="bg-dark-secondary rounded-lg p-2 w-10 h-10 flex items-center justify-center">
-                <Star className="w-5 h-5 text-indigo-400 flex-shrink-0" />
+              <div className="w-10 h-10 rounded-lg bg-[#2E2E2E] flex items-center justify-center">
+                <Star className="w-5 h-5 text-[#E2231A] flex-shrink-0" />
               </div>
             </div>
-            <p className="text-xs font-medium text-gray-400 uppercase tracking-wider mt-3">{t('Total Points')}</p>
-            <p className="text-2xl font-bold text-white mt-1">{analytics?.points ?? 0}</p>
+            <p className="text-[#6B6B6B] text-xs font-medium uppercase tracking-widest mt-3">{t('Total Points')}</p>
+            <p className="text-white font-bold text-2xl tabular-nums mt-1">{analytics?.points ?? 0}</p>
             <div className="mt-2 flex items-center text-xs">
               <TrendingUp className="w-3.5 h-3.5 mr-1 flex-shrink-0" />
-              <span className={Number(pointsChange) >= 0 ? 'text-emerald-400' : 'text-red-400'}>
+              <span className={Number(pointsChange) >= 0 ? 'text-green-500 text-xs font-medium' : 'text-[#E2231A] text-xs font-medium'}>
                 {pointsChange !== null
                   ? t('{{val}}% from last month', { val: pointsChange })
                   : t('No data for last month')}
@@ -332,22 +332,22 @@ const UserDashboard: React.FC = () => {
             </div>
           </div>
           {/* Stat Card - Current Level */}
-          <div className="bg-dark-card border border-dark-border rounded-xl p-5">
+          <div className="bg-[#1A1A1A] border border-[#2E2E2E] rounded-xl p-5">
             <div className="flex items-center justify-between">
-              <div className="bg-dark-secondary rounded-lg p-2 w-10 h-10 flex items-center justify-center">
-                <Target className="w-5 h-5 text-emerald-400 flex-shrink-0" />
+              <div className="w-10 h-10 rounded-lg bg-[#2E2E2E] flex items-center justify-center">
+                <Target className="w-5 h-5 text-green-500 flex-shrink-0" />
               </div>
             </div>
-            <p className="text-xs font-medium text-gray-400 uppercase tracking-wider mt-3">{t('Current Level')}</p>
-            <p className="text-2xl font-bold text-white mt-1">{analytics?.level ?? 1}</p>
+            <p className="text-[#6B6B6B] text-xs font-medium uppercase tracking-widest mt-3">{t('Current Level')}</p>
+            <p className="text-white font-bold text-2xl tabular-nums mt-1">{analytics?.level ?? 1}</p>
             <div className="mt-3">
-              <div className="bg-dark-secondary rounded-full h-2 w-full">
+              <div className="w-full bg-[#2E2E2E] rounded-full h-1.5">
                 <div
-                  className="bg-indigo-600 rounded-full h-2 transition-all"
+                  className="bg-[#E2231A] h-1.5 rounded-full transition-all"
                   style={{ width: `${percentToNextLevel ?? 0}%` }}
                 ></div>
               </div>
-              <p className="text-gray-400 text-xs mt-2">
+              <p className="text-[#6B6B6B] text-xs mt-2">
                 {percentToNextLevel !== null
                   ? t('{{val}}% to next level', { val: percentToNextLevel })
                   : t('No progress data')}
@@ -355,32 +355,32 @@ const UserDashboard: React.FC = () => {
             </div>
           </div>
           {/* Stat Card - Active Buses */}
-          <div className="bg-dark-card border border-dark-border rounded-xl p-5">
+          <div className="bg-[#1A1A1A] border border-[#2E2E2E] rounded-xl p-5">
             <div className="flex items-center justify-between">
-              <div className="bg-dark-secondary rounded-lg p-2 w-10 h-10 flex items-center justify-center">
-                <Bus className="w-5 h-5 text-amber-400 flex-shrink-0" />
+              <div className="w-10 h-10 rounded-lg bg-[#2E2E2E] flex items-center justify-center">
+                <Bus className="w-5 h-5 text-orange-500 flex-shrink-0" />
               </div>
             </div>
-            <p className="text-xs font-medium text-gray-400 uppercase tracking-wider mt-3">{t('Active Buses')}</p>
-            <p className="text-2xl font-bold text-white mt-1">
+            <p className="text-[#6B6B6B] text-xs font-medium uppercase tracking-widest mt-3">{t('Active Buses')}</p>
+            <p className="text-white font-bold text-2xl tabular-nums mt-1">
               {analytics?.active_buses ?? 0}
             </p>
-            <p className="text-xs text-gray-400 mt-2">
+            <p className="text-[#6B6B6B] text-xs mt-2">
               {t('Out of {{count}} total buses', { count: analytics?.total_buses ?? 0 })}
             </p>
           </div>
           {/* Stat Card - Achievements */}
-          <div className="bg-dark-card border border-dark-border rounded-xl p-5">
+          <div className="bg-[#1A1A1A] border border-[#2E2E2E] rounded-xl p-5">
             <div className="flex items-center justify-between">
-              <div className="bg-dark-secondary rounded-lg p-2 w-10 h-10 flex items-center justify-center">
-                <Award className="w-5 h-5 text-purple-400 flex-shrink-0" />
+              <div className="w-10 h-10 rounded-lg bg-[#2E2E2E] flex items-center justify-center">
+                <Award className="w-5 h-5 text-[#E2231A] flex-shrink-0" />
               </div>
             </div>
-            <p className="text-xs font-medium text-gray-400 uppercase tracking-wider mt-3">{t('Achievements')}</p>
-            <p className="text-2xl font-bold text-white mt-1">
+            <p className="text-[#6B6B6B] text-xs font-medium uppercase tracking-widest mt-3">{t('Achievements')}</p>
+            <p className="text-white font-bold text-2xl tabular-nums mt-1">
               {analytics?.completed_achievements ?? 0}
             </p>
-            <p className="text-xs text-gray-400 mt-2">
+            <p className="text-[#6B6B6B] text-xs mt-2">
               {t('Out of {{count}} total', { count: analytics?.total_achievements ?? 0 })}
             </p>
           </div>
@@ -392,7 +392,7 @@ const UserDashboard: React.FC = () => {
           animate={{ opacity: 1, y: 0 }}
           transition={{ duration: 0.5, delay: 0.2 }}
         >
-          <h2 className="text-white font-semibold text-base mb-4">{t('Quick Actions')}</h2>
+          <h2 className="text-white font-bold text-lg tracking-tight mb-4">{t('Quick Actions')}</h2>
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
             {quickActions.map((action, index) => {
               const Icon = action.icon;
@@ -403,15 +403,15 @@ const UserDashboard: React.FC = () => {
                   className="group"
                 >
                   <div
-                    className="bg-dark-card border border-dark-border rounded-xl p-5 hover:border-indigo-600 transition-colors cursor-pointer"
+                    className="bg-[#1A1A1A] border border-[#2E2E2E] rounded-xl p-5 hover:border-[#E2231A] transition-colors cursor-pointer"
                   >
-                    <div className="bg-dark-secondary rounded-lg p-2 w-10 h-10 flex items-center justify-center">
+                    <div className="w-10 h-10 rounded-lg bg-[#2E2E2E] flex items-center justify-center">
                       <Icon className={`w-5 h-5 flex-shrink-0 ${action.iconColor}`} />
                     </div>
                     <h3 className="text-white font-semibold text-sm mt-3">
                       {t(action.title)}
                     </h3>
-                    <p className="text-gray-400 text-xs mt-1 leading-relaxed">
+                    <p className="text-[#6B6B6B] text-xs mt-1 leading-relaxed">
                       {t(action.description)}
                     </p>
                   </div>

@@ -13,9 +13,9 @@ const certPath = process.env.HTTPS_CERT || path.resolve(__dirname, 'cert.pem');
 
 const httpsConfig = fs.existsSync(keyPath) && fs.existsSync(certPath)
   ? {
-      key: fs.readFileSync(keyPath),
-      cert: fs.readFileSync(certPath),
-    }
+    key: fs.readFileSync(keyPath),
+    cert: fs.readFileSync(certPath),
+  }
   : undefined; // undefined = HTTP (for local dev)
 
 export default defineConfig({
@@ -27,32 +27,51 @@ export default defineConfig({
       manifest: require('./pwa-manifest.json'),
       workbox: {
         globPatterns: ['**/*.{js,css,html,webp,png,svg,ico,json}'],
+
+        // Skip waiting forces new service worker to activate immediately
+        skipWaiting: true,
+        clientsClaim: true,
+
         runtimeCaching: [
           {
-            urlPattern: /^https:\/\/.+\.(?:png|jpg|jpeg|svg|webp|ico)$/, // cache images
-            handler: 'CacheFirst',
+            // Images: NetworkFirst so updated assets always load fresh
+            urlPattern: /^https:\/\/.+\.(?:png|jpg|jpeg|svg|webp|ico)$/,
+            handler: 'NetworkFirst',
             options: {
               cacheName: 'images',
-              expiration: { maxEntries: 50, maxAgeSeconds: 60 * 60 * 24 * 30 },
+              expiration: {
+                maxEntries: 50,
+                maxAgeSeconds: 60 * 60 * 24 * 7, // 7 days
+              },
             },
           },
           {
-            urlPattern: /^https:\/\/.+\.(?:js|css)$/, // cache static assets
+            // JS/CSS: StaleWhileRevalidate serves cache but updates in background
+            urlPattern: /^https:\/\/.+\.(?:js|css)$/,
             handler: 'StaleWhileRevalidate',
             options: {
               cacheName: 'static-resources',
-              expiration: { maxEntries: 50, maxAgeSeconds: 60 * 60 * 24 * 30 },
+              expiration: {
+                maxEntries: 50,
+                maxAgeSeconds: 60 * 60 * 24 * 7, // 7 days
+              },
             },
           },
         ],
       },
     })
   ],
+
   optimizeDeps: { exclude: ['lucide-react'] },
+
   build: {
     chunkSizeWarningLimit: 1000,
     rollupOptions: {
       output: {
+        // [hash] in filenames forces browser to treat every new build as fresh
+        entryFileNames: 'assets/[name]-[hash].js',
+        chunkFileNames: 'assets/[name]-[hash].js',
+        assetFileNames: 'assets/[name]-[hash].[ext]',
         manualChunks: {
           'vendor-react': ['react', 'react-dom', 'react-router-dom'],
           'vendor-three': ['three', '@react-three/fiber', '@react-three/drei'],
@@ -64,10 +83,18 @@ export default defineConfig({
       },
     },
   },
+
   server: {
     // For local dev: HTTPS if certs exist, else HTTP
     https: httpsConfig,
     port: 5173,
+    hmr: {
+      overlay: true,
+    },
+    // Tell browser never to cache during dev
+    headers: {
+      'Cache-Control': 'no-store',
+    },
   },
 });
 

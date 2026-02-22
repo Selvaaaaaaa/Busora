@@ -354,8 +354,8 @@ const LiveBusMap: React.FC<LiveBusMapProps> = ({ busId, route, bus }) => {
                 <Marker position={coords as [number, number]} icon={liveBusIcon}>
                   <Popup>
                     <div style={{ minWidth: 200 }}>
-                      <div className="font-bold text-indigo-400 text-lg mb-1">{t('livebusmap.bus', 'Bus')} {bus?.number || busId}</div>
-                      <div className="text-xs text-gray-400 mb-2">{t('livebusmap.last_update', 'Last update')}: {location?.timestamp ? new Date(location.timestamp).toLocaleTimeString() : offlineLocation?.timestamp ? new Date(offlineLocation.timestamp).toLocaleTimeString() : t('livebusmap.na', 'N/A')}</div>
+                      <div className="font-bold text-[#E2231A] text-lg mb-1">{t('livebusmap.bus', 'Bus')} {bus?.number || busId}</div>
+                      <div className="text-xs text-[#A0A0A0] mb-2">{t('livebusmap.last_update', 'Last update')}: {location?.timestamp ? new Date(location.timestamp).toLocaleTimeString() : offlineLocation?.timestamp ? new Date(offlineLocation.timestamp).toLocaleTimeString() : t('livebusmap.na', 'N/A')}</div>
                       <div className="mb-2">
                         <b>{t('livebusmap.route', 'Route')}:</b> {route?.route_name || bus?.route || '-'}
                       </div>
@@ -367,7 +367,7 @@ const LiveBusMap: React.FC<LiveBusMapProps> = ({ busId, route, bus }) => {
                           <div><b>{t('livebusmap.amenities', 'Amenities')}:</b> {(bus.amenities || []).join(', ')}</div>
                         </>
                       )}
-                      <div className="mt-2 text-xs text-gray-500">Lat: {location ? location.latitude : fallbackLocation ? fallbackLocation.latitude : offlineLocation.latitude}, Lng: {location ? location.longitude : fallbackLocation ? fallbackLocation.longitude : offlineLocation.longitude}</div>
+                      <div className="mt-2 text-xs text-[#6B6B6B]">Lat: {location ? location.latitude : fallbackLocation ? fallbackLocation.latitude : offlineLocation.latitude}, Lng: {location ? location.longitude : fallbackLocation ? fallbackLocation.longitude : offlineLocation.longitude}</div>
                       {wsFailed && fallbackLocation && (
                         <div className="text-red-500 font-semibold mt-2">{t('livebusmap.driver_not_sharing', 'Driver is not started sharing location yet')}</div>
                       )}
@@ -396,46 +396,46 @@ const LiveBusMap: React.FC<LiveBusMapProps> = ({ busId, route, bus }) => {
         <div className="bg-dark-card rounded-2xl px-12 py-4 border border-dark-border min-w-[340px] max-w-2xl w-full flex flex-col items-center gap-3 transition-all duration-300">
           <div className="flex flex-row items-center justify-between w-full mb-1">
             <div className="flex items-center gap-2">
-              <span className="inline-flex items-center justify-center bg-indigo-900/40 text-indigo-400 rounded-full w-9 h-9 text-xl font-bold">
+              <span className="inline-flex items-center justify-center bg-[#E2231A]/10 text-[#E2231A] rounded-full w-9 h-9 text-xl font-bold">
                 <svg xmlns='http://www.w3.org/2000/svg' className='w-5 h-5' fill='none' viewBox='0 0 24 24' stroke='currentColor'><path strokeLinecap='round' strokeLinejoin='round' strokeWidth={2} d='M12 8v4l3 3' /></svg>
               </span>
-              <span className="text-xl font-extrabold text-indigo-400 tracking-tight">{eta}</span>
+              <span className="text-xl font-extrabold text-[#E2231A] tracking-tight">{eta}</span>
             </div>
             <div className="flex flex-col items-end">
-              <span className="text-xs text-gray-400 font-semibold uppercase">Bus</span>
-              <span className="text-base font-bold text-indigo-400">{bus?.number || busId}</span>
+              <span className="text-xs text-[#A0A0A0] font-semibold uppercase">Bus</span>
+              <span className="text-base font-bold text-[#E2231A]">{bus?.number || busId}</span>
             </div>
           </div>
           <div className="w-full flex flex-row items-center justify-between gap-4">
             <div className="flex flex-col items-start">
-              <span className="text-gray-400 text-xs uppercase tracking-wider flex items-center gap-1">
-                <svg xmlns='http://www.w3.org/2000/svg' className='w-4 h-4 text-indigo-400' fill='none' viewBox='0 0 24 24' stroke='currentColor'><path strokeLinecap='round' strokeLinejoin='round' strokeWidth={2} d='M17 17l-5-5m0 0l-5-5m5 5V3' /></svg>
+              <span className="text-[#A0A0A0] text-xs uppercase tracking-wider flex items-center gap-1">
+                <svg xmlns='http://www.w3.org/2000/svg' className='w-4 h-4 text-[#E2231A]' fill='none' viewBox='0 0 24 24' stroke='currentColor'><path strokeLinecap='round' strokeLinejoin='round' strokeWidth={2} d='M17 17l-5-5m0 0l-5-5m5 5V3' /></svg>
                 Next Stop
               </span>
               <span className="text-base font-semibold text-white">{upcomingStop || '-'}</span>
             </div>
             <div className="flex flex-col items-start">
-              <span className="text-gray-400 text-xs uppercase tracking-wider flex items-center gap-1">
-                <svg xmlns='http://www.w3.org/2000/svg' className='w-4 h-4 text-indigo-400' fill='none' viewBox='0 0 24 24' stroke='currentColor'><path strokeLinecap='round' strokeLinejoin='round' strokeWidth={2} d='M17.657 16.657A8 8 0 1112 4v4l4 2-4 2v4a8 8 0 005.657-1.343z' /></svg>
+              <span className="text-[#A0A0A0] text-xs uppercase tracking-wider flex items-center gap-1">
+                <svg xmlns='http://www.w3.org/2000/svg' className='w-4 h-4 text-[#E2231A]' fill='none' viewBox='0 0 24 24' stroke='currentColor'><path strokeLinecap='round' strokeLinejoin='round' strokeWidth={2} d='M17.657 16.657A8 8 0 1112 4v4l4 2-4 2v4a8 8 0 005.657-1.343z' /></svg>
                 Location
               </span>
               <span className="text-base font-semibold text-white">{busAddress || '-'}</span>
             </div>
             <div className="flex flex-col items-start">
-              <span className="text-gray-400 text-xs uppercase tracking-wider flex items-center gap-1">
-                <svg xmlns='http://www.w3.org/2000/svg' className='w-4 h-4 text-indigo-400' fill='none' viewBox='0 0 24 24' stroke='currentColor'><path strokeLinecap='round' strokeLinejoin='round' strokeWidth={2} d='M13 16h-1v-4h-1m4 4h-1v-4h-1' /></svg>
+              <span className="text-[#A0A0A0] text-xs uppercase tracking-wider flex items-center gap-1">
+                <svg xmlns='http://www.w3.org/2000/svg' className='w-4 h-4 text-[#E2231A]' fill='none' viewBox='0 0 24 24' stroke='currentColor'><path strokeLinecap='round' strokeLinejoin='round' strokeWidth={2} d='M13 16h-1v-4h-1m4 4h-1v-4h-1' /></svg>
                 Status
               </span>
               <span className="text-base font-semibold text-white">
                 {busStatus === 'not_started' && <span className="text-orange-600 font-semibold">Not started</span>}
                 {busStatus === 'just_started' && <span className="text-green-700 font-semibold">Just started</span>}
-                {busStatus === 'en_route' && <span className="text-indigo-400 font-semibold">En route</span>}
+                {busStatus === 'en_route' && <span className="text-[#E2231A] font-semibold">En route</span>}
                 {busStatus === 'reached_destination' && <span className="text-green-700 font-semibold">Reached</span>}
               </span>
             </div>
             <div className="flex flex-col items-start">
-              <span className="text-gray-400 text-xs uppercase tracking-wider flex items-center gap-1">
-                <svg xmlns='http://www.w3.org/2000/svg' className='w-4 h-4 text-indigo-400' fill='none' viewBox='0 0 24 24' stroke='currentColor'><path strokeLinecap='round' strokeLinejoin='round' strokeWidth={2} d='M5 13l4 4L19 7' /></svg>
+              <span className="text-[#A0A0A0] text-xs uppercase tracking-wider flex items-center gap-1">
+                <svg xmlns='http://www.w3.org/2000/svg' className='w-4 h-4 text-[#E2231A]' fill='none' viewBox='0 0 24 24' stroke='currentColor'><path strokeLinecap='round' strokeLinejoin='round' strokeWidth={2} d='M5 13l4 4L19 7' /></svg>
                 Driver
               </span>
               <span className="text-base font-semibold text-white">{driverName}</span>
@@ -443,15 +443,15 @@ const LiveBusMap: React.FC<LiveBusMapProps> = ({ busId, route, bus }) => {
           </div>
           <div className="w-full flex flex-row gap-8 items-center justify-center mt-2">
             <div className="flex flex-col items-center">
-              <span className="text-gray-400 text-xs flex items-center gap-1">
-                <svg xmlns='http://www.w3.org/2000/svg' className='w-4 h-4 text-indigo-400' fill='none' viewBox='0 0 24 24' stroke='currentColor'><path strokeLinecap='round' strokeLinejoin='round' strokeWidth={2} d='M13 16h-1v-4h-1m4 4h-1v-4h-1' /></svg>
+              <span className="text-[#A0A0A0] text-xs flex items-center gap-1">
+                <svg xmlns='http://www.w3.org/2000/svg' className='w-4 h-4 text-[#E2231A]' fill='none' viewBox='0 0 24 24' stroke='currentColor'><path strokeLinecap='round' strokeLinejoin='round' strokeWidth={2} d='M13 16h-1v-4h-1m4 4h-1v-4h-1' /></svg>
                 Avg Speed
               </span>
               <span className="text-base font-semibold text-white">{avgSpeed}</span>
             </div>
             <div className="flex flex-col items-center">
-              <span className="text-gray-400 text-xs flex items-center gap-1">
-                <svg xmlns='http://www.w3.org/2000/svg' className='w-4 h-4 text-indigo-400' fill='none' viewBox='0 0 24 24' stroke='currentColor'><path strokeLinecap='round' strokeLinejoin='round' strokeWidth={2} d='M12 11c0-1.104.896-2 2-2s2 .896 2 2-.896 2-2 2-2-.896-2-2z' /></svg>
+              <span className="text-[#A0A0A0] text-xs flex items-center gap-1">
+                <svg xmlns='http://www.w3.org/2000/svg' className='w-4 h-4 text-[#E2231A]' fill='none' viewBox='0 0 24 24' stroke='currentColor'><path strokeLinecap='round' strokeLinejoin='round' strokeWidth={2} d='M12 11c0-1.104.896-2 2-2s2 .896 2 2-.896 2-2 2-2-.896-2-2z' /></svg>
                 Tracking
               </span>
               <span className="text-base font-semibold text-white text-center">{typeof busAddress === 'string' ? busAddress : '-'}</span>

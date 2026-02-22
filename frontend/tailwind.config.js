@@ -5,10 +5,10 @@ export default {
     extend: {
       colors: {
         dark: {
-          DEFAULT: '#0b0f14',
-          card: '#121826',
-          secondary: '#1a2233',
-          border: '#2a3346',
+          DEFAULT: '#0D0D0D',
+          card: '#1A1A1A',
+          secondary: '#242424',
+          border: '#2E2E2E',
         },
       },
     },

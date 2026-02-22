@@ -22,13 +22,13 @@ function HeroNav() {
                     <div className="flex items-center gap-2 sm:gap-3">
                         <Link
                             to="/register"
-                            className="px-4 py-2 rounded-lg text-gray-200 font-medium border border-dark-border hover:bg-dark-card transition-colors text-sm"
+                            className="px-4 py-2 rounded-lg text-white font-medium border border-dark-border hover:bg-dark-card transition-colors text-sm"
                         >
                             {t('publicnav.signup', 'Sign up')}
                         </Link>
                         <Link
                             to="/login"
-                            className="px-4 py-2 rounded-lg font-medium bg-indigo-600 hover:bg-indigo-700 text-white transition-colors text-sm"
+                            className="px-4 py-2 rounded-lg font-medium bg-[#E2231A] hover:bg-[#CC1F17] text-white transition-colors text-sm"
                         >
                             {t('publicnav.get_started', 'Login')}
                         </Link>
