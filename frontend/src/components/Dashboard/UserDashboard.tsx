@@ -12,7 +12,7 @@ import {
   Target,
 } from 'lucide-react';
 import { useAuth } from '../../contexts/AuthContext';
-import { busAPI, achievementsAPI, userDashboardAnalyticsAPI } from '../../lib/api';
+import { userDashboardAnalyticsAPI } from '../../lib/api';
 import { sosAPI } from '../../lib/api';
 import { Link } from 'react-router-dom';
 
@@ -38,12 +38,7 @@ const UserDashboard: React.FC = () => {
   const fetchDashboardData = async () => {
     if (!user) return;
     try {
-      const [analyticsData] = await Promise.all([
-        busAPI.getBuses(),
-        achievementsAPI.getAchievements(),
-        achievementsAPI.getUserAchievements(user.id),
-        userDashboardAnalyticsAPI.getAnalytics(),
-      ]);
+      const analyticsData = await userDashboardAnalyticsAPI.getAnalytics();
       setAnalytics(analyticsData);
     } catch (error) {
       console.error('Error fetching dashboard data:', error);
