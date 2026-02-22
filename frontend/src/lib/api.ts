@@ -44,7 +44,7 @@ export const reverseGeocodeAPI = {
 
 import axios from 'axios';
 import { toast } from 'react-hot-toast';
-import { User, Feedback, Notification, Reward, Achievement, AdminAnalytics, UserReward, UserAchievement } from '../types';
+import { User, Feedback, Notification, AdminAnalytics } from '../types';
 import { MSG_SESSION_EXPIRED } from '../constants';
 import { isTokenExpired, getCookie } from './utils';
 
@@ -264,51 +264,51 @@ export const authAPI = {
    * Login user and return tokens and user info.
    */
   login: async (email: string, password: string): Promise<{ user: User; access_token: string; refresh_token: string }> => {
-      const response = await api.post(`${API}/auth/login`, { email, password });
-      return response.data;
+    const response = await api.post(`${API}/auth/login`, { email, password });
+    return response.data;
   },
 
   /**
    * Register a new user.
    */
   register: async (userData: any): Promise<{ user: User; access_token: string; refresh_token: string }> => {
-      const response = await api.post(`${API}/auth/register`, userData);
-      return response.data;
+    const response = await api.post(`${API}/auth/register`, userData);
+    return response.data;
   },
 
   /**
    * Send OTP for registration or password reset.
    */
   sendOtp: async (email: string, purpose: 'register' | 'forgot_password'): Promise<boolean> => {
-  try {
-    await api.post(`${API}/auth/send-otp`, { email, purpose });
-    return true;  // <-- important
-  } catch (error: any) {
-    console.error("OTP API ERROR:", error);
-    throw error;
-  }
-},
+    try {
+      await api.post(`${API}/auth/send-otp`, { email, purpose });
+      return true;  // <-- important
+    } catch (error: any) {
+      console.error("OTP API ERROR:", error);
+      throw error;
+    }
+  },
 
 
   /**
    * Verify OTP for registration or password reset.
    */
   verifyOtp: async (email: string, otp: string, purpose: 'register' | 'forgot_password'): Promise<any> => {
-      const res = await api.post(`${API}/auth/verify-otp`, { email, otp, purpose });
+    const res = await api.post(`${API}/auth/verify-otp`, { email, otp, purpose });
 
 
-      if (!res.data.success) {
-        throw new Error(res.data.message);
-      }
+    if (!res.data.success) {
+      throw new Error(res.data.message);
+    }
 
-      return res.data;
+    return res.data;
   },
 
   /**
    * Reset password using OTP.
    */
   resetPassword: async (email: string, otp: string, new_password: string): Promise<any> => {
-      return await api.post(`${API}/auth/reset-password`, { email, otp, new_password });
+    return await api.post(`${API}/auth/reset-password`, { email, otp, new_password });
   },
 
   /**
@@ -447,106 +447,6 @@ export const notificationAPI = {
     // Adjust the endpoint as per your backend
     const url = `${API}/notifications/delete`;
     await api.post(url, { user_type: userType, user_id: userId, notification_id: notificationId });
-  },
-};
-
-// Rewards API
-export const rewardsAPI = {
-  getRewards: async (): Promise<Reward[]> => {
-    const mockRewards: Reward[] = [
-      {
-        id: '1',
-        name: 'Free Weekend Ride',
-        description: 'Get one free ride on weekends',
-        cost: 500,
-        category: 'free_ride',
-        imageUrl: 'https://images.pexels.com/photos/1036622/pexels-photo-1036622.jpeg?auto=compress&cs=tinysrgb&w=300&h=200&dpr=2',
-        validUntil: '2024-12-31T23:59:59Z',
-        isActive: true,
-        stock: 100,
-        termsAndConditions: ['Valid for weekend rides only', 'Cannot be combined with other offers'],
-      },
-      {
-        id: '2',
-        name: '20% Discount Coupon',
-        description: '20% off your next ride',
-        cost: 200,
-        category: 'discount',
-        imageUrl: 'https://images.pexels.com/photos/3943725/pexels-photo-3943725.jpeg?auto=compress&cs=tinysrgb&w=300&h=200&dpr=2',
-        isActive: true,
-        termsAndConditions: ['Valid for 30 days', 'One use per customer'],
-      },
-    ];
-
-    await new Promise(resolve => setTimeout(resolve, 600));
-    return mockRewards;
-  },
-
-  redeemReward: async (rewardId: string, userId: string): Promise<UserReward> => {
-    const mockUserReward: UserReward = {
-      id: Date.now().toString(),
-      userId,
-      rewardId,
-      redeemedAt: new Date().toISOString(),
-      expiresAt: new Date(Date.now() + 30 * 24 * 60 * 60 * 1000).toISOString(),
-      status: 'active',
-      redemptionCode: 'REWARD' + Date.now().toString().slice(-6),
-    };
-
-    await new Promise(resolve => setTimeout(resolve, 1000));
-    return mockUserReward;
-  },
-
-  getUserRewards: async (): Promise<UserReward[]> => {
-    const mockUserRewards: UserReward[] = [];
-    await new Promise(resolve => setTimeout(resolve, 400));
-    return mockUserRewards;
-  },
-};
-
-// Achievements API
-export const achievementsAPI = {
-  getAchievements: async (): Promise<Achievement[]> => {
-    const mockAchievements: Achievement[] = [
-      {
-        id: '1',
-        name: 'Frequent Rider',
-        description: 'Take 50 rides',
-        icon: 'award',
-        points: 100,
-        category: 'travel',
-        requirements: [{ type: 'rides', value: 50, description: 'Take 50 rides' }],
-        rarity: 'common',
-      },
-      {
-        id: '2',
-        name: 'Feedback Champion',
-        description: 'Submit 10 feedback reports',
-        icon: 'message-circle',
-        points: 200,
-        category: 'feedback',
-        requirements: [{ type: 'feedback', value: 10, description: 'Submit 10 feedback reports' }],
-        rarity: 'rare',
-      },
-    ];
-
-    await new Promise(resolve => setTimeout(resolve, 500));
-    return mockAchievements;
-  },
-
-  getUserAchievements: async (userId: string): Promise<UserAchievement[]> => {
-    const mockUserAchievements: UserAchievement[] = [
-      {
-        userId,
-        achievementId: '1',
-        unlockedAt: '2024-01-05T10:00:00Z',
-        progress: 50,
-        isCompleted: true,
-      },
-    ];
-
-    await new Promise(resolve => setTimeout(resolve, 400));
-    return mockUserAchievements;
   },
 };
 
