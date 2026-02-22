@@ -15,17 +15,17 @@ const Footer: React.FC = () => {
             <div className="flex items-center space-x-2 mb-4">
               <img src="/logo.png" alt="Busora Logo" className="h-8 w-auto object-contain flex-shrink-0" />
             </div>
-            <p className="text-gray-400 mb-6 max-w-md text-sm leading-relaxed">
+            <p className="text-[#A0A0A0] mb-6 max-w-md text-sm leading-relaxed">
               {t('footer.desc', 'Revolutionizing public transportation with smart technology, real-time tracking, and user-centric features for a better commuting experience.')}
             </p>
             <div className="flex items-center gap-4">
-              <a href="#" className="text-gray-400 hover:text-white transition-colors">
+              <a href="#" className="text-[#A0A0A0] hover:text-white transition-colors">
                 <Facebook className="w-5 h-5" />
               </a>
-              <a href="#" className="text-gray-400 hover:text-white transition-colors">
+              <a href="#" className="text-[#A0A0A0] hover:text-white transition-colors">
                 <Twitter className="w-5 h-5" />
               </a>
-              <a href="#" className="text-gray-400 hover:text-white transition-colors">
+              <a href="#" className="text-[#A0A0A0] hover:text-white transition-colors">
                 <Instagram className="w-5 h-5" />
               </a>
             </div>
@@ -36,22 +36,23 @@ const Footer: React.FC = () => {
             <h3 className="text-lg font-semibold mb-4">{t('footer.quick_links', 'Quick Links')}</h3>
             <ul className="space-y-2">
               <li>
-                <Link to="/tracking" className="text-gray-400 hover:text-white transition-colors">
+                <Link to="/tracking" className="text-[#A0A0A0] hover:text-white transition-colors">
                   {t('nav.tracking', 'Bus Tracking')}
                 </Link>
               </li>
               <li>
-                <Link to="/feedback" className="text-gray-400 hover:text-white transition-colors">
+                <Link to="/feedback" className="text-[#A0A0A0] hover:text-white transition-colors">
                   {t('nav.feedback', 'Feedback')}
                 </Link>
               </li>
               <li>
-                <Link to="/lost-found" className="text-gray-400 hover:text-white transition-colors">
+                <Link to="/lost-found" className="text-[#A0A0A0] hover:text-white transition-colors">
                   {t('nav.lostfound', 'Lost & Found')}
                 </Link>
               </li>
+
               <li>
-                <Link to="/contact" className="text-gray-400 hover:text-white transition-colors">
+                <Link to="/contact" className="text-[#A0A0A0] hover:text-white transition-colors">
                   {t('footer.contact', 'Contact')}
                 </Link>
               </li>
@@ -63,36 +64,36 @@ const Footer: React.FC = () => {
             <h3 className="text-lg font-semibold mb-4">{t('footer.contact_us', 'Contact Us')}</h3>
             <ul className="space-y-3">
               <li className="flex items-center space-x-2">
-                <Phone className="w-4 h-4 text-indigo-400 flex-shrink-0" />
-                <span className="text-gray-400">+1 (555) 123-4567</span>
+                <Phone className="w-4 h-4 text-[#E2231A] flex-shrink-0" />
+                <span className="text-[#A0A0A0]">+91 9876543210</span>
               </li>
               <li className="flex items-center space-x-2">
-                <Mail className="w-4 h-4 text-indigo-400 flex-shrink-0" />
-                <span className="text-gray-400">busora.app@gmail.com</span>
+                <Mail className="w-4 h-4 text-[#E2231A] flex-shrink-0" />
+                <span className="text-[#A0A0A0]">busora.app@gmail.com</span>
               </li>
               <li className="flex items-center space-x-2">
-                <MapPin className="w-4 h-4 text-indigo-400 flex-shrink-0" />
-                <span className="text-gray-400">Invertis University , Bareilly</span>
+                <MapPin className="w-4 h-4 text-[#E2231A] flex-shrink-0" />
+                <span className="text-[#A0A0A0]">Rathinam Technical Campus , Coimbatore</span>
               </li>
             </ul>
           </div>
         </div>
 
         <div className="border-t border-dark-border mt-8 pt-8 flex flex-col md:flex-row justify-between items-center">
-          <p className="text-gray-400 text-sm leading-relaxed">
+          <p className="text-[#A0A0A0] text-sm leading-relaxed">
             © 2026 Busora. {t('footer.copyright', 'All rights reserved.')}
           </p>
           <div className="flex items-center gap-6 mt-4 md:mt-0">
-            <Link to="/privacy" className="text-gray-400 hover:text-white transition-colors text-sm">
+            <Link to="/privacy" className="text-[#A0A0A0] hover:text-white transition-colors text-sm">
               {t('footer.privacy_policy', 'Privacy Policy')}
             </Link>
-            <Link to="/about" className="text-gray-400 hover:text-white transition-colors text-sm">
+            <Link to="/about" className="text-[#A0A0A0] hover:text-white transition-colors text-sm">
               {t('footer.about_us', 'About Us')}
             </Link>
-            <Link to="/faq" className="text-gray-400 hover:text-white transition-colors text-sm">
+            <Link to="/faq" className="text-[#A0A0A0] hover:text-white transition-colors text-sm">
               {t('footer.faq', 'FAQ')}
             </Link>
-            <Link to="/contact" className="text-gray-400 hover:text-white transition-colors text-sm">
+            <Link to="/contact" className="text-[#A0A0A0] hover:text-white transition-colors text-sm">
               {t('footer.contact_us', 'Contact Us')}
             </Link>
           </div>

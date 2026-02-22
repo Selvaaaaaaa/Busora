@@ -27,13 +27,13 @@ const resources: Record<string, any> = {
   en: {
     translation: {
       'hero.experience_journey_title': 'Experience the Journey',
-      'hero.experience_journey_desc': 'See how YatraOne transforms your daily commute with real visuals from our platform.',
+      'hero.experience_journey_desc': 'See how Busora transforms your daily commute with real visuals from our platform.',
       'hero.experience_journey_slide_1': 'Real-time bus tracking, safety, and comfort for all commuters.',
       'hero.experience_journey_slide_2': 'Real-time bus tracking, safety, and comfort for all commuters.',
       'hero.experience_journey_slide_3': 'Real-time bus tracking, safety, and comfort for all commuters.',
       'hero.experience_journey_slide_4': 'Real-time bus tracking, safety, and comfort for all commuters.',
       'hero.features_title': 'Features',
-      'hero.features_desc': 'Discover what makes YatraOne the smartest way to travel.',
+      'hero.features_desc': 'Discover what makes Busora the smartest way to travel.',
       'hero.feature_live_tracking': 'Live Bus Tracking',
       'hero.feature_live_tracking_desc': 'Track buses in real-time, view routes, and get accurate ETAs. Built on top of smart transit APIs.',
       'hero.feature_live_tracking_modal_title': 'Live Bus Tracking',
@@ -257,13 +257,13 @@ const resources: Record<string, any> = {
   ta: {
     translation: {
       'hero.experience_journey_title': 'பயணத்தை அனுபவிக்கவும்',
-      'hero.experience_journey_desc': 'YatraOne உங்கள் தினசரி பயணத்தை எவ்வாறு மாற்றுகிறது என்பதை எங்கள் தளத்தின் உண்மையான காட்சிகளுடன் பாருங்கள்.',
+      'hero.experience_journey_desc': 'Busora உங்கள் தினசரி பயணத்தை எவ்வாறு மாற்றுகிறது என்பதை எங்கள் தளத்தின் உண்மையான காட்சிகளுடன் பாருங்கள்.',
       'hero.experience_journey_slide_1': 'நிகழ்நேர பஸ் கண்காணிப்பு, பாதுகாப்பு மற்றும் அனைத்து பயணிகளுக்கும் வசதி.',
       'hero.experience_journey_slide_2': 'நிகழ்நேர பஸ் கண்காணிப்பு, பாதுகாப்பு மற்றும் அனைத்து பயணிகளுக்கும் வசதி.',
       'hero.experience_journey_slide_3': 'நிகழ்நேர பஸ் கண்காணிப்பு, பாதுகாப்பு மற்றும் அனைத்து பயணிகளுக்கும் வசதி.',
       'hero.experience_journey_slide_4': 'நிகழ்நேர பஸ் கண்காணிப்பு, பாதுகாப்பு மற்றும் அனைத்து பயணிகளுக்கும் வசதி.',
       'hero.features_title': 'அம்சங்கள்',
-      'hero.features_desc': 'YatraOne-ஐ மிகச் சிறந்த பயண முறையாக மாற்றுவது என்ன என்பதை அறியுங்கள்.',
+      'hero.features_desc': 'Busora-ஐ மிகச் சிறந்த பயண முறையாக மாற்றுவது என்ன என்பதை அறியுங்கள்.',
       'hero.feature_live_tracking': 'லைவ் பஸ் டிராக்கிங்',
       'hero.feature_live_tracking_desc': 'நேரலை பஸ் கண்காணிப்பு, பாதைகள் மற்றும் துல்லியமான ETA பெறுங்கள். ஸ்மார்ட் டிரான்சிட் API-களால் உருவாக்கப்பட்டது.',
       'hero.feature_live_tracking_modal_title': 'லைவ் பஸ் டிராக்கிங்',

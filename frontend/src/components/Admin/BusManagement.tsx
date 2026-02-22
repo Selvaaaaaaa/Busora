@@ -239,7 +239,7 @@ const BusManagement: React.FC = () => {
   };
 
   // Shared input class
-  const inputClass = "w-full bg-dark border border-dark-border rounded-lg px-4 py-2.5 text-white text-sm placeholder-gray-500 focus:outline-none focus:ring-2 focus:ring-indigo-600 focus:border-transparent";
+  const inputClass = "w-full bg-dark border border-dark-border rounded-lg px-4 py-2.5 text-white text-sm placeholder:text-[#6B6B6B] focus:outline-none focus:ring-2 focus:ring-[#E2231A] focus:border-transparent";
 
   const modals = <>
     {/* Edit Bus Modal */}
@@ -259,8 +259,8 @@ const BusManagement: React.FC = () => {
             </select>
           </div>
           <div className="flex gap-3 justify-center mt-6">
-            <button type="submit" className="px-4 py-2 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-medium transition-colors" disabled={editLoading}>{editLoading ? <Loader2 className="w-4 h-4 animate-spin inline" /> : 'Update'}</button>
-            <button type="button" className="px-4 py-2 rounded-lg border border-dark-border text-gray-200 hover:bg-dark-secondary text-sm font-medium transition-colors" onClick={() => setShowEditModal(false)} disabled={editLoading}>Cancel</button>
+            <button type="submit" className="px-4 py-2 rounded-lg bg-[#E2231A] hover:bg-[#CC1F17] text-white text-sm font-medium transition-colors" disabled={editLoading}>{editLoading ? <Loader2 className="w-4 h-4 animate-spin inline" /> : 'Update'}</button>
+            <button type="button" className="px-4 py-2 rounded-lg border border-dark-border text-white hover:bg-dark-secondary text-sm font-medium transition-colors" onClick={() => setShowEditModal(false)} disabled={editLoading}>Cancel</button>
           </div>
         </form>
       </div>
@@ -272,7 +272,7 @@ const BusManagement: React.FC = () => {
         <form onSubmit={handleAssignDriverSubmit} className="bg-dark rounded-2xl shadow-2xl p-6 max-w-md w-full border border-dark-border relative animate-fadeIn max-h-[90vh] overflow-y-auto">
           <h2 className="text-lg font-bold text-white mb-6 text-center">Assign Driver</h2>
           <div className="mb-6">
-            <label className="block text-xs text-gray-400 uppercase tracking-wider mb-1">Select Driver</label>
+            <label className="block text-xs text-[#A0A0A0] uppercase tracking-wider mb-1">Select Driver</label>
             <select required value={assignDriverId} onChange={e => setAssignDriverId(e.target.value)} className={inputClass}>
               <option value="">Select a driver</option>
               {drivers.map(driver => (
@@ -281,8 +281,8 @@ const BusManagement: React.FC = () => {
             </select>
           </div>
           <div className="flex gap-4 justify-center">
-            <button type="submit" className="px-4 py-2 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-medium transition-colors" disabled={assignDriverLoading}>{assignDriverLoading ? <Loader2 className="w-4 h-4 animate-spin inline" /> : 'Assign'}</button>
-            <button type="button" className="px-4 py-2 rounded-lg border border-dark-border text-gray-200 hover:bg-dark-secondary text-sm font-medium transition-colors" onClick={() => setShowAssignDriverModal(false)} disabled={assignDriverLoading}>Cancel</button>
+            <button type="submit" className="px-4 py-2 rounded-lg bg-[#E2231A] hover:bg-[#CC1F17] text-white text-sm font-medium transition-colors" disabled={assignDriverLoading}>{assignDriverLoading ? <Loader2 className="w-4 h-4 animate-spin inline" /> : 'Assign'}</button>
+            <button type="button" className="px-4 py-2 rounded-lg border border-dark-border text-white hover:bg-dark-secondary text-sm font-medium transition-colors" onClick={() => setShowAssignDriverModal(false)} disabled={assignDriverLoading}>Cancel</button>
           </div>
         </form>
       </div>
@@ -294,7 +294,7 @@ const BusManagement: React.FC = () => {
         <form onSubmit={handleAssignRouteSubmit} className="bg-dark rounded-2xl shadow-2xl p-6 max-w-md w-full border border-dark-border relative animate-fadeIn max-h-[90vh] overflow-y-auto">
           <h2 className="text-lg font-bold text-white mb-6 text-center">Assign Routes</h2>
           <div className="mb-6">
-            <label className="block text-xs text-gray-400 uppercase tracking-wider mb-1">Select Routes</label>
+            <label className="block text-xs text-[#A0A0A0] uppercase tracking-wider mb-1">Select Routes</label>
             <select
               multiple
               required
@@ -310,11 +310,11 @@ const BusManagement: React.FC = () => {
                 <option key={route.id} value={route.id}>{route.route_name}</option>
               ))}
             </select>
-            <div className="text-xs text-gray-500 mt-2">Hold Ctrl (Windows) or Cmd (Mac) to select multiple routes.</div>
+            <div className="text-xs text-[#6B6B6B] mt-2">Hold Ctrl (Windows) or Cmd (Mac) to select multiple routes.</div>
           </div>
           <div className="flex gap-4 justify-center">
-            <button type="submit" className="px-4 py-2 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-medium transition-colors" disabled={assignRouteLoading}>{assignRouteLoading ? <Loader2 className="w-4 h-4 animate-spin inline" /> : 'Assign'}</button>
-            <button type="button" className="px-4 py-2 rounded-lg border border-dark-border text-gray-200 hover:bg-dark-secondary text-sm font-medium transition-colors" onClick={() => setShowAssignRouteModal(false)} disabled={assignRouteLoading}>Cancel</button>
+            <button type="submit" className="px-4 py-2 rounded-lg bg-[#E2231A] hover:bg-[#CC1F17] text-white text-sm font-medium transition-colors" disabled={assignRouteLoading}>{assignRouteLoading ? <Loader2 className="w-4 h-4 animate-spin inline" /> : 'Assign'}</button>
+            <button type="button" className="px-4 py-2 rounded-lg border border-dark-border text-white hover:bg-dark-secondary text-sm font-medium transition-colors" onClick={() => setShowAssignRouteModal(false)} disabled={assignRouteLoading}>Cancel</button>
           </div>
         </form>
       </div>
@@ -339,10 +339,10 @@ const BusManagement: React.FC = () => {
             <input type="text" value={addRouteForm.stops} onChange={e => setAddRouteForm(f => ({ ...f, stops: e.target.value }))} placeholder="Stops (comma separated names)" className={inputClass} />
             <input type="number" min={1} required value={addRouteForm.speed_limit} onChange={e => setAddRouteForm(f => ({ ...f, speed_limit: e.target.value }))} placeholder="Speed Limit (km/h)" className={inputClass} />
           </div>
-          <div className="text-xs text-gray-500 mt-2">You can provide either location names or coordinates (or both). If both are provided, coordinates will be used directly. Stops should be comma separated names.</div>
+          <div className="text-xs text-[#6B6B6B] mt-2">You can provide either location names or coordinates (or both). If both are provided, coordinates will be used directly. Stops should be comma separated names.</div>
           <div className="flex gap-3 justify-center mt-6">
-            <button type="submit" className="px-4 py-2 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-medium transition-colors" disabled={addRouteLoading}>{addRouteLoading ? <Loader2 className="w-4 h-4 animate-spin inline" /> : 'Add Route'}</button>
-            <button type="button" className="px-4 py-2 rounded-lg border border-dark-border text-gray-200 hover:bg-dark-secondary text-sm font-medium transition-colors" onClick={() => setShowAddRouteModal(false)} disabled={addRouteLoading}>Cancel</button>
+            <button type="submit" className="px-4 py-2 rounded-lg bg-[#E2231A] hover:bg-[#CC1F17] text-white text-sm font-medium transition-colors" disabled={addRouteLoading}>{addRouteLoading ? <Loader2 className="w-4 h-4 animate-spin inline" /> : 'Add Route'}</button>
+            <button type="button" className="px-4 py-2 rounded-lg border border-dark-border text-white hover:bg-dark-secondary text-sm font-medium transition-colors" onClick={() => setShowAddRouteModal(false)} disabled={addRouteLoading}>Cancel</button>
           </div>
         </form>
       </div>
@@ -364,8 +364,8 @@ const BusManagement: React.FC = () => {
             </select>
           </div>
           <div className="flex gap-3 justify-center mt-6">
-            <button type="submit" className="px-4 py-2 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-medium transition-colors" disabled={addLoading}>{addLoading ? <Loader2 className="w-4 h-4 animate-spin inline" /> : 'Add Bus'}</button>
-            <button type="button" className="px-4 py-2 rounded-lg border border-dark-border text-gray-200 hover:bg-dark-secondary text-sm font-medium transition-colors" onClick={() => setShowAddModal(false)} disabled={addLoading}>Cancel</button>
+            <button type="submit" className="px-4 py-2 rounded-lg bg-[#E2231A] hover:bg-[#CC1F17] text-white text-sm font-medium transition-colors" disabled={addLoading}>{addLoading ? <Loader2 className="w-4 h-4 animate-spin inline" /> : 'Add Bus'}</button>
+            <button type="button" className="px-4 py-2 rounded-lg border border-dark-border text-white hover:bg-dark-secondary text-sm font-medium transition-colors" onClick={() => setShowAddModal(false)} disabled={addLoading}>Cancel</button>
           </div>
         </form>
       </div>
@@ -380,13 +380,13 @@ const BusManagement: React.FC = () => {
           <h1 className="text-xl font-bold text-white">Bus Management</h1>
           <div className="flex gap-2 flex-wrap">
             <button
-              className="flex items-center gap-2 px-4 py-2 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-medium transition-colors"
+              className="flex items-center gap-2 px-4 py-2 rounded-lg bg-[#E2231A] hover:bg-[#CC1F17] text-white text-sm font-medium transition-colors"
               onClick={handleAdd}
             >
               <Plus className="w-4 h-4 flex-shrink-0" /> Add Bus
             </button>
             <button
-              className="flex items-center gap-2 px-4 py-2 rounded-lg border border-dark-border text-gray-200 hover:bg-dark-secondary text-sm font-medium transition-colors"
+              className="flex items-center gap-2 px-4 py-2 rounded-lg border border-dark-border text-white hover:bg-dark-secondary text-sm font-medium transition-colors"
               onClick={handleAddRoute}
             >
               <Plus className="w-4 h-4 flex-shrink-0" /> Add Route
@@ -394,7 +394,7 @@ const BusManagement: React.FC = () => {
           </div>
         </div>
         {loading ? (
-          <div className="flex items-center gap-2 text-gray-400 text-sm px-6"><Loader2 className="w-5 h-5 animate-spin" /> Loading buses...</div>
+          <div className="flex items-center gap-2 text-[#A0A0A0] text-sm px-6"><Loader2 className="w-5 h-5 animate-spin" /> Loading buses...</div>
         ) : error ? (
           <div className="text-red-400 text-sm font-medium px-6">{error}</div>
         ) : (
@@ -404,18 +404,18 @@ const BusManagement: React.FC = () => {
               <table className="w-full min-w-[800px] text-sm">
                 <thead>
                   <tr className="bg-dark text-left">
-                    <th className="px-4 py-3 text-xs text-gray-400 uppercase tracking-wider font-medium">Bus Number</th>
-                    <th className="px-4 py-3 text-xs text-gray-400 uppercase tracking-wider font-medium">Driver</th>
-                    <th className="px-4 py-3 text-xs text-gray-400 uppercase tracking-wider font-medium">Route</th>
-                    <th className="px-4 py-3 text-xs text-gray-400 uppercase tracking-wider font-medium">Utilization</th>
-                    <th className="px-4 py-3 text-xs text-gray-400 uppercase tracking-wider font-medium">Total Trips</th>
-                    <th className="px-4 py-3 text-xs text-gray-400 uppercase tracking-wider font-medium">Actions</th>
+                    <th className="px-4 py-3 text-xs text-[#A0A0A0] uppercase tracking-wider font-medium">Bus Number</th>
+                    <th className="px-4 py-3 text-xs text-[#A0A0A0] uppercase tracking-wider font-medium">Driver</th>
+                    <th className="px-4 py-3 text-xs text-[#A0A0A0] uppercase tracking-wider font-medium">Route</th>
+                    <th className="px-4 py-3 text-xs text-[#A0A0A0] uppercase tracking-wider font-medium">Utilization</th>
+                    <th className="px-4 py-3 text-xs text-[#A0A0A0] uppercase tracking-wider font-medium">Total Trips</th>
+                    <th className="px-4 py-3 text-xs text-[#A0A0A0] uppercase tracking-wider font-medium">Actions</th>
                   </tr>
                 </thead>
                 <tbody>
                   {buses.length === 0 ? (
                     <tr>
-                      <td colSpan={6} className="text-center py-8 text-gray-400 text-sm">No buses found.</td>
+                      <td colSpan={6} className="text-center py-8 text-[#A0A0A0] text-sm">No buses found.</td>
                     </tr>
                   ) : (
                     buses.map((bus) => {
@@ -449,22 +449,22 @@ const BusManagement: React.FC = () => {
                         >
                           <td className="px-4 py-3 text-white whitespace-nowrap align-middle">
                             <div className="flex items-center gap-3">
-                              <Bus className="w-5 h-5 text-indigo-400 flex-shrink-0" />
+                              <Bus className="w-5 h-5 text-[#E2231A] flex-shrink-0" />
                               <span className="font-medium">{bus.busNumber}</span>
                             </div>
                           </td>
                           <td className="px-4 py-3 align-middle">
-                            <span className="inline-block px-2.5 py-0.5 rounded-full bg-dark-secondary text-gray-200 text-xs font-medium">{driverName}</span>
+                            <span className="inline-block px-2.5 py-0.5 rounded-full bg-dark-secondary text-white text-xs font-medium">{driverName}</span>
                           </td>
                           <td className="px-4 py-3 align-middle">
                             {routeNames.length > 0 ? (
                               <div className="flex flex-wrap gap-1.5">
                                 {routeNames.map((name, idx) => (
-                                  <span key={idx} className="inline-block px-2.5 py-0.5 rounded-full bg-dark-secondary text-gray-200 text-xs font-medium">{name}</span>
+                                  <span key={idx} className="inline-block px-2.5 py-0.5 rounded-full bg-dark-secondary text-white text-xs font-medium">{name}</span>
                                 ))}
                               </div>
                             ) : (
-                              <span className="inline-block px-2.5 py-0.5 rounded-full bg-dark-secondary text-gray-500 text-xs font-medium">N/A</span>
+                              <span className="inline-block px-2.5 py-0.5 rounded-full bg-dark-secondary text-[#6B6B6B] text-xs font-medium">N/A</span>
                             )}
                           </td>
                           <td className="px-4 py-3 align-middle">
@@ -480,31 +480,31 @@ const BusManagement: React.FC = () => {
                               </div>
                             </div>
                           </td>
-                          <td className="px-4 py-3 text-gray-200 font-medium whitespace-nowrap align-middle">{bus.totalTrips}</td>
+                          <td className="px-4 py-3 text-white font-medium whitespace-nowrap align-middle">{bus.totalTrips}</td>
                           <td className="px-4 py-3 align-middle">
                             <div className="flex flex-col gap-1.5 sm:flex-row sm:gap-2 items-stretch sm:items-center">
                               <button
-                                className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-indigo-600 hover:bg-indigo-700 text-white rounded-lg font-medium text-xs transition-colors"
+                                className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-[#E2231A] hover:bg-[#CC1F17] text-white rounded-lg font-medium text-xs transition-colors"
                                 onClick={() => openEditModal(bus)}
                                 disabled={!bus.busId}
                               >
                                 <Edit2 className="w-3.5 h-3.5 flex-shrink-0" /> Edit
                               </button>
                               <button
-                                className="inline-flex items-center gap-1.5 px-3 py-1.5 border border-dark-border text-gray-200 hover:bg-dark-secondary rounded-lg font-medium text-xs transition-colors"
+                                className="inline-flex items-center gap-1.5 px-3 py-1.5 border border-dark-border text-white hover:bg-dark-secondary rounded-lg font-medium text-xs transition-colors"
                                 onClick={() => handleStatus(bus.busId, bus.status === 'active' ? 'inactive' : 'active')}
                                 disabled={!bus.busId}
                               >
                                 {bus.status === 'active' ? 'Deactivate' : 'Activate'}
                               </button>
                               <button
-                                className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-indigo-600 hover:bg-indigo-700 text-white rounded-lg font-medium text-xs transition-colors"
+                                className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-[#E2231A] hover:bg-[#CC1F17] text-white rounded-lg font-medium text-xs transition-colors"
                                 onClick={() => openAssignDriverModal(bus)}
                               >
                                 Assign Driver
                               </button>
                               <button
-                                className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-indigo-600 hover:bg-indigo-700 text-white rounded-lg font-medium text-xs transition-colors"
+                                className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-[#E2231A] hover:bg-[#CC1F17] text-white rounded-lg font-medium text-xs transition-colors"
                                 onClick={() => openAssignRouteModal(bus)}
                               >
                                 Assign Route
@@ -527,7 +527,7 @@ const BusManagement: React.FC = () => {
             {/* Mobile Card/List View */}
             <div className="block md:hidden px-4 space-y-4 mb-8 pb-8">
               {buses.length === 0 ? (
-                <div className="text-center py-8 text-gray-400 text-sm">No buses found.</div>
+                <div className="text-center py-8 text-[#A0A0A0] text-sm">No buses found.</div>
               ) : (
                 buses.map(bus => {
                   let driverName = 'N/A';
@@ -555,17 +555,17 @@ const BusManagement: React.FC = () => {
                   return (
                     <div key={bus.busId} className="rounded-xl border border-dark-border bg-dark-card p-5 flex flex-col gap-4">
                       <div className="flex items-center gap-3 mb-1 min-h-[2.5rem]">
-                        <Bus className="w-6 h-6 text-indigo-400 flex-shrink-0" />
+                        <Bus className="w-6 h-6 text-[#E2231A] flex-shrink-0" />
                         <span className="font-bold text-lg text-white">{bus.busNumber}</span>
-                        <span className="ml-auto px-2.5 py-0.5 rounded-full bg-dark-secondary text-gray-200 text-xs font-medium">{driverName}</span>
+                        <span className="ml-auto px-2.5 py-0.5 rounded-full bg-dark-secondary text-white text-xs font-medium">{driverName}</span>
                       </div>
-                      <div className="flex items-center gap-2 text-sm text-gray-200 font-medium flex-wrap">
+                      <div className="flex items-center gap-2 text-sm text-white font-medium flex-wrap">
                         {routeNames.length > 0 ? (
                           routeNames.map((name, idx) => (
-                            <span key={idx} className="px-2.5 py-0.5 rounded-full bg-dark-secondary text-gray-200 text-xs font-medium">{name}</span>
+                            <span key={idx} className="px-2.5 py-0.5 rounded-full bg-dark-secondary text-white text-xs font-medium">{name}</span>
                           ))
                         ) : (
-                          <span className="px-2.5 py-0.5 rounded-full bg-dark-secondary text-gray-500 text-xs font-medium">N/A</span>
+                          <span className="px-2.5 py-0.5 rounded-full bg-dark-secondary text-[#6B6B6B] text-xs font-medium">N/A</span>
                         )}
                       </div>
                       <div className="flex items-center gap-2 mt-1">
@@ -577,32 +577,32 @@ const BusManagement: React.FC = () => {
                         >
                           {Math.round(bus.utilization * 100)}% Utilization
                         </span>
-                        <span className="ml-auto text-sm font-medium text-gray-200">
-                          <span className="text-gray-500">Trips:</span> {bus.totalTrips}
+                        <span className="ml-auto text-sm font-medium text-white">
+                          <span className="text-[#6B6B6B]">Trips:</span> {bus.totalTrips}
                         </span>
 
                       </div>
                       <div className="flex flex-col gap-2 mt-2">
                         <button
-                          className="inline-flex items-center justify-center gap-2 px-4 py-2.5 bg-indigo-600 hover:bg-indigo-700 text-white rounded-lg font-medium text-sm transition-colors"
+                          className="inline-flex items-center justify-center gap-2 px-4 py-2.5 bg-[#E2231A] hover:bg-[#CC1F17] text-white rounded-lg font-medium text-sm transition-colors"
                           onClick={() => openEditModal(bus)}
                         >
                           <Edit2 className="w-4 h-4 flex-shrink-0" /> Edit
                         </button>
                         <button
-                          className="inline-flex items-center justify-center gap-2 px-4 py-2.5 border border-dark-border text-gray-200 hover:bg-dark-secondary rounded-lg font-medium text-sm transition-colors"
+                          className="inline-flex items-center justify-center gap-2 px-4 py-2.5 border border-dark-border text-white hover:bg-dark-secondary rounded-lg font-medium text-sm transition-colors"
                           onClick={() => handleStatus(bus.busId, bus.status === 'active' ? 'inactive' : 'active')}
                         >
                           {bus.status === 'active' ? 'Deactivate' : 'Activate'}
                         </button>
                         <button
-                          className="inline-flex items-center justify-center gap-2 px-4 py-2.5 bg-indigo-600 hover:bg-indigo-700 text-white rounded-lg font-medium text-sm transition-colors"
+                          className="inline-flex items-center justify-center gap-2 px-4 py-2.5 bg-[#E2231A] hover:bg-[#CC1F17] text-white rounded-lg font-medium text-sm transition-colors"
                           onClick={() => openAssignDriverModal(bus)}
                         >
                           Assign Driver
                         </button>
                         <button
-                          className="inline-flex items-center justify-center gap-2 px-4 py-2.5 bg-indigo-600 hover:bg-indigo-700 text-white rounded-lg font-medium text-sm transition-colors"
+                          className="inline-flex items-center justify-center gap-2 px-4 py-2.5 bg-[#E2231A] hover:bg-[#CC1F17] text-white rounded-lg font-medium text-sm transition-colors"
                           onClick={() => openAssignRouteModal(bus)}
                         >
                           Assign Route

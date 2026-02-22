@@ -154,7 +154,7 @@ const EtaCard: React.FC<EtaCardProps> = ({ eta, busNumber, busId, nextStop, loca
     <div className="bg-dark-card rounded-2xl px-5 py-3 border border-dark-border min-w-[220px] w-full max-w-md flex flex-col items-center gap-2">
       <div className="flex flex-row items-center justify-between w-full mb-1">
         <div className="flex items-center gap-2">
-          <span className="inline-flex items-center justify-center bg-dark-secondary text-indigo-400 rounded-full w-8 h-8 text-lg font-bold">
+          <span className="inline-flex items-center justify-center bg-dark-secondary text-[#E2231A] rounded-full w-8 h-8 text-lg font-bold">
             <svg xmlns='http://www.w3.org/2000/svg' className='w-5 h-5 flex-shrink-0' fill='none' viewBox='0 0 24 24' stroke='currentColor'><path strokeLinecap='round' strokeLinejoin='round' strokeWidth={2} d='M12 8v4l3 3' /></svg>
           </span>
           <span className="text-lg font-extrabold text-white tracking-tight">{showData.eta}</span>
@@ -172,52 +172,52 @@ const EtaCard: React.FC<EtaCardProps> = ({ eta, busNumber, busId, nextStop, loca
           )}
         </div>
         <div className="flex flex-col items-end">
-          <span className="block text-xs text-gray-500 font-medium uppercase tracking-wider mb-1">{t('eta_card.bus', 'Bus')}</span>
-          <span className="text-base font-bold text-indigo-400">{showData.busNumber}</span>
+          <span className="block text-xs text-[#6B6B6B] font-medium uppercase tracking-wider mb-1">{t('eta_card.bus', 'Bus')}</span>
+          <span className="text-base font-bold text-[#E2231A]">{showData.busNumber}</span>
           {showData.lastUpdate && (
-            <span className="text-[10px] text-gray-500 mt-1">{t('eta_card.last_update', 'Updated')}: {new Date(showData.lastUpdate).toLocaleTimeString()}</span>
+            <span className="text-[10px] text-[#6B6B6B] mt-1">{t('eta_card.last_update', 'Updated')}: {new Date(showData.lastUpdate).toLocaleTimeString()}</span>
           )}
         </div>
       </div>
       <div className="w-full flex flex-row items-center justify-between gap-2">
         <div className="flex flex-col items-start">
-          <span className="block text-xs text-gray-500 font-medium uppercase tracking-wider mb-1">
-            <svg xmlns='http://www.w3.org/2000/svg' className='w-4 h-4 text-indigo-400 flex-shrink-0' fill='none' viewBox='0 0 24 24' stroke='currentColor'><path strokeLinecap='round' strokeLinejoin='round' strokeWidth={2} d='M17 17l-5-5m0 0l-5-5m5 5V3' /></svg>
+          <span className="block text-xs text-[#6B6B6B] font-medium uppercase tracking-wider mb-1">
+            <svg xmlns='http://www.w3.org/2000/svg' className='w-4 h-4 text-[#E2231A] flex-shrink-0' fill='none' viewBox='0 0 24 24' stroke='currentColor'><path strokeLinecap='round' strokeLinejoin='round' strokeWidth={2} d='M17 17l-5-5m0 0l-5-5m5 5V3' /></svg>
             {t('eta_card.next_stop', 'Next Stop')}
           </span>
-          <span className="text-base font-semibold text-gray-200">{showData.nextStop || '-'}</span>
+          <span className="text-base font-semibold text-white">{showData.nextStop || '-'}</span>
         </div>
         <div className="flex flex-col items-start">
-          <span className="block text-xs text-gray-500 font-medium uppercase tracking-wider mb-1">
-            <svg xmlns='http://www.w3.org/2000/svg' className='w-4 h-4 text-indigo-400 flex-shrink-0' fill='none' viewBox='0 0 24 24' stroke='currentColor'><path strokeLinecap='round' strokeLinejoin='round' strokeWidth={2} d='M17.657 16.657A8 8 0 1112 4v4l4 2-4 2v4a8 8 0 005.657-1.343z' /></svg>
+          <span className="block text-xs text-[#6B6B6B] font-medium uppercase tracking-wider mb-1">
+            <svg xmlns='http://www.w3.org/2000/svg' className='w-4 h-4 text-[#E2231A] flex-shrink-0' fill='none' viewBox='0 0 24 24' stroke='currentColor'><path strokeLinecap='round' strokeLinejoin='round' strokeWidth={2} d='M17.657 16.657A8 8 0 1112 4v4l4 2-4 2v4a8 8 0 005.657-1.343z' /></svg>
             {t('eta_card.location', 'Location')}
           </span>
-          <span className="text-base font-semibold text-gray-200">{showData.location || '-'}</span>
+          <span className="text-base font-semibold text-white">{showData.location || '-'}</span>
         </div>
       </div>
       <div className="w-full flex flex-row items-center justify-between gap-2 mt-1">
         <div className="flex flex-col items-start">
-          <span className="block text-xs text-gray-500 font-medium uppercase tracking-wider mb-1">
-            <svg xmlns='http://www.w3.org/2000/svg' className='w-4 h-4 text-indigo-400 flex-shrink-0' fill='none' viewBox='0 0 24 24' stroke='currentColor'><path strokeLinecap='round' strokeLinejoin='round' strokeWidth={2} d='M13 16h-1v-4h-1m4 4h-1v-4h-1' /></svg>
+          <span className="block text-xs text-[#6B6B6B] font-medium uppercase tracking-wider mb-1">
+            <svg xmlns='http://www.w3.org/2000/svg' className='w-4 h-4 text-[#E2231A] flex-shrink-0' fill='none' viewBox='0 0 24 24' stroke='currentColor'><path strokeLinecap='round' strokeLinejoin='round' strokeWidth={2} d='M13 16h-1v-4h-1m4 4h-1v-4h-1' /></svg>
             {t('eta_card.status', 'Status')}
           </span>
-          <span className="text-base font-semibold text-gray-200">{showData.status}</span>
+          <span className="text-base font-semibold text-white">{showData.status}</span>
         </div>
         <div className="flex flex-col items-start">
-          <span className="block text-xs text-gray-500 font-medium uppercase tracking-wider mb-1">
-            <svg xmlns='http://www.w3.org/2000/svg' className='w-4 h-4 text-indigo-400 flex-shrink-0' fill='none' viewBox='0 0 24 24' stroke='currentColor'><path strokeLinecap='round' strokeLinejoin='round' strokeWidth={2} d='M5 13l4 4L19 7' /></svg>
+          <span className="block text-xs text-[#6B6B6B] font-medium uppercase tracking-wider mb-1">
+            <svg xmlns='http://www.w3.org/2000/svg' className='w-4 h-4 text-[#E2231A] flex-shrink-0' fill='none' viewBox='0 0 24 24' stroke='currentColor'><path strokeLinecap='round' strokeLinejoin='round' strokeWidth={2} d='M5 13l4 4L19 7' /></svg>
             {t('eta_card.driver', 'Driver')}
           </span>
-          <span className="text-base font-semibold text-gray-200">{showData.driverName}</span>
+          <span className="text-base font-semibold text-white">{showData.driverName}</span>
         </div>
       </div>
       <div className="w-full flex flex-row gap-8 items-center justify-center mt-1">
         <div className="flex flex-col items-center">
-          <span className="text-gray-500 text-xs flex items-center gap-1">
-            <svg xmlns='http://www.w3.org/2000/svg' className='w-4 h-4 text-indigo-400 flex-shrink-0' fill='none' viewBox='0 0 24 24' stroke='currentColor'><path strokeLinecap='round' strokeLinejoin='round' strokeWidth={2} d='M13 16h-1v-4h-1m4 4h-1v-4h-1' /></svg>
+          <span className="text-[#6B6B6B] text-xs flex items-center gap-1">
+            <svg xmlns='http://www.w3.org/2000/svg' className='w-4 h-4 text-[#E2231A] flex-shrink-0' fill='none' viewBox='0 0 24 24' stroke='currentColor'><path strokeLinecap='round' strokeLinejoin='round' strokeWidth={2} d='M13 16h-1v-4h-1m4 4h-1v-4h-1' /></svg>
             {t('eta_card.avg_speed', 'Avg Speed')}
           </span>
-          <span className="text-base font-semibold text-gray-200">{showData.avgSpeed}</span>
+          <span className="text-base font-semibold text-white">{showData.avgSpeed}</span>
         </div>
       </div>
     </div>

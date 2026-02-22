@@ -214,11 +214,11 @@ const ProfilePage: React.FC = () => {
                             <img
                                 src={photoUrl || '/avatar-default.png'}
                                 alt="Profile"
-                                className="w-36 h-36 rounded-full object-cover border-4 border-indigo-400 shadow-2xl transition-transform group-hover:scale-105 bg-dark-secondary ring-4 ring-dark"
+                                className="w-36 h-36 rounded-full object-cover border-4 border-[#E2231A] shadow-2xl transition-transform group-hover:scale-105 bg-dark-secondary ring-4 ring-dark"
                                 style={{ boxShadow: '0 6px 32px 0 rgba(80,80,180,0.12)' }}
                             />
                             <button
-                                className="absolute bottom-2 right-2 bg-gradient-to-br from-indigo-500 to-purple-500 text-white rounded-full p-2 shadow-md cursor-pointer hover:scale-110 transition"
+                                className="absolute bottom-2 right-2 bg-gradient-to-br from-[#E2231A] to-[#CC1F17] text-white rounded-full p-2 shadow-md cursor-pointer hover:scale-110 transition"
                                 title={t('Upload Photo')}
                                 onClick={() => fileInputRef.current?.click()}
                                 disabled={uploading}
@@ -236,19 +236,19 @@ const ProfilePage: React.FC = () => {
                                 <div className="absolute left-1/2 -translate-x-1/2 bottom-[-2.5rem] w-44 flex flex-col items-center z-10">
                                     <div className="w-full h-2 bg-dark-secondary rounded-full overflow-hidden mb-1">
                                         <div
-                                            className="h-2 bg-gradient-to-r from-indigo-500 to-purple-500 rounded-full transition-all duration-200"
+                                            className="h-2 bg-gradient-to-r from-[#E2231A] to-[#CC1F17] rounded-full transition-all duration-200"
                                             style={{ width: `${uploadProgress}%` }}
                                         ></div>
                                     </div>
-                                    <div className="text-xs text-gray-200">
+                                    <div className="text-xs text-white">
                                         {t('Uploading...')} {uploadProgress.toFixed(0)}% {uploadTimeLeft && `| ${t('Time left')}: ${uploadTimeLeft}`}
                                     </div>
                                 </div>
                             )}
                             {showImageUrl && photoUrl && (
                                 <div className="absolute left-1/2 -translate-x-1/2 bottom-[-4.5rem] w-64 flex flex-col items-center z-20 bg-dark border border-dark-border rounded-xl shadow-lg p-2">
-                                    <div className="text-xs text-indigo-400 mb-1">{t('Image uploaded!')}</div>
-                                    <img src={photoUrl} alt="Uploaded preview" className="w-16 h-16 rounded-full object-cover border-2 border-indigo-400 mb-1" />
+                                    <div className="text-xs text-[#E2231A] mb-1">{t('Image uploaded!')}</div>
+                                    <img src={photoUrl} alt="Uploaded preview" className="w-16 h-16 rounded-full object-cover border-2 border-[#E2231A] mb-1" />
                                     <div className="flex items-center gap-2">
                                         <input
                                             className="text-xs bg-dark-card rounded px-1 py-0.5 border border-dark-border w-36 overflow-x-auto"
@@ -257,7 +257,7 @@ const ProfilePage: React.FC = () => {
                                             style={{ fontSize: '10px' }}
                                         />
                                         <button
-                                            className="text-xs px-2 py-1 bg-indigo-500 text-white rounded hover:bg-indigo-600"
+                                            className="text-xs px-2 py-1 bg-[#E2231A] text-white rounded hover:bg-[#CC1F17]"
                                             onClick={() => {
                                                 navigator.clipboard.writeText(photoUrl);
                                                 setCopied(true);
@@ -272,9 +272,9 @@ const ProfilePage: React.FC = () => {
                         <div className="mt-3 text-center">
                             <div className="text-2xl font-bold text-white">{firstName} {lastName}</div>
                             <div className="material-symbols-rounded text-base align-middle">{email}</div>
-                            <div className="mt-2 text-indigo-400 font-medium flex items-center justify-center gap-1">
+                            <div className="mt-2 text-[#E2231A] font-medium flex items-center justify-center gap-1">
                                 <span className="material-symbols-rounded text-base align-middle">Mo. </span>
-                                {phone || <span className="text-gray-500">{t('No phone')}</span>}
+                                {phone || <span className="text-[#6B6B6B]">{t('No phone')}</span>}
                             </div>
                         </div>
                     </div>
@@ -283,7 +283,7 @@ const ProfilePage: React.FC = () => {
                         {/* ...existing code... */}
                         <div className="flex gap-3">
                             <div className="flex-1">
-                                <label className="block font-medium mb-1 text-gray-200">{t('First Name')}</label>
+                                <label className="block font-medium mb-1 text-white">{t('First Name')}</label>
                                 <input
                                     className="input-modern w-full"
                                     value={firstName}
@@ -292,7 +292,7 @@ const ProfilePage: React.FC = () => {
                                 />
                             </div>
                             <div className="flex-1">
-                                <label className="block font-medium mb-1 text-gray-200">{t('Last Name')}</label>
+                                <label className="block font-medium mb-1 text-white">{t('Last Name')}</label>
                                 <input
                                     className="input-modern w-full"
                                     value={lastName}
@@ -301,7 +301,7 @@ const ProfilePage: React.FC = () => {
                                 />
                             </div>
                             <div className="flex-1">
-                                <label className="block font-medium mb-1 text-gray-200">{t('Email')}</label>
+                                <label className="block font-medium mb-1 text-white">{t('Email')}</label>
                                 <input
                                     className="input-modern w-full opacity-70 cursor-not-allowed"
                                     value={email}
@@ -315,7 +315,7 @@ const ProfilePage: React.FC = () => {
                         {/* Phone */}
                         <div className="flex gap-3">
                             <div className="flex-1">
-                                <label className="block font-medium mb-1 text-gray-200">{t('Phone')}</label>
+                                <label className="block font-medium mb-1 text-white">{t('Phone')}</label>
                                 <input
                                     className="input-modern w-full bg-dark/80 border border-dark-border rounded-xl"
                                     value={phone}
@@ -325,7 +325,7 @@ const ProfilePage: React.FC = () => {
                             </div>
                             <div className="flex items-end">
                                 <button
-                                    className="px-6 py-2 bg-indigo-600 text-white rounded-full hover:bg-indigo-700 transition font-semibold text-base"
+                                    className="px-6 py-2 bg-[#E2231A] text-white rounded-full hover:bg-[#CC1F17] transition font-semibold text-base"
                                     // eslint-disable-next-line react-hooks/exhaustive-deps
                                     onClick={useCallback(debounce(async () => {
                                         if (!user) return;
@@ -346,32 +346,32 @@ const ProfilePage: React.FC = () => {
                         {/* Address/Details */}
                         <div className="grid grid-cols-2 gap-3">
                             <div>
-                                <label className="block font-medium mb-1 text-gray-200">{t('Address')}</label>
+                                <label className="block font-medium mb-1 text-white">{t('Address')}</label>
                                 <input className="input-modern w-full mb-2 bg-dark/80 border border-dark-border rounded-xl" value={address} onChange={e => setAddress(e.target.value)} placeholder={t('Address')} />
                             </div>
                             <div>
-                                <label className="block font-medium mb-1 text-gray-200">{t('City')}</label>
+                                <label className="block font-medium mb-1 text-white">{t('City')}</label>
                                 <input className="input-modern w-full mb-2 bg-dark/80 border border-dark-border rounded-xl" value={city} onChange={e => setCity(e.target.value)} placeholder={t('City')} />
                             </div>
                             <div>
-                                <label className="block font-medium mb-1 text-gray-200">{t('State')}</label>
+                                <label className="block font-medium mb-1 text-white">{t('State')}</label>
                                 <input className="input-modern w-full mb-2 bg-dark/80 border border-dark-border rounded-xl" value={stateVal} onChange={e => setStateVal(e.target.value)} placeholder={t('State')} />
                             </div>
                             <div>
-                                <label className="block font-medium mb-1 text-gray-200">{t('ZIP')}</label>
+                                <label className="block font-medium mb-1 text-white">{t('ZIP')}</label>
                                 <input className="input-modern w-full mb-2 bg-dark/80 border border-dark-border rounded-xl" value={zip} onChange={e => setZip(e.target.value)} placeholder={t('ZIP')} />
                             </div>
                             <div>
-                                <label className="block font-medium mb-1 text-gray-200">{t('Date of Birth')}</label>
+                                <label className="block font-medium mb-1 text-white">{t('Date of Birth')}</label>
                                 <input className="input-modern w-full mb-2 bg-dark/80 border border-dark-border rounded-xl" value={dob} onChange={e => setDob(e.target.value)} placeholder={t('Date of Birth')} />
                             </div>
                             <div>
-                                <label className="block font-medium mb-1 text-gray-200">{t('Gender')}</label>
+                                <label className="block font-medium mb-1 text-white">{t('Gender')}</label>
                                 <input className="input-modern w-full mb-2 bg-dark/80 border border-dark-border rounded-xl" value={gender} onChange={e => setGender(e.target.value)} placeholder={t('Gender')} />
                             </div>
                         </div>
                         <button
-                            className="mt-2 px-6 py-2 bg-indigo-600 text-white rounded-full hover:bg-indigo-700 transition font-semibold w-fit self-end tracking-wide text-base"
+                            className="mt-2 px-6 py-2 bg-[#E2231A] text-white rounded-full hover:bg-[#CC1F17] transition font-semibold w-fit self-end tracking-wide text-base"
                             // eslint-disable-next-line react-hooks/exhaustive-deps
                             onClick={useCallback(debounce(async () => {
                                 if (!user) return;
@@ -388,7 +388,7 @@ const ProfilePage: React.FC = () => {
                                 {t('Update Details')}</span>
                         </button>
                         <div>
-                            <label className="block font-medium mb-1 text-gray-200">{t('Language')}</label>
+                            <label className="block font-medium mb-1 text-white">{t('Language')}</label>
                             <select
                                 className="input-modern w-full bg-dark/80 border border-dark-border rounded-xl"
                                 value={language}
@@ -399,7 +399,7 @@ const ProfilePage: React.FC = () => {
                             </select>
                         </div>
                         <button
-                            className="mt-6 px-12 py-3 bg-indigo-600 text-white rounded-2xl hover:bg-indigo-700 transition font-bold text-lg w-fit self-end flex items-center gap-3 tracking-tight"
+                            className="mt-6 px-12 py-3 bg-[#E2231A] text-white rounded-2xl hover:bg-[#CC1F17] transition font-bold text-lg w-fit self-end flex items-center gap-3 tracking-tight"
                             onClick={handleProfileSave}
                             disabled={loading}
                         >
@@ -411,7 +411,7 @@ const ProfilePage: React.FC = () => {
                 <hr className="my-12 border-dark-border" />
                 {/* Notification Preferences */}
                 <div className="bg-dark-card/70 rounded-2xl px-8 py-8 border border-dark-border mb-12">
-                    <h3 className="text-xl font-semibold mb-4 flex items-center gap-2 text-indigo-400">
+                    <h3 className="text-xl font-semibold mb-4 flex items-center gap-2 text-[#E2231A]">
                         <span className="material-symbols-rounded text-2xl">
                             {t('Notification Preferences')}</span>
                     </h3>
@@ -419,17 +419,17 @@ const ProfilePage: React.FC = () => {
                         <label className="flex items-center gap-2 cursor-pointer">
                             <input type="checkbox" checked={!!notificationPrefs.email} onChange={e => {
                                 setNotificationPrefs((p: any) => ({ ...p, email: e.target.checked }));
-                            }} className="accent-indigo-600 w-5 h-5" />
+                            }} className="accent-[#E2231A] w-5 h-5" />
                             <span>{t('Email Notifications')}</span>
                         </label>
                         <label className="flex items-center gap-2 cursor-pointer">
                             <input type="checkbox" checked={!!notificationPrefs.sms} onChange={e => {
                                 setNotificationPrefs((p: any) => ({ ...p, sms: e.target.checked }));
-                            }} className="accent-indigo-600 w-5 h-5" />
+                            }} className="accent-[#E2231A] w-5 h-5" />
                             <span>{t('SMS Notifications')}</span>
                         </label>
                         <button
-                            className="mt-3 px-7 py-2 bg-indigo-600 text-white rounded-full hover:bg-indigo-700 transition font-semibold w-fit tracking-wide text-base"
+                            className="mt-3 px-7 py-2 bg-[#E2231A] text-white rounded-full hover:bg-[#CC1F17] transition font-semibold w-fit tracking-wide text-base"
                             // eslint-disable-next-line react-hooks/exhaustive-deps
                             onClick={useCallback(debounce(async () => {
                                 if (!user) return;
@@ -453,7 +453,7 @@ const ProfilePage: React.FC = () => {
                             {t('Two-Factor Authentication')}</span>
                     </h3>
                     <div className="flex items-center gap-6">
-                        <span className={twoFAEnabled ? 'text-emerald-400 font-semibold flex items-center gap-1' : 'text-gray-500 flex items-center gap-1'}>
+                        <span className={twoFAEnabled ? 'text-emerald-400 font-semibold flex items-center gap-1' : 'text-[#6B6B6B] flex items-center gap-1'}>
                             <span className="material-symbols-rounded text-lg">{twoFAEnabled ? 'verified_user' : 'lock'}</span>
                             {twoFAEnabled ? t('Enabled') : t('Disabled')}
                         </span>
@@ -474,12 +474,12 @@ const ProfilePage: React.FC = () => {
                             {t('Activity Log')} </span>
                     </h3>
                     <div className="bg-dark-secondary/50 rounded-xl p-5 max-h-40 overflow-y-auto border border-dark-border">
-                        {activityLog.length === 0 && <div className="text-gray-500">No activity yet.</div>}
+                        {activityLog.length === 0 && <div className="text-[#6B6B6B]">No activity yet.</div>}
                         {activityLog.map((log, i) => (
                             <div key={i} className="text-sm mb-1 flex items-center gap-2">
-                                <span className="material-symbols-rounded text-base text-indigo-400">event</span>
+                                <span className="material-symbols-rounded text-base text-[#E2231A]">event</span>
                                 <span className="font-medium">{log.type}</span>
-                                <span className="text-gray-500">— {log.timestamp}</span>
+                                <span className="text-[#6B6B6B]">— {log.timestamp}</span>
                             </div>
                         ))}
                     </div>
@@ -531,7 +531,7 @@ const ProfilePage: React.FC = () => {
                                     </span>
                                     <h4 className="text-xl font-bold mb-2 text-red-600 text-center tracking-tight">{t('Confirm Account Deletion')}</h4>
                                     {/* Masked email display */}
-                                    <p className="mb-1 text-gray-200 text-center text-sm">
+                                    <p className="mb-1 text-white text-center text-sm">
                                         {(() => {
                                             if (!email) return null;
                                             const [name, domain] = email.split('@');
@@ -548,7 +548,7 @@ const ProfilePage: React.FC = () => {
                                         })()}
                                     </p>
                                     <button
-                                        className="mb-3 px-5 py-2 bg-indigo-600 text-white rounded-full hover:bg-indigo-700 transition font-semibold text-base"
+                                        className="mb-3 px-5 py-2 bg-[#E2231A] text-white rounded-full hover:bg-[#CC1F17] transition font-semibold text-base"
                                         onClick={async () => {
                                             try {
                                                 if (!user) return;
@@ -561,7 +561,7 @@ const ProfilePage: React.FC = () => {
                                     >
                                         {t('Send OTP')}
                                     </button>
-                                    <p className="mb-4 text-gray-200 text-center">Enter OTPs sent to your email and 2FA app to confirm account deletion.</p>
+                                    <p className="mb-4 text-white text-center">Enter OTPs sent to your email and 2FA app to confirm account deletion.</p>
                                     <input
                                         className="input-modern mb-2 w-full text-center focus:ring-2 focus:ring-red-400/60 bg-dark border border-dark-border rounded-xl text-white"
                                         value={emailOtp}
@@ -578,7 +578,7 @@ const ProfilePage: React.FC = () => {
                                     )}
                                     <div className="flex gap-4 mt-4 justify-center">
                                         <button
-                                            className="px-5 py-2 bg-dark-secondary text-gray-200 rounded hover:bg-dark-secondary transition"
+                                            className="px-5 py-2 bg-dark-secondary text-white rounded hover:bg-dark-secondary transition"
                                             onClick={() => setDeleteModal(false)}
                                             disabled={deleteLoading}
                                         >{t('Cancel')}</button>

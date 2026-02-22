@@ -28,9 +28,9 @@ const LoadingSpinner: React.FC<LoadingSpinnerProps> = ({
         <motion.div
           animate={{ rotate: 360 }}
           transition={{ duration: 1, repeat: Infinity, ease: "linear" }}
-          className={`${sizeClasses[size]} border-4 border-indigo-600 border-t-transparent rounded-full mx-auto mb-4`}
+          className={`${sizeClasses[size]} border-4 border-[#E2231A] border-t-transparent rounded-full mx-auto mb-4`}
         />
-        <p className="text-gray-400">{text}</p>
+        <p className="text-[#A0A0A0]">{text}</p>
       </div>
     </div>
   );

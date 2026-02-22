@@ -54,14 +54,14 @@ const AdminLostFound: React.FC = () => {
   return (
     <div className="min-h-screen bg-dark p-4 sm:p-8 relative">
       <div className="max-w-5xl mx-auto">
-        <h1 className="text-4xl font-extrabold mb-10 text-center text-transparent bg-clip-text bg-gradient-to-r from-indigo-600 via-green-500 to-teal-400 tracking-tight drop-shadow-lg">Lost &amp; Found Admin</h1>
+        <h1 className="text-4xl font-extrabold mb-10 text-center text-transparent bg-clip-text bg-gradient-to-r from-[#E2231A] via-green-500 to-teal-400 tracking-tight drop-shadow-lg">Lost &amp; Found Admin</h1>
         <div className="mb-8 flex flex-col xs:flex-row gap-2 xs:gap-3 items-center xs:justify-end w-full">
           <div className="flex flex-col xs:flex-row w-full xs:w-auto items-center gap-2 xs:gap-3">
-            <label className="font-bold text-gray-200 text-base xs:text-sm">Filter:</label>
+            <label className="font-bold text-white text-base xs:text-sm">Filter:</label>
             <select
               value={filterType}
               onChange={e => setFilterType(e.target.value as any)}
-              className="w-full xs:w-auto px-4 py-2 rounded-xl border border-dark-border focus:ring-2 focus:ring-indigo-500 bg-dark-card text-white text-base xs:text-sm"
+              className="w-full xs:w-auto px-4 py-2 rounded-xl border border-dark-border focus:ring-2 focus:ring-[#E2231A] bg-dark-card text-white text-base xs:text-sm"
             >
               <option value="all">All</option>
               <option value="lost">Lost</option>
@@ -70,26 +70,26 @@ const AdminLostFound: React.FC = () => {
           </div>
         </div>
         {loading ? (
-          <div className="flex items-center gap-2 text-gray-400 text-lg font-semibold"><Loader2 className="w-6 h-6 animate-spin flex-shrink-0" /> Loading items...</div>
+          <div className="flex items-center gap-2 text-[#A0A0A0] text-lg font-semibold"><Loader2 className="w-6 h-6 animate-spin flex-shrink-0" /> Loading items...</div>
         ) : error ? (
           <div className="flex items-center gap-2 text-red-500 text-lg font-semibold"><AlertTriangle className="w-5 h-5 flex-shrink-0" /> {error}</div>
         ) : (
           <div className="grid gap-8 grid-cols-1 md:grid-cols-2">
             {items.filter(item => filterType === 'all' ? true : item.type === filterType).length === 0 ? (
-              <div className="col-span-full text-center py-12 text-gray-500 bg-dark-card rounded-2xl border border-dark-border text-lg font-semibold">No items found.</div>
+              <div className="col-span-full text-center py-12 text-[#6B6B6B] bg-dark-card rounded-2xl border border-dark-border text-lg font-semibold">No items found.</div>
             ) : (
               items.filter(item => filterType === 'all' ? true : item.type === filterType).map(item => (
                 <div key={item.id} className="bg-dark-card rounded-2xl border border-dark-border p-6 sm:p-8 flex flex-col gap-4 mx-1 xs:mx-0 hover:scale-[1.02] transition-transform">
                   <div className="flex items-center justify-between mb-2 gap-2">
                     <div className="flex items-center gap-2">
-                      <span className={`inline-block px-4 py-1 rounded-full text-sm font-bold tracking-wide ${item.type === 'lost' ? 'bg-indigo-900/30 text-indigo-400' : 'bg-emerald-900/30 text-emerald-400'}`}>{item.type.toUpperCase()}</span>
+                      <span className={`inline-block px-4 py-1 rounded-full text-sm font-bold tracking-wide ${item.type === 'lost' ? 'bg-[#E2231A]/10 text-[#E2231A]' : 'bg-emerald-900/30 text-emerald-400'}`}>{item.type.toUpperCase()}</span>
                       <span className={`inline-block px-3 py-1 rounded text-xs font-semibold ${item.status === 'open' ? 'bg-amber-900/30 text-amber-400' : 'bg-emerald-900/30 text-emerald-400'}`}>{item.status}</span>
                     </div>
-                    <span className="text-gray-500 text-xs font-mono">{item.dateReported ? new Date(item.dateReported).toLocaleString() : ''}</span>
+                    <span className="text-[#6B6B6B] text-xs font-mono">{item.dateReported ? new Date(item.dateReported).toLocaleString() : ''}</span>
                   </div>
                   <div className="font-extrabold text-xl sm:text-2xl text-white mb-1 tracking-tight">{item.itemName}</div>
-                  <div className="text-gray-200 text-base mb-2 leading-relaxed font-medium">{item.description}</div>
-                  <div className="flex flex-wrap gap-2 text-xs text-gray-500 mb-2">
+                  <div className="text-white text-base mb-2 leading-relaxed font-medium">{item.description}</div>
+                  <div className="flex flex-wrap gap-2 text-xs text-[#6B6B6B] mb-2">
                     {item.category && <span className="bg-dark-secondary px-3 py-1 rounded font-semibold">{item.category}</span>}
                     {item.color && <span className="bg-dark-secondary px-3 py-1 rounded font-semibold">{item.color}</span>}
                     {item.brand && <span className="bg-dark-secondary px-3 py-1 rounded font-semibold">{item.brand}</span>}
@@ -97,7 +97,7 @@ const AdminLostFound: React.FC = () => {
                   </div>
                   <div className="flex flex-col sm:flex-row gap-3 mt-auto pt-3 border-t border-dashed border-dark-border">
                     <button
-                      className="flex-1 flex items-center justify-center gap-2 bg-gradient-to-r from-green-400 to-indigo-400 hover:from-green-500 hover:to-indigo-500 text-white px-4 py-2 rounded-xl font-bold shadow-lg transition disabled:opacity-50 disabled:cursor-not-allowed text-base"
+                      className="flex-1 flex items-center justify-center gap-2 bg-gradient-to-r from-green-400 to-[#CC1F17] hover:from-green-500 hover:to-[#CC1F17] text-white px-4 py-2 rounded-xl font-bold shadow-lg transition disabled:opacity-50 disabled:cursor-not-allowed text-base"
                       disabled={item.status === 'returned' || item.status === 'closed' || actionLoading === item.id}
                       onClick={() => handleMarkFound(item.id)}
                     >
