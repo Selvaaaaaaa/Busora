@@ -15,7 +15,7 @@ const Footer: React.FC = () => {
             {t('footer.brand_title', 'Busora')}
           </h3>
           <p className="text-sm text-gray-400 leading-relaxed">
-            {t('footer.brand_desc', 'Smart, safe & rewarding bus journeys for the future of public transit. We connect cities and communities efficiently.')}
+            {t('footer.brand_desc', 'Smart and safe bus journeys for the future of public transit. We connect cities and communities efficiently.')}
           </p>
         </div>
 

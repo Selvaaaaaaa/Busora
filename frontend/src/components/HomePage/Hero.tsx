@@ -7,7 +7,7 @@ import { useTranslation } from "react-i18next";
 import { Canvas } from "@react-three/fiber";
 import { Environment } from "@react-three/drei";
 import { motion } from "framer-motion";
-import { MapPin, Shield, Clock, Award } from "lucide-react";
+import { MapPin, Shield, Clock } from "lucide-react";
 import { FittedBus } from "../3D/AnimatedBus";
 import { useAuth } from "../../contexts/AuthContext";
 import { Link } from "react-router-dom";
@@ -211,28 +211,6 @@ function Hero() {
         ),
       },
     },
-    {
-      icon: Award,
-      title: t('hero.feature_rewards', 'Rewards & Community'),
-      description: t('hero.feature_rewards_desc', 'Earn points for eco-friendly travel, redeem benefits, and join a safe commuter community.'),
-      color: "from-purple-600 to-pink-400",
-      modal: {
-        heading: t('hero.feature_rewards_modal_title', 'Rewards & Community'),
-        content: (
-          <>
-            <p className="mb-3 text-base text-gray-200">
-              Join India&apos;s most vibrant commuter community! Earn points for every eco-friendly ride, unlock exclusive rewards, and connect with fellow travelers. Busora is more than a transit app—it&apos;s a movement for smarter, greener, and safer journeys.
-            </p>
-            <ul className="list-disc list-inside text-sm text-gray-400 mb-2">
-              <li>Points for every ride and green action</li>
-              <li>Redeem rewards and special offers</li>
-              <li>Community events, safety tips, and more</li>
-            </ul>
-            <div className="mt-2 text-xs text-purple-700 font-semibold">Ride together. Grow together.</div>
-          </>
-        ),
-      },
-    },
   ];
 
 
@@ -261,15 +239,13 @@ function Hero() {
             {t('hero.brand_title', 'Busora')}
           </h1>
           <span className="text-base font-medium text-indigo-400 block mb-3">
-            {t('hero.brand_subtitle', 'Smart, Safe & Rewarding Bus Journeys')}
+            {t('hero.brand_subtitle', 'Smart & Safe Bus Journeys')}
           </span>
           <p className="text-sm text-gray-400 leading-relaxed max-w-md">
             {t('hero.brand_desc', "Experience India's next-gen transit platform:")}{' '}
             <span className="text-indigo-400 font-medium">{t('hero.brand_live_tracking', 'Live Tracking')}</span>,{' '}
             <span className="text-red-400 font-medium">{t('hero.brand_sos_safety', 'SOS Safety')}</span>,{' '}
-            <span className="text-emerald-400 font-medium">{t('hero.brand_smart_analytics', 'Smart Analytics')}</span>,{' '}
-            {t('hero.brand_and', 'and')}{' '}
-            <span className="text-purple-400 font-medium">{t('hero.brand_rewards', 'Rewards')}</span>.
+            <span className="text-emerald-400 font-medium">{t('hero.brand_smart_analytics', 'Smart Analytics')}</span>.
           </p>
           <div className="flex flex-col gap-3 mt-6 w-full">
             {user ? (
@@ -467,15 +443,13 @@ function Hero() {
                 {t('hero.brand_title', 'Busora')}
               </h1>
               <span className="text-xl font-medium text-indigo-400 block">
-                {t('hero.brand_subtitle', 'Smart, Safe & Rewarding Bus Journeys')}
+                {t('hero.brand_subtitle', 'Smart & Safe Bus Journeys')}
               </span>
               <p className="text-base text-gray-400 leading-relaxed max-w-lg">
                 {t('hero.brand_desc', "Experience India's next-gen transit platform:")}{' '}
                 <span className="text-indigo-400 font-medium">{t('hero.brand_live_tracking', 'Live Tracking')}</span>,{' '}
                 <span className="text-red-400 font-medium">{t('hero.brand_sos_safety', 'SOS Safety')}</span>,{' '}
-                <span className="text-emerald-400 font-medium">{t('hero.brand_smart_analytics', 'Smart Analytics')}</span>,{' '}
-                {t('hero.brand_and', 'and')}{' '}
-                <span className="text-purple-400 font-medium">{t('hero.brand_rewards', 'Rewards')}</span>.
+                <span className="text-emerald-400 font-medium">{t('hero.brand_smart_analytics', 'Smart Analytics')}</span>.
               </p>
             </motion.div>
 
@@ -539,9 +513,9 @@ function Hero() {
           transition={{ duration: 0.7, delay: 0.5 }}
           className="mt-20 bg-dark-card rounded-2xl border border-dark-border overflow-hidden"
         >
-          <div className="grid md:grid-cols-5">
+          <div className="grid md:grid-cols-4">
             {/* Tabs List */}
-            <div className="col-span-2 flex flex-col border-r border-dark-border">
+            <div className="col-span-1 flex flex-col border-r border-dark-border">
               {features.map((feature, index) => (
                 <button
                   key={index}
@@ -645,7 +619,7 @@ function Hero() {
             <img src="/logo.png" alt="Busora Logo" className="h-8 w-auto object-contain flex-shrink-0 mb-2" />
             <h3 className="text-base font-bold text-white mb-2">{t('footer.brand_title', 'Busora')}</h3>
             <p className="text-sm leading-relaxed">
-              {t('footer.brand_desc', 'Smart, safe & rewarding bus journeys for the future of public transit. We connect cities and communities efficiently.')}
+              {t('footer.brand_desc', 'Smart and safe bus journeys for the future of public transit. We connect cities and communities efficiently.')}
             </p>
           </div>
 

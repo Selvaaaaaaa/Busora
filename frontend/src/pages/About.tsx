@@ -29,12 +29,6 @@ function About() {
       desc: t("about_features_analytics_desc", "Personalized trip insights, crowd prediction, and carbon footprint tracking."),
       color: "from-emerald-500 to-teal-500",
     },
-    {
-      icon: "🏆",
-      title: t("about_features_rewards_title", "Rewards"),
-      desc: t("about_features_rewards_desc", "Earn points and badges for sustainable travel choices."),
-      color: "from-purple-500 to-pink-500",
-    },
   ];
 
   // Set lang attribute for Unicode font support
@@ -80,12 +74,11 @@ function About() {
           </h1>
           <p className="text-lg md:text-xl text-gray-700 font-medium leading-relaxed">
             <span className="font-semibold text-blue-700">YatraOne</span> {t("about_hero_desc1", "is a next-generation public transportation platform designed for")}
-            <span className="text-emerald-700 font-semibold">{t("about_hero_safety", "safety")}</span>,
-            <span className="text-purple-700 font-semibold">{t("about_hero_efficiency", "efficiency")}</span>,
-            {t("about_hero_and", "and")}
-            <span className="text-blue-700 font-semibold">{t("about_hero_sustainability", "sustainability")}</span>.
+            <span className="text-emerald-700 font-semibold">{t("about_hero_safety", "safety")}</span>
+            {t("about_hero_and", " and ")}
+            <span className="text-purple-700 font-semibold">{t("about_hero_efficiency", "efficiency")}</span>.
             <br />
-            {t("about_hero_desc2", "With smart technology, we aim to transform everyday commutes into smoother, safer, and more rewarding journeys.")}
+            {t("about_hero_desc2", "With smart technology, we aim to transform everyday commutes into smoother and safer journeys.")}
           </p>
           <div className="mt-4 text-sm text-gray-500">{t("about_today", "Today is")}: {formattedDate}</div>
         </div>
@@ -107,7 +100,7 @@ function About() {
               {t("about_mission_title", "Our Mission")}
             </h2>
             <p className="text-gray-700 leading-relaxed">
-              {t("about_mission_desc", "To empower commuters with real-time tracking, reliable safety systems, and personalized rewards. Every feature we build is focused on making your journey not just efficient4but rewarding.")}
+              {t("about_mission_desc", "To empower commuters with real-time tracking and reliable safety systems. Every feature we build is focused on making your journey not just efficient but safer.")}
             </p>
           </div>
         </div>
@@ -119,7 +112,7 @@ function About() {
           <h2 className="text-3xl font-bold text-center text-blue-700 mb-12">
             {t("about_features_title", "What We Offer")}
           </h2>
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-8">
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
             {features.map((f, i) => (
               <div
                 key={i}
@@ -147,7 +140,7 @@ function About() {
             {t("about_why_title", "Why Choose YatraOne?")}
           </h2>
           <p className="text-gray-700 leading-relaxed text-lg">
-            {t("about_why_desc", "Unlike traditional transport apps, YatraOne combines safety, rewards, and analytics to create a truly holistic travel experience. From your first ride of the day to the last, our platform ensures peace of mind and a sense of contribution4towards both your personal journey and the planet.")}
+            {t("about_why_desc", "Unlike traditional transport apps, YatraOne combines safety and analytics to create a truly holistic travel experience. From your first ride of the day to the last, our platform ensures peace of mind and complete travel efficiency.")}
           </p>
         </div>
       </section>
