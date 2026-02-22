@@ -2,8 +2,12 @@
 import { defineConfig } from 'vite';
 import react from '@vitejs/plugin-react';
 import { VitePWA } from 'vite-plugin-pwa';
+import type { ManifestOptions } from 'vite-plugin-pwa';
 import fs from 'fs';
 import path from 'path';
+import manifest from './pwa-manifest.json';
+
+const pwaManifest = manifest as Partial<ManifestOptions>;
 
 
 // LOCAL DEV: Use HTTPS only if certs exist, else fallback to HTTP
@@ -24,7 +28,7 @@ export default defineConfig({
     VitePWA({
       registerType: 'autoUpdate',
       includeAssets: ['favicon.ico', 'logo.webp', 'robots.txt'],
-      manifest: require('./pwa-manifest.json'),
+      manifest: pwaManifest,
       workbox: {
         globPatterns: ['**/*.{js,css,html,webp,png,svg,ico,json}'],
         runtimeCaching: [

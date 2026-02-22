@@ -22,6 +22,15 @@ import NotificationBell from '../notification/NotificationBell';
 import LanguageSelector from './LanguageSelector';
 import logo from '/logo.png';
 
+const getInitial = (user: any): string => {
+  if (user?.displayName) return user.displayName.charAt(0).toUpperCase();
+  if (user?.name) return user.name.charAt(0).toUpperCase();
+  if (user?.firstName) return user.firstName.charAt(0).toUpperCase();
+  if (user?.email) return user.email.charAt(0).toUpperCase();
+  if (user?.role === 'admin') return 'A';
+  return 'U';
+};
+
 const Navbar: React.FC = () => {
   const [isOpen, setIsOpen] = useState(false);
   const [showProfileMenu, setShowProfileMenu] = useState(false);
@@ -79,7 +88,7 @@ const Navbar: React.FC = () => {
                   key={item.path}
                   to={item.path}
                   className={`flex items-center space-x-2 px-3 py-2 rounded-md text-sm font-medium transition-colors ${isActivePath(item.path)
-                    ? 'text-indigo-400 bg-dark-card'
+                    ? 'text-redbus bg-dark-card'
                     : 'text-gray-400 hover:text-white hover:bg-dark-card'
                     }`}
                 >
@@ -104,11 +113,19 @@ const Navbar: React.FC = () => {
                 onClick={() => setShowProfileMenu(!showProfileMenu)}
                 className="flex items-center space-x-2 text-gray-200 hover:text-white transition-colors"
               >
-                <img
-                  src={user.photoUrl || user.avatar || `https://images.pexels.com/photos/220453/pexels-photo-220453.jpeg?auto=compress&cs=tinysrgb&w=40&h=40&dpr=2`}
-                  alt={user.firstName}
-                  className="w-8 h-8 rounded-full border-2 border-dark-border object-cover flex-shrink-0"
-                />
+                {user.photoUrl || user.avatar ? (
+                  <img
+                    src={user.photoUrl || user.avatar}
+                    alt={user.firstName}
+                    className="w-8 h-8 rounded-full border-2 border-dark-border object-cover flex-shrink-0"
+                  />
+                ) : (
+                  <div className="w-8 h-8 rounded-full bg-[#E2231A] flex items-center justify-center flex-shrink-0 border-2 border-dark-border">
+                    <span className="text-white font-bold text-sm select-none">
+                      {getInitial(user)}
+                    </span>
+                  </div>
+                )}
                 <span className="hidden sm:block text-sm font-medium">
                   {user.firstName}
                 </span>
@@ -182,7 +199,7 @@ const Navbar: React.FC = () => {
                     to={item.path}
                     onClick={() => setIsOpen(false)}
                     className={`flex items-center space-x-3 px-3 py-2 rounded-md text-base font-medium transition-colors ${isActivePath(item.path)
-                      ? 'text-indigo-400 bg-dark-card'
+                      ? 'text-redbus bg-dark-card'
                       : 'text-gray-400 hover:text-white hover:bg-dark-card'
                       }`}
                   >

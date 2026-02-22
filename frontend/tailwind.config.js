@@ -10,6 +10,7 @@ export default {
           secondary: '#1a2233',
           border: '#2a3346',
         },
+        redbus: '#E2231A',
       },
     },
   },

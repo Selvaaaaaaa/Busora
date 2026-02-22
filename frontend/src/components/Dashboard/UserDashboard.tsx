@@ -17,6 +17,15 @@ import { busAPI, achievementsAPI, userDashboardAnalyticsAPI } from '../../lib/ap
 import { sosAPI } from '../../lib/api';
 import { Link } from 'react-router-dom';
 
+const getInitial = (user: any): string => {
+  if (user?.displayName) return user.displayName.charAt(0).toUpperCase();
+  if (user?.name) return user.name.charAt(0).toUpperCase();
+  if (user?.firstName) return user.firstName.charAt(0).toUpperCase();
+  if (user?.email) return user.email.charAt(0).toUpperCase();
+  if (user?.role === 'admin') return 'A';
+  return 'U';
+};
+
 const UserDashboard: React.FC = () => {
   const { t } = useTranslation();
   const { user } = useAuth();
@@ -127,7 +136,7 @@ const UserDashboard: React.FC = () => {
           {/* Modern, dark SOS Button */}
           <button
             onClick={() => setShowSOS(true)}
-            className="w-14 h-14 flex items-center justify-center rounded-xl bg-red-600 hover:bg-red-700 text-white transition-colors focus:outline-none focus:ring-2 focus:ring-red-500 relative group"
+            className="w-14 h-14 flex items-center justify-center rounded-xl bg-redbus hover:opacity-90 text-white transition-colors focus:outline-none focus:ring-2 focus:ring-redbus relative group"
             title={t('Send SOS')}
           >
             <AlertTriangle className="w-6 h-6 flex-shrink-0" />
@@ -177,7 +186,7 @@ const UserDashboard: React.FC = () => {
                   />
                   <button
                     type="submit"
-                    className="w-full flex items-center justify-center gap-2 px-4 py-2 bg-red-600 hover:bg-red-700 text-white rounded-lg font-semibold text-base disabled:opacity-60"
+                    className="w-full flex items-center justify-center gap-2 px-4 py-2 bg-redbus hover:opacity-90 text-white rounded-lg font-semibold text-base disabled:opacity-60"
                     disabled={sosSending}
                   >
                     <Send className="w-4 h-4 flex-shrink-0" /> {sosSending ? t('Sending...') : t('Send SOS')}
@@ -281,15 +290,15 @@ const UserDashboard: React.FC = () => {
           className="bg-dark-card border border-dark-border rounded-xl p-6 flex flex-col sm:flex-row items-center gap-4"
         >
           <div className="flex items-center gap-4 flex-1">
-            {user?.photoUrl ? (
+            {user?.photoUrl || user?.avatar ? (
               <img
-                src={user.photoUrl}
-                alt={user.firstName || 'User'}
+                src={user?.photoUrl || user?.avatar}
+                alt={user?.firstName || 'User'}
                 className="rounded-full border-2 border-dark-border h-12 w-12 object-cover flex-shrink-0"
               />
             ) : (
-              <div className="rounded-full border-2 border-dark-border h-12 w-12 bg-dark-secondary flex items-center justify-center flex-shrink-0 text-white font-bold text-lg">
-                {user?.firstName?.[0] ?? 'U'}
+              <div className="rounded-full border-2 border-dark-border h-12 w-12 bg-redbus flex items-center justify-center flex-shrink-0 text-white font-bold text-lg">
+                {getInitial(user)}
               </div>
             )}
             <div>
