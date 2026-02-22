@@ -5,7 +5,7 @@ plugins {
 }
 
 android {
-    namespace = "com.example.YatraOne"
+    namespace = "com.example.Busora"
     compileSdk = flutter.compileSdkVersion
     ndkVersion = flutter.ndkVersion
 
@@ -21,7 +21,7 @@ android {
     }
 
     defaultConfig {
-        applicationId = "com.example.YatraOne"
+        applicationId = "com.example.Busora"
         minSdk = flutter.minSdkVersion
         targetSdk = flutter.targetSdkVersion
         versionCode = flutter.versionCode

@@ -28,7 +28,7 @@ const FeedbackForm: React.FC = () => {
   const { t } = useTranslation();
   // Floating label class helper
   const floatingLabelClass = (value: string) =>
-    `absolute left-10 transition-all duration-200 pointer-events-none ${value ? '-top-2 text-sm text-emerald-400' : 'top-3 text-gray-500 text-base'
+    `absolute left-10 transition-all duration-200 pointer-events-none ${value ? '-top-2 text-sm text-emerald-400' : 'top-3 text-[#6B6B6B] text-base'
     }`;
 
   // Debounced submit handler
@@ -95,12 +95,12 @@ const FeedbackForm: React.FC = () => {
               <div className={`h-2 w-8 rounded-full bg-emerald-500 transition-all`} />
             </div>
             <h2 className="text-3xl font-bold text-white">{t('feedbackform_title', 'Submit Feedback')}</h2>
-            <p className="mt-2 text-gray-400">{t('feedbackform_subtitle', 'We value your feedback to improve our service')}</p>
+            <p className="mt-2 text-[#A0A0A0]">{t('feedbackform_subtitle', 'We value your feedback to improve our service')}</p>
           </div>
 
           <form onSubmit={handleSubmit} className="space-y-6">
             <div className="relative">
-              <List className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-500 w-5 h-5 flex-shrink-0" />
+              <List className="absolute left-3 top-1/2 transform -translate-y-1/2 text-[#6B6B6B] w-5 h-5 flex-shrink-0" />
               <select
                 className={`w-full pl-10 pr-4 py-3 border ${type ? 'border-emerald-500' : 'border-dark-border'} rounded-lg focus:ring-2 focus:ring-emerald-500 focus:border-emerald-500 bg-dark text-white transition-colors appearance-none ${loading ? 'opacity-60 cursor-not-allowed' : ''}`}
                 value={type}
@@ -118,12 +118,12 @@ const FeedbackForm: React.FC = () => {
                 <option value="safety">🛡️ {t('feedbackform_type_safety', 'Safety')}</option>
                 <option value="other">📝 {t('feedbackform_type_other', 'Other')}</option>
               </select>
-              <span className="absolute right-3 top-1/2 -translate-y-1/2 pointer-events-none text-gray-500">▼</span>
+              <span className="absolute right-3 top-1/2 -translate-y-1/2 pointer-events-none text-[#6B6B6B]">▼</span>
             </div>
 
             <div className="relative">
               <label className={floatingLabelClass(subject)}>{t('feedbackform_subject_label', 'Subject *')}</label>
-              <Mail className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-500 w-5 h-5 flex-shrink-0" />
+              <Mail className="absolute left-3 top-1/2 transform -translate-y-1/2 text-[#6B6B6B] w-5 h-5 flex-shrink-0" />
               <input
                 type="text"
                 className={`w-full pl-10 pr-4 py-3 border ${subject.length > 0 ? 'border-emerald-500' : 'border-dark-border'} rounded-lg focus:ring-2 focus:ring-emerald-500 focus:border-emerald-500 bg-dark text-white transition-colors pr-20 ${loading ? 'opacity-60 cursor-not-allowed' : ''}`}
@@ -134,11 +134,11 @@ const FeedbackForm: React.FC = () => {
                 maxLength={subjectLimit}
                 disabled={loading}
               />
-              <span className="absolute right-3 top-1/2 -translate-y-1/2 text-xs text-gray-500">{subject.length}/{subjectLimit}</span>
+              <span className="absolute right-3 top-1/2 -translate-y-1/2 text-xs text-[#6B6B6B]">{subject.length}/{subjectLimit}</span>
             </div>
             <div className="relative">
               <label className={floatingLabelClass(message)}>{t('feedbackform_message_label', 'Message *')}</label>
-              <MessageCircle className="absolute left-3 top-4 text-gray-500 w-5 h-5 flex-shrink-0" />
+              <MessageCircle className="absolute left-3 top-4 text-[#6B6B6B] w-5 h-5 flex-shrink-0" />
               <textarea
                 className={`w-full pl-10 pr-4 py-3 border ${message.length > 0 ? 'border-emerald-500' : 'border-dark-border'} rounded-lg focus:ring-2 focus:ring-emerald-500 focus:border-emerald-500 bg-dark text-white transition-colors pr-20 ${loading ? 'opacity-60 cursor-not-allowed' : ''}`}
                 value={message}
@@ -149,7 +149,7 @@ const FeedbackForm: React.FC = () => {
                 maxLength={messageLimit}
                 disabled={loading}
               />
-              <span className="absolute right-3 bottom-3 text-xs text-gray-500">{message.length}/{messageLimit}</span>
+              <span className="absolute right-3 bottom-3 text-xs text-[#6B6B6B]">{message.length}/{messageLimit}</span>
             </div>
             <motion.button
               type="submit"
@@ -166,7 +166,7 @@ const FeedbackForm: React.FC = () => {
           <div className="mt-6 text-center">
             <button
               onClick={() => navigate('/dashboard')}
-              className="inline-block px-6 py-2 bg-dark-secondary text-gray-200 rounded-lg font-medium hover:bg-dark-secondary transition-colors border border-dark-border mt-2"
+              className="inline-block px-6 py-2 bg-dark-secondary text-white rounded-lg font-medium hover:bg-dark-secondary transition-colors border border-dark-border mt-2"
             >
               &larr; {t('feedbackform_back_dashboard', 'Back to Dashboard')}
             </button>
@@ -174,7 +174,7 @@ const FeedbackForm: React.FC = () => {
         </motion.div>
       </div>
       {/* Footer */}
-      <footer className="w-full bg-dark text-gray-400 py-6 mt-auto">
+      <footer className="w-full bg-dark text-[#A0A0A0] py-6 mt-auto">
         <div className="max-w-7xl mx-auto px-4 flex flex-col md:flex-row items-center justify-between gap-4">
           <span className="text-sm">© {new Date().getFullYear()} Busora. All rights reserved.</span>
           <div className="flex gap-6 text-sm">

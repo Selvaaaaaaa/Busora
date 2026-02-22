@@ -18,8 +18,6 @@ export interface User {
   createdAt: string;
   lastLogin?: string;
   isActive: boolean;
-  points: number;
-  level: number;
   driverVerified?: boolean;
   twoFAEnabled?: boolean;
   /**
@@ -40,7 +38,6 @@ export interface NotificationPreferences {
   push: boolean;
   sms: boolean;
   busUpdates: boolean;
-  rewards: boolean;
   lostFound: boolean;
 }
 
@@ -165,73 +162,21 @@ export interface ContactInfo {
   anonymous: boolean;
 }
 
-// Rewards Types
-export interface Achievement {
-  id: string;
-  name: string;
-  description: string;
-  icon: string;
-  points: number;
-  category: 'travel' | 'feedback' | 'community' | 'sustainability' | 'loyalty';
-  requirements: AchievementRequirement[];
-  rarity: 'common' | 'rare' | 'epic' | 'legendary';
-}
-
-export interface AchievementRequirement {
-  type: string;
-  value: number;
-  description: string;
-}
-
-export interface UserAchievement {
-  userId: string;
-  achievementId: string;
-  unlockedAt: string;
-  progress: number;
-  isCompleted: boolean;
-}
-
-export interface Reward {
-  id: string;
-  name: string;
-  description: string;
-  cost: number;
-  category: 'discount' | 'free_ride' | 'merchandise' | 'priority' | 'exclusive';
-  imageUrl?: string;
-  validUntil?: string;
-  isActive: boolean;
-  stock?: number;
-  termsAndConditions: string[];
-}
-
-export interface UserReward {
-  id: string;
-  userId: string;
-  rewardId: string;
-  redeemedAt: string;
-  usedAt?: string;
-  expiresAt?: string;
-  status: 'active' | 'used' | 'expired';
-  redemptionCode: string;
-}
-
 // Notification Types
 export interface Notification {
   id: string;
   userId: string;
   type:
-    | 'info'
-    | 'warning'
-    | 'success'
-    | 'error'
-    | 'achievement'
-    | 'reward'
-    | 'sos'
-    | 'incident'
-    | 'admin-action'
-    | 'system'
-    | 'bus-update'
-    | 'reminder';
+  | 'info'
+  | 'warning'
+  | 'success'
+  | 'error'
+  | 'sos'
+  | 'incident'
+  | 'admin-action'
+  | 'system'
+  | 'bus-update'
+  | 'reminder';
   title: string;
   message: string;
   actionUrl?: string;

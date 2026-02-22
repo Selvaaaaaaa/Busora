@@ -381,6 +381,7 @@ const ProfilePage: React.FC = () => {
                     {/* Sidebar Card */}
                     <div className="w-full md:w-1/3 flex flex-col items-center bg-dark-card rounded-2xl border border-dark-border py-6 px-3 mb-4 md:mb-0">
                         <div className="relative group mb-2">
+<<<<<<< HEAD
                             {profileData.photoURL ? (
                                 <img
                                     src={profileData.photoURL}
@@ -398,6 +399,17 @@ const ProfilePage: React.FC = () => {
 
                             <button
                                 type="button"
+=======
+                            <img
+                                src={photoUrl || '/avatar-default.png'}
+                                alt="Profile"
+                                className="w-36 h-36 rounded-full object-cover border-4 border-[#E2231A] shadow-2xl transition-transform group-hover:scale-105 bg-dark-secondary ring-4 ring-dark"
+                                style={{ boxShadow: '0 6px 32px 0 rgba(80,80,180,0.12)' }}
+                            />
+                            <button
+                                className="absolute bottom-2 right-2 bg-gradient-to-br from-[#E2231A] to-[#CC1F17] text-white rounded-full p-2 shadow-md cursor-pointer hover:scale-110 transition"
+                                title={t('Upload Photo')}
+>>>>>>> 0498273fb9cb693db4ecfad7ef3f370e178a1b19
                                 onClick={() => fileInputRef.current?.click()}
                                 disabled={photoUploading}
                                 className="absolute bottom-2 right-2 bg-gradient-to-br from-redbus to-[#CC1F17] text-white rounded-full p-2 shadow-md cursor-pointer hover:scale-110 transition disabled:opacity-50 disabled:cursor-not-allowed"
@@ -415,15 +427,52 @@ const ProfilePage: React.FC = () => {
                                 style={{ display: 'none' }}
                                 onChange={handlePhotoUpload}
                             />
+<<<<<<< HEAD
 
                             {photoError && (
                                 <div className="bg-[#E2231A]/10 border border-[#E2231A]/20 rounded-lg px-2 py-1 mt-2 text-[#E2231A] text-[10px] text-center">
                                     ✕ {photoError}
+=======
+                            {uploading && (
+                                <div className="absolute left-1/2 -translate-x-1/2 bottom-[-2.5rem] w-44 flex flex-col items-center z-10">
+                                    <div className="w-full h-2 bg-dark-secondary rounded-full overflow-hidden mb-1">
+                                        <div
+                                            className="h-2 bg-gradient-to-r from-[#E2231A] to-[#CC1F17] rounded-full transition-all duration-200"
+                                            style={{ width: `${uploadProgress}%` }}
+                                        ></div>
+                                    </div>
+                                    <div className="text-xs text-white">
+                                        {t('Uploading...')} {uploadProgress.toFixed(0)}% {uploadTimeLeft && `| ${t('Time left')}: ${uploadTimeLeft}`}
+                                    </div>
+                                </div>
+                            )}
+                            {showImageUrl && photoUrl && (
+                                <div className="absolute left-1/2 -translate-x-1/2 bottom-[-4.5rem] w-64 flex flex-col items-center z-20 bg-dark border border-dark-border rounded-xl shadow-lg p-2">
+                                    <div className="text-xs text-[#E2231A] mb-1">{t('Image uploaded!')}</div>
+                                    <img src={photoUrl} alt="Uploaded preview" className="w-16 h-16 rounded-full object-cover border-2 border-[#E2231A] mb-1" />
+                                    <div className="flex items-center gap-2">
+                                        <input
+                                            className="text-xs bg-dark-card rounded px-1 py-0.5 border border-dark-border w-36 overflow-x-auto"
+                                            value={photoUrl}
+                                            readOnly
+                                            style={{ fontSize: '10px' }}
+                                        />
+                                        <button
+                                            className="text-xs px-2 py-1 bg-[#E2231A] text-white rounded hover:bg-[#CC1F17]"
+                                            onClick={() => {
+                                                navigator.clipboard.writeText(photoUrl);
+                                                setCopied(true);
+                                                setTimeout(() => setCopied(false), 1500);
+                                            }}
+                                        >{copied ? t('Copied!') : t('Copy Link')}</button>
+                                    </div>
+>>>>>>> 0498273fb9cb693db4ecfad7ef3f370e178a1b19
                                 </div>
                             )}
                         </div>
                         {/* Remove manual URL input and update button, now handled by upload */}
                         <div className="mt-3 text-center">
+<<<<<<< HEAD
                             <div className="text-2xl font-bold text-white">{profileData.name}</div>
                             <div className="flex items-center justify-center gap-1 text-[#A0A0A0] text-sm mt-1">
                                 <span className="material-symbols-rounded text-base">mail</span>
@@ -432,6 +481,13 @@ const ProfilePage: React.FC = () => {
                             <div className="mt-2 text-redbus font-medium flex items-center justify-center gap-1">
                                 <span className="material-symbols-rounded text-base">call</span>
                                 {profileData.phone || <span className="text-[#6B6B6B]">{t('No phone')}</span>}
+=======
+                            <div className="text-2xl font-bold text-white">{firstName} {lastName}</div>
+                            <div className="material-symbols-rounded text-base align-middle">{email}</div>
+                            <div className="mt-2 text-[#E2231A] font-medium flex items-center justify-center gap-1">
+                                <span className="material-symbols-rounded text-base align-middle">Mo. </span>
+                                {phone || <span className="text-[#6B6B6B]">{t('No phone')}</span>}
+>>>>>>> 0498273fb9cb693db4ecfad7ef3f370e178a1b19
                             </div>
                         </div>
                     </div>
@@ -458,7 +514,11 @@ const ProfilePage: React.FC = () => {
 
                         <div className="flex gap-3">
                             <div className="flex-1">
+<<<<<<< HEAD
                                 <label className="block font-medium mb-1 text-white">{t('Full Name')}</label>
+=======
+                                <label className="block font-medium mb-1 text-white">{t('First Name')}</label>
+>>>>>>> 0498273fb9cb693db4ecfad7ef3f370e178a1b19
                                 <input
                                     className={`input-modern w-full ${!isEditing ? 'opacity-70 cursor-not-allowed' : ''}`}
                                     value={isEditing ? editData.name : profileData.name}
@@ -468,6 +528,18 @@ const ProfilePage: React.FC = () => {
                                 />
                             </div>
                             <div className="flex-1">
+<<<<<<< HEAD
+=======
+                                <label className="block font-medium mb-1 text-white">{t('Last Name')}</label>
+                                <input
+                                    className="input-modern w-full"
+                                    value={lastName}
+                                    onChange={e => setLastName(e.target.value)}
+                                    placeholder={t('Enter your last name')}
+                                />
+                            </div>
+                            <div className="flex-1">
+>>>>>>> 0498273fb9cb693db4ecfad7ef3f370e178a1b19
                                 <label className="block font-medium mb-1 text-white">{t('Email')}</label>
                                 <input
                                     className="input-modern w-full opacity-70 cursor-not-allowed"
@@ -569,9 +641,24 @@ const ProfilePage: React.FC = () => {
 
                             {isEditing && (
                                 <button
+<<<<<<< HEAD
                                     className="mt-6 px-12 py-3 bg-redbus text-white rounded-2xl hover:bg-[#CC1F17] transition font-bold text-lg w-fit self-end flex items-center gap-3 tracking-tight disabled:opacity-50"
                                     onClick={handleSaveProfile}
                                     disabled={saving}
+=======
+                                    className="px-6 py-2 bg-[#E2231A] text-white rounded-full hover:bg-[#CC1F17] transition font-semibold text-base"
+                                    // eslint-disable-next-line react-hooks/exhaustive-deps
+                                    onClick={useCallback(debounce(async () => {
+                                        if (!user) return;
+                                        try {
+                                            await userSettingsAPI.updatePhone(user.id, phone);
+                                            toast.success('Phone updated!');
+                                        } catch {
+                                            toast.error('Failed to update phone');
+                                        }
+                                    }, 500, { leading: true, trailing: false }), [user, phone])}
+                                    disabled={loading}
+>>>>>>> 0498273fb9cb693db4ecfad7ef3f370e178a1b19
                                 >
                                     <span className="material-symbols-rounded text-xl">
                                         {saving ? 'sync' : 'save'}
@@ -668,6 +755,7 @@ const ProfilePage: React.FC = () => {
                                 </button>
                             </div>
                         </div>
+<<<<<<< HEAD
 
                         <div className="bg-dark-card rounded-2xl border border-dark-border p-6 shadow-sm border-red-500/20">
                             <div className="flex items-center gap-3 mb-4 text-[#E2231A]">
@@ -680,10 +768,132 @@ const ProfilePage: React.FC = () => {
                             <button
                                 onClick={() => setDeleteModal(true)}
                                 className="px-6 py-2 border border-[#E2231A] text-[#E2231A] rounded-full hover:bg-[#E2231A]/10 transition font-semibold"
+=======
+                        {/* Address/Details */}
+                        <div className="grid grid-cols-2 gap-3">
+                            <div>
+                                <label className="block font-medium mb-1 text-white">{t('Address')}</label>
+                                <input className="input-modern w-full mb-2 bg-dark/80 border border-dark-border rounded-xl" value={address} onChange={e => setAddress(e.target.value)} placeholder={t('Address')} />
+                            </div>
+                            <div>
+                                <label className="block font-medium mb-1 text-white">{t('City')}</label>
+                                <input className="input-modern w-full mb-2 bg-dark/80 border border-dark-border rounded-xl" value={city} onChange={e => setCity(e.target.value)} placeholder={t('City')} />
+                            </div>
+                            <div>
+                                <label className="block font-medium mb-1 text-white">{t('State')}</label>
+                                <input className="input-modern w-full mb-2 bg-dark/80 border border-dark-border rounded-xl" value={stateVal} onChange={e => setStateVal(e.target.value)} placeholder={t('State')} />
+                            </div>
+                            <div>
+                                <label className="block font-medium mb-1 text-white">{t('ZIP')}</label>
+                                <input className="input-modern w-full mb-2 bg-dark/80 border border-dark-border rounded-xl" value={zip} onChange={e => setZip(e.target.value)} placeholder={t('ZIP')} />
+                            </div>
+                            <div>
+                                <label className="block font-medium mb-1 text-white">{t('Date of Birth')}</label>
+                                <input className="input-modern w-full mb-2 bg-dark/80 border border-dark-border rounded-xl" value={dob} onChange={e => setDob(e.target.value)} placeholder={t('Date of Birth')} />
+                            </div>
+                            <div>
+                                <label className="block font-medium mb-1 text-white">{t('Gender')}</label>
+                                <input className="input-modern w-full mb-2 bg-dark/80 border border-dark-border rounded-xl" value={gender} onChange={e => setGender(e.target.value)} placeholder={t('Gender')} />
+                            </div>
+                        </div>
+                        <button
+                            className="mt-2 px-6 py-2 bg-[#E2231A] text-white rounded-full hover:bg-[#CC1F17] transition font-semibold w-fit self-end tracking-wide text-base"
+                            // eslint-disable-next-line react-hooks/exhaustive-deps
+                            onClick={useCallback(debounce(async () => {
+                                if (!user) return;
+                                try {
+                                    await userSettingsAPI.updateDetails(user.id, { address, city, state: stateVal, zip, dob, gender });
+                                    toast.success('Details updated!');
+                                } catch {
+                                    toast.error('Failed to update details');
+                                }
+                            }, 500, { leading: true, trailing: false }), [user, address, city, stateVal, zip, dob, gender])}
+                            disabled={loading}
+                        >
+                            <span className="material-symbols-rounded align-middle mr-1 text-base">
+                                {t('Update Details')}</span>
+                        </button>
+                        <div>
+                            <label className="block font-medium mb-1 text-white">{t('Language')}</label>
+                            <select
+                                className="input-modern w-full bg-dark/80 border border-dark-border rounded-xl"
+                                value={language}
+                                onChange={e => setLanguage(e.target.value)}
+>>>>>>> 0498273fb9cb693db4ecfad7ef3f370e178a1b19
                             >
                                 {t('Delete Account')}
                             </button>
                         </div>
+<<<<<<< HEAD
+=======
+                        <button
+                            className="mt-6 px-12 py-3 bg-[#E2231A] text-white rounded-2xl hover:bg-[#CC1F17] transition font-bold text-lg w-fit self-end flex items-center gap-3 tracking-tight"
+                            onClick={handleProfileSave}
+                            disabled={loading}
+                        >
+                            <span className="material-symbols-rounded text-xl">
+                                {t('Save Profile')}</span>
+                        </button>
+                    </div>
+                </div>
+                <hr className="my-12 border-dark-border" />
+                {/* Notification Preferences */}
+                <div className="bg-dark-card/70 rounded-2xl px-8 py-8 border border-dark-border mb-12">
+                    <h3 className="text-xl font-semibold mb-4 flex items-center gap-2 text-[#E2231A]">
+                        <span className="material-symbols-rounded text-2xl">
+                            {t('Notification Preferences')}</span>
+                    </h3>
+                    <div className="flex flex-col gap-4">
+                        <label className="flex items-center gap-2 cursor-pointer">
+                            <input type="checkbox" checked={!!notificationPrefs.email} onChange={e => {
+                                setNotificationPrefs((p: any) => ({ ...p, email: e.target.checked }));
+                            }} className="accent-[#E2231A] w-5 h-5" />
+                            <span>{t('Email Notifications')}</span>
+                        </label>
+                        <label className="flex items-center gap-2 cursor-pointer">
+                            <input type="checkbox" checked={!!notificationPrefs.sms} onChange={e => {
+                                setNotificationPrefs((p: any) => ({ ...p, sms: e.target.checked }));
+                            }} className="accent-[#E2231A] w-5 h-5" />
+                            <span>{t('SMS Notifications')}</span>
+                        </label>
+                        <button
+                            className="mt-3 px-7 py-2 bg-[#E2231A] text-white rounded-full hover:bg-[#CC1F17] transition font-semibold w-fit tracking-wide text-base"
+                            // eslint-disable-next-line react-hooks/exhaustive-deps
+                            onClick={useCallback(debounce(async () => {
+                                if (!user) return;
+                                try {
+                                    await userSettingsAPI.updateNotificationPreferences(user.id, notificationPrefs);
+                                    toast.success('Notification preferences updated!');
+                                } catch {
+                                    toast.error('Failed to update notification preferences');
+                                }
+                            }, 500, { leading: true, trailing: false }), [user, notificationPrefs])}
+                            disabled={loading}
+                        >
+                            <span className="material-symbols-rounded align-middle mr-1 text-base">
+                                {t('Save Preferences')}</span>
+                        </button>
+                    </div>
+                </div>
+                <div className="bg-dark-card/70 rounded-2xl px-8 py-8 border border-dark-border mb-12">
+                    <h3 className="text-xl font-semibold mb-4 flex items-center gap-2 text-purple-400">
+                        <span className="material-symbols-rounded text-2xl">
+                            {t('Two-Factor Authentication')}</span>
+                    </h3>
+                    <div className="flex items-center gap-6">
+                        <span className={twoFAEnabled ? 'text-emerald-400 font-semibold flex items-center gap-1' : 'text-[#6B6B6B] flex items-center gap-1'}>
+                            <span className="material-symbols-rounded text-lg">{twoFAEnabled ? 'verified_user' : 'lock'}</span>
+                            {twoFAEnabled ? t('Enabled') : t('Disabled')}
+                        </span>
+                        <button
+                            className={`px-8 py-2.5 rounded-full transition text-white font-semibold shadow-2xl ${twoFAEnabled ? 'bg-red-600 hover:bg-red-700' : 'bg-green-600 hover:bg-green-700'} ${twoFALoading ? 'opacity-60 cursor-not-allowed' : ''}`}
+                            onClick={handleToggle2FA}
+                            disabled={twoFALoading}
+                        >
+                            <span className="material-symbols-rounded align-middle mr-1 text-base">
+                                {twoFAEnabled ? t('Disable 2FA') : t('Enable 2FA')}</span>
+                        </button>
+>>>>>>> 0498273fb9cb693db4ecfad7ef3f370e178a1b19
                     </div>
                 </div>
 
@@ -693,6 +903,7 @@ const ProfilePage: React.FC = () => {
                         <span className="material-symbols-rounded text-2xl tracking-tighter">history</span>
                         {t('Recent Activity')}
                     </h3>
+<<<<<<< HEAD
                     <div className="bg-dark-secondary/50 rounded-xl p-5 max-h-56 overflow-y-auto border border-dark-border custom-scrollbar">
                         {activityLog.length === 0 ? (
                             <div className="text-[#6B6B6B] text-center py-4">{t('No activity logged yet.')}</div>
@@ -702,6 +913,136 @@ const ProfilePage: React.FC = () => {
                                     <div className="flex items-center gap-3">
                                         <span className="material-symbols-rounded text-base text-[#E2231A]">event</span>
                                         <span className="font-medium text-white">{log.type}</span>
+=======
+                    <div className="bg-dark-secondary/50 rounded-xl p-5 max-h-40 overflow-y-auto border border-dark-border">
+                        {activityLog.length === 0 && <div className="text-[#6B6B6B]">No activity yet.</div>}
+                        {activityLog.map((log, i) => (
+                            <div key={i} className="text-sm mb-1 flex items-center gap-2">
+                                <span className="material-symbols-rounded text-base text-[#E2231A]">event</span>
+                                <span className="font-medium">{log.type}</span>
+                                <span className="text-[#6B6B6B]">— {log.timestamp}</span>
+                            </div>
+                        ))}
+                    </div>
+                </div>
+                <div className="bg-dark-card/70 rounded-2xl px-8 py-8 border border-dark-border mb-12">
+                    <h3 className="text-xl font-semibold mb-4 flex items-center gap-2 text-emerald-400">
+                        <span className="material-symbols-rounded text-2xl">
+                            {t('Reset Password')} </span>
+                    </h3>
+                    <form className="flex flex-col gap-5" onSubmit={e => { e.preventDefault(); handlePasswordReset(); }} autoComplete="off">
+                        <input
+                            className="input-modern bg-dark/80 border border-dark-border rounded-xl"
+                            type="password"
+                            value={currentPassword}
+                            onChange={e => setCurrentPassword(e.target.value)}
+                            placeholder={t('Current Password')}
+                            autoComplete="current-password"
+                        />
+                        <input
+                            className="input-modern bg-dark/80 border border-dark-border rounded-xl"
+                            type="password"
+                            value={newPassword}
+                            onChange={e => setNewPassword(e.target.value)}
+                            placeholder={t('New Password')}
+                            autoComplete="new-password"
+                        />
+                        <button
+                            type="submit"
+                            className="mt-4 px-12 py-3 bg-emerald-600 text-white rounded-2xl hover:bg-emerald-700 transition font-bold text-lg w-fit self-end flex items-center gap-3 tracking-tight"
+                            disabled={loading}
+                        >
+                            <span className="material-symbols-rounded text-xl">
+                                {t('Update Password')}</span>
+                        </button>
+                    </form>
+                    {/* Delete Account button and modal moved here */}
+                    <div className="mt-8 bg-dark-card/70 rounded-2xl px-5 py-6 border border-red-800/40">
+                        <button
+                            className="px-10 py-3 bg-gradient-to-r from-red-600 to-pink-600 text-white rounded-2xl shadow-2xl hover:from-red-700 hover:to-pink-700 transition font-bold text-lg flex items-center gap-3 tracking-tight"
+                            onClick={() => setDeleteModal(true)}
+                        >
+                            <span className="material-symbols-rounded text-xl">
+                                {t('Delete My Account')}</span>
+                        </button>
+                        {deleteModal && (
+                            <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 animate-fade-in">
+                                <div className="bg-dark px-10 py-12 rounded-2xl w-full max-w-md border border-red-800/50 relative flex flex-col gap-6">
+                                    <span className="absolute -top-8 left-1/2 -translate-x-1/2 bg-red-600 text-white rounded-full p-3 shadow-lg animate-bounce">
+                                    </span>
+                                    <h4 className="text-xl font-bold mb-2 text-red-600 text-center tracking-tight">{t('Confirm Account Deletion')}</h4>
+                                    {/* Masked email display */}
+                                    <p className="mb-1 text-white text-center text-sm">
+                                        {(() => {
+                                            if (!email) return null;
+                                            const [name, domain] = email.split('@');
+                                            if (!name || !domain) return null;
+                                            let masked = name;
+                                            if (name.length > 4) {
+                                                masked = name.slice(0, 2) + '*'.repeat(name.length - 4) + name.slice(-2);
+                                            } else if (name.length > 2) {
+                                                masked = name[0] + '*'.repeat(name.length - 2) + name.slice(-1);
+                                            } else {
+                                                masked = name[0] + '*';
+                                            }
+                                            return `OTP will be sent to: ${masked}@${domain}`;
+                                        })()}
+                                    </p>
+                                    <button
+                                        className="mb-3 px-5 py-2 bg-[#E2231A] text-white rounded-full hover:bg-[#CC1F17] transition font-semibold text-base"
+                                        onClick={async () => {
+                                            try {
+                                                if (!user) return;
+                                                await userSettingsAPI.sendDeleteAccountOtp(user.id);
+                                                toast.success(t('OTP sent to your email.'));
+                                            } catch {
+                                                toast.error(t('Failed to send OTP.'));
+                                            }
+                                        }}
+                                    >
+                                        {t('Send OTP')}
+                                    </button>
+                                    <p className="mb-4 text-white text-center">Enter OTPs sent to your email and 2FA app to confirm account deletion.</p>
+                                    <input
+                                        className="input-modern mb-2 w-full text-center focus:ring-2 focus:ring-red-400/60 bg-dark border border-dark-border rounded-xl text-white"
+                                        value={emailOtp}
+                                        onChange={e => setEmailOtp(e.target.value)}
+                                        placeholder={t('Email OTP')}
+                                    />
+                                    {twoFAEnabled && (
+                                        <input
+                                            className="input-modern mb-2 w-full text-center focus:ring-2 focus:ring-red-400/60 bg-dark border border-dark-border rounded-xl text-white"
+                                            value={twofaOtp}
+                                            onChange={e => setTwofaOtp(e.target.value)}
+                                            placeholder={t('2FA OTP')}
+                                        />
+                                    )}
+                                    <div className="flex gap-4 mt-4 justify-center">
+                                        <button
+                                            className="px-5 py-2 bg-dark-secondary text-white rounded hover:bg-dark-secondary transition"
+                                            onClick={() => setDeleteModal(false)}
+                                            disabled={deleteLoading}
+                                        >{t('Cancel')}</button>
+                                        <button
+                                            className="px-5 py-2 bg-gradient-to-r from-red-600 to-pink-600 text-white rounded shadow-lg hover:from-red-700 hover:to-pink-700 transition font-semibold tracking-wide"
+                                            disabled={deleteLoading}
+                                            onClick={async () => {
+                                                setDeleteLoading(true);
+                                                try {
+                                                    if (!user) return;
+                                                    await userSettingsAPI.deleteAccount(user.id, emailOtp, twofaOtp);
+                                                    toast.success('Account deleted.');
+                                                    setTimeout(() => window.location.href = '/login', 1500);
+                                                } catch (e: any) {
+                                                    toast.error(e?.response?.data?.detail || 'Failed to delete account');
+                                                }
+                                                setDeleteLoading(false);
+                                            }}
+                                        >
+                                            <span className="material-symbols-rounded align-middle mr-1 text-base">delete_forever</span>
+                                            {t('Confirm Delete')}
+                                        </button>
+>>>>>>> 0498273fb9cb693db4ecfad7ef3f370e178a1b19
                                     </div>
                                     <span className="text-[#6B6B6B] text-xs">{log.timestamp}</span>
                                 </div>

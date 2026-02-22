@@ -36,7 +36,7 @@ const NotificationBell: React.FC<NotificationBellProps> = ({ userType, userId })
         onClick={() => setOpen(true)}
         aria-label="Notifications"
       >
-        <Bell className="w-6 h-6 text-gray-200 flex-shrink-0" />
+        <Bell className="w-6 h-6 text-white flex-shrink-0" />
         {unreadCount > 0 && (
           <span className="absolute top-1 right-1 min-w-[18px] h-[18px] bg-red-500 text-white text-xs flex items-center justify-center rounded-full px-1 border-2 border-dark">
             {unreadCount}
@@ -48,20 +48,20 @@ const NotificationBell: React.FC<NotificationBellProps> = ({ userType, userId })
           <div className="flex items-center justify-between border-b border-dark-border px-4 pt-4 pb-2">
             <div className="flex gap-2">
               <button
-                className={`px-3 py-1 rounded-t-md text-sm font-medium transition-colors ${!showAll ? 'bg-indigo-900/30 text-indigo-400' : 'text-gray-400 hover:bg-dark-card'}`}
+                className={`px-3 py-1 rounded-t-md text-sm font-medium transition-colors ${!showAll ? 'bg-[#E2231A]/10 text-[#E2231A]' : 'text-[#A0A0A0] hover:bg-dark-card'}`}
                 onClick={() => setShowAll(false)}
               >
                 Unread
               </button>
               <button
-                className={`px-3 py-1 rounded-t-md text-sm font-medium transition-colors ${showAll ? 'bg-indigo-900/30 text-indigo-400' : 'text-gray-400 hover:bg-dark-card'}`}
+                className={`px-3 py-1 rounded-t-md text-sm font-medium transition-colors ${showAll ? 'bg-[#E2231A]/10 text-[#E2231A]' : 'text-[#A0A0A0] hover:bg-dark-card'}`}
                 onClick={() => setShowAll(true)}
               >
                 All
               </button>
             </div>
             <button
-              className="text-gray-500 hover:text-white text-2xl font-bold px-2 py-1"
+              className="text-[#6B6B6B] hover:text-white text-2xl font-bold px-2 py-1"
               onClick={() => { setOpen(false); setShowAll(false); }}
               aria-label="Close"
             >

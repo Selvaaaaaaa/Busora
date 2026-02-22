@@ -11,7 +11,6 @@ import {
   MapPin,
   MessageSquare,
   Package,
-  Award,
   Users,
   BarChart3,
   Shield,
@@ -44,7 +43,6 @@ const Navbar: React.FC = () => {
     { path: '/tracking', icon: MapPin, label: t('nav.tracking', 'Bus Tracking') },
     { path: '/feedback', icon: MessageSquare, label: t('nav.feedback', 'Feedback') },
     { path: '/lost-found', icon: Package, label: t('nav.lostfound', 'Lost & Found') },
-    { path: '/rewards', icon: Award, label: t('nav.rewards', 'Rewards') },
   ];
 
   const adminNavItems = [
@@ -57,9 +55,15 @@ const Navbar: React.FC = () => {
 
   const navItems = user?.role === 'admin' ? adminNavItems : userNavItems;
 
+  const logoDestination = user
+    ? user.role === 'admin'
+      ? '/admin'
+      : '/dashboard'
+    : '/';
+
   const handleLogout = () => {
     logout();
-    navigate('/login');
+    navigate('/', { replace: true });
     setShowProfileMenu(false);
   };
 
@@ -75,7 +79,7 @@ const Navbar: React.FC = () => {
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         <div className="flex justify-between items-center h-16">
           {/* Logo */}
-          <Link to="/" className="flex items-center gap-3 group">
+          <Link to={logoDestination} className="flex items-center gap-3 group">
             <img src={logo} alt="Busora Logo" className="h-8 w-auto object-contain flex-shrink-0" />
           </Link>
 
@@ -111,7 +115,7 @@ const Navbar: React.FC = () => {
             <div className="relative">
               <button
                 onClick={() => setShowProfileMenu(!showProfileMenu)}
-                className="flex items-center space-x-2 text-gray-200 hover:text-white transition-colors"
+                className="flex items-center space-x-2 text-white hover:text-white transition-colors"
               >
                 {user.photoUrl || user.avatar ? (
                   <img
@@ -141,7 +145,7 @@ const Navbar: React.FC = () => {
                   >
                     <Link
                       to="/profile"
-                      className="flex items-center px-4 py-2 text-sm text-gray-200 hover:bg-dark-secondary"
+                      className="flex items-center px-4 py-2 text-sm text-white hover:bg-dark-secondary"
                       onClick={() => setShowProfileMenu(false)}
                     >
                       <User className="w-4 h-4 mr-3 flex-shrink-0" />
@@ -150,7 +154,7 @@ const Navbar: React.FC = () => {
                     {user.role === 'admin' && (
                       <Link
                         to="/admin"
-                        className="flex items-center px-4 py-2 text-sm text-gray-200 hover:bg-dark-secondary"
+                        className="flex items-center px-4 py-2 text-sm text-white hover:bg-dark-secondary"
                         onClick={() => setShowProfileMenu(false)}
                       >
                         <Shield className="w-4 h-4 mr-3 flex-shrink-0" />
@@ -173,7 +177,7 @@ const Navbar: React.FC = () => {
             {/* Mobile Menu Button */}
             <button
               onClick={() => setIsOpen(!isOpen)}
-              className="md:hidden p-2 text-gray-200 hover:text-white transition-colors"
+              className="md:hidden p-2 text-white hover:text-white transition-colors"
             >
               {isOpen ? <X className="w-6 h-6" /> : <Menu className="w-6 h-6" />}
             </button>

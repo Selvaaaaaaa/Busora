@@ -46,9 +46,9 @@ const FeedbackManagement: React.FC = () => {
 
   return (
     <div className="min-h-screen bg-dark p-4 sm:p-8 relative">
-      <h1 className="text-4xl font-extrabold mb-10 text-center text-transparent bg-clip-text bg-gradient-to-r from-indigo-600 via-green-500 to-teal-400 tracking-tight drop-shadow-lg">Feedback Management</h1>
+      <h1 className="text-4xl font-extrabold mb-10 text-center text-transparent bg-clip-text bg-gradient-to-r from-[#E2231A] via-green-500 to-teal-400 tracking-tight drop-shadow-lg">Feedback Management</h1>
       {loading && (
-        <div className="flex items-center gap-2 text-gray-400 text-lg font-semibold"><Loader2 className="w-6 h-6 animate-spin" /> Loading feedbacks...</div>
+        <div className="flex items-center gap-2 text-[#A0A0A0] text-lg font-semibold"><Loader2 className="w-6 h-6 animate-spin" /> Loading feedbacks...</div>
       )}
       {error && (
         <div className="flex items-center gap-2 text-red-500 mb-4 text-lg font-semibold">
@@ -59,7 +59,7 @@ const FeedbackManagement: React.FC = () => {
         <div className="overflow-x-auto rounded-2xl border border-dark-border bg-dark-card">
           <table className="min-w-full rounded-xl">
             <thead>
-              <tr className="bg-dark-secondary/50 text-gray-200">
+              <tr className="bg-dark-secondary/50 text-white">
                 <th className="px-6 py-3 text-lg font-bold text-left">Type</th>
                 <th className="px-6 py-3 text-lg font-bold text-left">Subject</th>
                 <th className="px-6 py-3 text-lg font-bold text-left">Message</th>
@@ -72,15 +72,15 @@ const FeedbackManagement: React.FC = () => {
             <tbody>
               {feedbacks.length === 0 ? (
                 <tr>
-                  <td colSpan={7} className="text-center py-8 text-gray-500 text-lg font-semibold">No feedbacks found.</td>
+                  <td colSpan={7} className="text-center py-8 text-[#6B6B6B] text-lg font-semibold">No feedbacks found.</td>
                 </tr>
               ) : (
                 feedbacks.map(fb => (
                   <tr key={fb.id} className="border-t border-dark-border hover:bg-dark-secondary/40 transition-colors">
                     <td className="px-6 py-3 capitalize font-semibold text-white">{fb.type}</td>
-                    <td className="px-6 py-3 text-gray-200 font-semibold">{fb.subject}</td>
-                    <td className="px-6 py-3 max-w-xs truncate text-gray-400" title={fb.message}>{fb.message}</td>
-                    <td className="px-6 py-3 text-indigo-400 font-semibold">{fb.userId}</td>
+                    <td className="px-6 py-3 text-white font-semibold">{fb.subject}</td>
+                    <td className="px-6 py-3 max-w-xs truncate text-[#A0A0A0]" title={fb.message}>{fb.message}</td>
+                    <td className="px-6 py-3 text-[#E2231A] font-semibold">{fb.userId}</td>
                     <td className="px-6 py-3 capitalize">
                       {fb.status === 'resolved' ? (
                         <span className="inline-flex items-center gap-1 text-emerald-400 bg-emerald-900/30 px-2 py-1 rounded text-xs font-semibold"><CheckCircle className="w-4 h-4" /> Resolved</span>
@@ -88,11 +88,11 @@ const FeedbackManagement: React.FC = () => {
                         <span className="inline-flex items-center gap-1 text-amber-400 bg-amber-900/30 px-2 py-1 rounded text-xs font-semibold"><AlertTriangle className="w-4 h-4" /> {fb.status}</span>
                       )}
                     </td>
-                    <td className="px-6 py-3 text-gray-500">{fb.createdAt ? new Date(fb.createdAt).toLocaleString() : ''}</td>
+                    <td className="px-6 py-3 text-[#6B6B6B]">{fb.createdAt ? new Date(fb.createdAt).toLocaleString() : ''}</td>
                     <td className="px-6 py-3 flex gap-3">
                       {fb.status !== 'resolved' && (
                         <button
-                          className="inline-flex items-center gap-1 px-3 py-1 bg-gradient-to-r from-green-400 to-indigo-400 text-white rounded-lg font-bold shadow hover:scale-105 transition-transform"
+                          className="inline-flex items-center gap-1 px-3 py-1 bg-gradient-to-r from-green-400 to-[#CC1F17] text-white rounded-lg font-bold shadow hover:scale-105 transition-transform"
                           title="Mark as Resolved"
                           onClick={() => handleResolve(fb.id)}
                         >

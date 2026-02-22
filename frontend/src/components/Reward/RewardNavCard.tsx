@@ -13,7 +13,7 @@ const RewardNavCard: React.FC = () => {
         </div>
         <div className="text-3xl font-extrabold text-transparent bg-clip-text bg-gradient-to-tr from-yellow-300 via-yellow-400 to-pink-300 mb-1 tracking-tight">{t('reward.card_title', 'Rewards')}</div>
         <div className="text-lg font-semibold text-amber-300 mb-2">{t('reward.card_subtitle', 'Earn & Redeem Points')}</div>
-        <p className="text-gray-400 text-base mb-2 text-center max-w-xs font-medium">{t('reward.card_hint', 'Check your points and earn more by using the app!')}</p>
+        <p className="text-[#A0A0A0] text-base mb-2 text-center max-w-xs font-medium">{t('reward.card_hint', 'Check your points and earn more by using the app!')}</p>
         <Link to="/rewards" className="px-8 py-3 bg-gradient-to-r from-amber-500 via-amber-400 to-pink-500 text-white rounded-full shadow-xl hover:from-amber-600 hover:to-pink-600 transition font-bold text-lg mt-2 ring-2 ring-amber-600/40">
           {t('reward.card_cta', 'View Rewards')}
         </Link>
