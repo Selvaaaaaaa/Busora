@@ -10,7 +10,6 @@ import {
 import { useTranslation } from 'react-i18next';
 import { useAuth } from '../../contexts/AuthContext';
 import { useNavigate } from 'react-router-dom';
-import { userSettingsAPI } from '../../lib/api';
 import toast from 'react-hot-toast';
 
 const API = import.meta.env.VITE_API_BASE_URL;
@@ -20,7 +19,9 @@ const getToken = async (): Promise<string> => {
     try {
         const t = await auth.currentUser?.getIdToken(true);
         if (t) return t;
-    } catch (_) {}
+    } catch (_err) {
+        void _err;
+    }
     return localStorage.getItem('token') || '';
 };
 
@@ -45,8 +46,6 @@ const Icons = {
     save: <svg width="16" height="16" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M8 7H5a2 2 0 00-2 2v9a2 2 0 002 2h14a2 2 0 002-2V9a2 2 0 00-2-2h-3m-1 4l-3 3m0 0l-3-3m3 3V4" /></svg>,
     lock: <svg width="18" height="18" fill="none" viewBox="0 0 24 24" stroke="#E2231A"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z" /></svg>,
     trash: <svg width="18" height="18" fill="none" viewBox="0 0 24 24" stroke="#E2231A"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" /></svg>,
-    history: <svg width="18" height="18" fill="none" viewBox="0 0 24 24" stroke="#E2231A"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" /></svg>,
-    shield: <svg width="18" height="18" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z" /></svg>,
 };
 
 const ProfilePage: React.FC = () => {
@@ -83,9 +82,6 @@ const ProfilePage: React.FC = () => {
     const [deletePassword, setDeletePassword] = useState('');
     const [deleteLoading, setDeleteLoading] = useState(false);
     const [deleteError, setDeleteError] = useState('');
-
-    const [twoFAEnabled, setTwoFAEnabled] = useState(false);
-    const [activityLog, setActivityLog] = useState<any[]>([]);
 
     // ✅ FIX: Load profile
     useEffect(() => {
@@ -136,14 +132,6 @@ const ProfilePage: React.FC = () => {
         };
 
         loadProfile();
-
-        // ✅ FIX: user.id → uid (was causing crash)
-        const uid = (user as any)?.uid || (user as any)?.id;
-        if (uid) {
-            userSettingsAPI.getActivityLog(uid)
-                .then(setActivityLog)
-                .catch(() => setActivityLog([]));
-        }
     }, [user]);
 
     const handleEditClick = () => {
@@ -211,7 +199,7 @@ const ProfilePage: React.FC = () => {
             toast.success('Profile updated successfully');
             setTimeout(() => setSaveSuccess(''), 3000);
 
-        } catch (err: any) {
+        } catch (_err: any) {
             // ✅ Update locally even on network error
             setProfileData(prev => ({ ...prev, ...editData }));
             setIsEditing(false);
@@ -314,7 +302,7 @@ const ProfilePage: React.FC = () => {
             } else {
                 toast.success('Photo updated locally');
             }
-        } catch (err: any) {
+        } catch (_err: any) {
             toast.success('Photo updated locally');
         } finally {
             setPhotoUploading(false);
@@ -344,7 +332,9 @@ const ProfilePage: React.FC = () => {
                     method: 'DELETE',
                     headers: { 'Authorization': `Bearer ${token}` },
                 });
-            } catch (_) {}
+            } catch (_err) {
+                void _err;
+            }
 
             await deleteUser(auth.currentUser);
             toast.success('Account deleted');
@@ -548,21 +538,6 @@ const ProfilePage: React.FC = () => {
 
                     {/* Preferences + Danger */}
                     <div className="space-y-4">
-                        <div className="bg-[#1A1A1A] rounded-2xl border border-[#2E2E2E] p-5">
-                            <div className="flex items-center justify-between">
-                                <div className="flex items-center gap-3">
-                                    <div className={`w-8 h-8 rounded-lg flex items-center justify-center ${twoFAEnabled ? 'bg-green-500/20' : 'bg-[#2E2E2E]'}`} style={{ color: twoFAEnabled ? '#22C55E' : '#6B6B6B' }}>{Icons.shield}</div>
-                                    <div>
-                                        <div className="font-semibold text-white text-sm">{t('Two-Factor Authentication')}</div>
-                                        <div className="text-xs text-[#6B6B6B]">{twoFAEnabled ? t('Enabled') : t('Disabled')}</div>
-                                    </div>
-                                </div>
-                                <button onClick={() => setTwoFAEnabled(!twoFAEnabled)} className={`w-12 h-6 rounded-full transition-colors relative ${twoFAEnabled ? 'bg-[#E2231A]' : 'bg-[#3D3D3D]'}`}>
-                                    <div className={`absolute top-1 w-4 h-4 rounded-full bg-white transition-all ${twoFAEnabled ? 'right-1' : 'left-1'}`} />
-                                </button>
-                            </div>
-                        </div>
-
                         <div className="bg-[#1A1A1A] rounded-2xl border border-[#E2231A]/20 p-5">
                             <div className="flex items-center gap-3 mb-3">
                                 <div className="w-8 h-8 rounded-lg bg-[#E2231A]/10 flex items-center justify-center">{Icons.trash}</div>
@@ -573,25 +548,6 @@ const ProfilePage: React.FC = () => {
                                 {t('Delete Account')}
                             </button>
                         </div>
-                    </div>
-                </div>
-
-                {/* Activity Log */}
-                <div className="bg-[#1A1A1A] rounded-2xl border border-[#2E2E2E] p-6 mb-8">
-                    <h3 className="text-lg font-semibold text-white mb-4 flex items-center gap-2">
-                        {Icons.history}{t('Recent Activity')}
-                    </h3>
-                    <div className="max-h-56 overflow-y-auto">
-                        {activityLog.length === 0 ? (
-                            <div className="text-[#6B6B6B] text-sm text-center py-6">{t('No activity logged yet.')}</div>
-                        ) : (
-                            activityLog.map((log, i) => (
-                                <div key={i} className="text-sm py-3 border-b border-[#2E2E2E] last:border-0 flex items-center justify-between">
-                                    <span className="text-white font-medium">{log.type}</span>
-                                    <span className="text-[#6B6B6B] text-xs">{log.timestamp}</span>
-                                </div>
-                            ))
-                        )}
                     </div>
                 </div>
 
