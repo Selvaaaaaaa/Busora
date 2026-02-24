@@ -79,8 +79,8 @@ const Navbar: React.FC = () => {
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         <div className="flex justify-between items-center h-16">
           {/* Logo */}
-          <Link to={logoDestination} className="flex items-center gap-3 group">
-            <img src={logo} alt="Busora Logo" className="h-8 w-auto object-contain flex-shrink-0" />
+          <Link to={logoDestination} className="flex items-center group">
+            <img src={logo} alt="Busora Logo" className="h-16 w-auto object-contain scale-[2.5] origin-left" />
           </Link>
 
           {/* Desktop Navigation */}

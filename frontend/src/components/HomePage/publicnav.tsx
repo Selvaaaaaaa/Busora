@@ -18,9 +18,8 @@ function HeroNav() {
         <nav className="bg-dark border-b border-dark-border sticky top-0 z-50">
             <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8">
                 <div className="flex justify-between items-center h-16">
-                    <Link to={logoDestination} className="flex items-center gap-2.5">
-                        <img src={Logo} alt="Busora Logo" className="h-8 w-auto object-contain flex-shrink-0" />
-                        <span className="text-white font-bold text-lg hidden sm:inline">Busora</span>
+                    <Link to={logoDestination} className="flex items-center">
+                        <img src={Logo} alt="Busora Logo" className="h-16 w-auto object-contain scale-[2.5] origin-left" />
                     </Link>
                     {/* Language switcher — hidden on mobile */}
                     <div className="hidden md:block">

@@ -12,8 +12,8 @@ const Footer: React.FC = () => {
         <div className="grid grid-cols-1 md:grid-cols-4 gap-8">
           {/* Brand */}
           <div className="col-span-1 md:col-span-2">
-            <div className="flex items-center space-x-2 mb-4">
-              <img src="/logo.png" alt="Busora Logo" className="h-8 w-auto object-contain flex-shrink-0" />
+            <div className="flex items-center mb-4">
+              <img src="/logo.png" alt="Busora Logo" className="h-24 w-auto object-contain" style={{maxWidth:'200px'}} />
             </div>
             <p className="text-[#A0A0A0] mb-6 max-w-md text-sm leading-relaxed">
               {t('footer.desc', 'Revolutionizing public transportation with smart technology, real-time tracking, and user-centric features for a better commuting experience.')}

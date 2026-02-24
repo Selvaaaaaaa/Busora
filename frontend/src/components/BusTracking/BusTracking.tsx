@@ -280,12 +280,12 @@ const BusTrackingDashboard: React.FC = () => {
                 />
               </div>
             )}
-            <div className="bg-dark-card rounded-2xl p-0 flex flex-col h-full relative border border-dark-border transition-all">
+            <div className="bg-dark-card rounded-2xl p-0 flex flex-col h-full relative border border-dark-border transition-all z-0">
               <div className="flex items-center gap-2 px-4 md:px-6 pt-4 md:pt-6 pb-2">
                 <MapPin className="w-5 h-5 text-[#4285F4] flex-shrink-0" />
                 <span className="text-lg md:text-xl font-bold text-white tracking-tight">{t('bus_tracking.live_map', 'Live Map')}</span>
               </div>
-              <div className="flex-1 relative rounded-2xl overflow-hidden min-h-[400px] md:min-h-[500px] aspect-[16/9] m-2 md:m-0 border border-dark-border">
+              <div className="map-container-wrapper flex-1 relative rounded-2xl overflow-hidden min-h-[400px] md:min-h-[500px] aspect-[16/9] m-2 md:m-0 border border-dark-border">
                 {selectedRouteId === 'all' || !selectedBusId ? (
                   <div className="flex items-center justify-center h-full text-[#A0A0A0] text-base md:text-lg font-semibold px-2 text-center">
                     <span className="bg-dark-card/90 rounded-xl px-4 py-3 border border-dark-border text-[#A0A0A0]">

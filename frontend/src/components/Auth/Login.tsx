@@ -31,12 +31,6 @@ function LoginForm() {
   const { login, user } = useAuth();
   const navigate = useNavigate();
 
-  // Redirect if already logged in
-  if (user) {
-    return <Navigate to={user.role === 'admin' ? '/admin' : '/dashboard'} replace />;
-  }
-
-
   const {
     register,
     handleSubmit,
@@ -86,6 +80,11 @@ function LoginForm() {
     if (!isLoading) debouncedLogin(data);
   };
 
+  // Redirect if already logged in
+  if (user) {
+    return <Navigate to={user.role === 'admin' ? '/admin' : '/dashboard'} replace />;
+  }
+
   return (
     <div className="min-h-screen flex flex-col bg-dark">
       {/* Navbar */}
@@ -107,11 +106,11 @@ function LoginForm() {
           className="max-w-md w-full bg-dark-card border border-dark-border rounded-2xl shadow-lg p-8"
         >
           <div className="text-center">
-            <Link to="/" className="inline-flex items-center space-x-2 mb-6">
+            <Link to="/" className="inline-flex items-center justify-center mb-8">
               <img
                 src={Logo}
                 alt="Busora Logo"
-                className="h-8 w-auto object-contain flex-shrink-0"
+                className="h-16 w-auto object-contain scale-[2.5]"
               />
             </Link>
 

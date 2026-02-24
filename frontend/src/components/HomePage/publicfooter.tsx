@@ -5,12 +5,12 @@ import { Link } from "react-router-dom";
 const Footer: React.FC = () => {
   const { t } = useTranslation();
   return (
+
     <footer className="w-full bg-dark text-[#A0A0A0] pt-14 pb-8 mt-auto border-t border-dark-border">
       <div className="max-w-7xl mx-auto px-4 grid grid-cols-1 md:grid-cols-4 gap-8">
-
         {/* Logo & Brand */}
         <div className="flex flex-col items-start">
-          <img src="/logo.png" alt="Busora Logo" className="h-8 w-auto object-contain flex-shrink-0 mb-2" />
+          <img src="/logo.png" alt="Busora Logo" className="h-24 w-auto object-contain mb-4" style={{maxWidth:'200px'}} />
           <h3 className="text-base font-bold text-white mb-2">
             {t('footer.brand_title', 'Busora')}
           </h3>

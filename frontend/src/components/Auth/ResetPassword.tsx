@@ -122,8 +122,8 @@ const ResetPassword: React.FC = () => {
           className="max-w-md w-full bg-dark-card border border-dark-border rounded-2xl shadow-lg p-8"
         >
           <div className="text-center">
-            <Link to="/" className="inline-flex items-center space-x-2 mb-6">
-              <img src={Logo} alt="Busora Logo" className="h-8 w-auto mb-2 inline-block" />
+            <Link to="/" className="inline-flex items-center justify-center mb-8">
+              <img src={Logo} alt="Busora Logo" className="h-16 w-auto object-contain scale-[2.5]" />
             </Link>
 
             {/* Step Indicator */}

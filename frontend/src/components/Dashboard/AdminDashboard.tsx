@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { AlertCircle, Trash2, Loader2 } from 'lucide-react';
 import toast from 'react-hot-toast';
-import { adminSOSAPI, busLocationAPI } from '../../lib/api';
+import { adminSOSAPI, busLocationAPI, busAPI } from '../../lib/api';
 import type { SOSReport, IncidentReport, Bus as BusType } from '../../types';
 import { motion } from 'framer-motion';
 import {
@@ -60,15 +60,42 @@ const AdminDashboard: React.FC = () => {
   }, []);
 
   useEffect(() => {
-    const fetchBusLocations = async () => {
+    const fetchBuses = async () => {
       try {
-        const busData = await busLocationAPI.getAllLocations();
-        setBuses(busData);
+        // Fetch actual bus data (with busNumber, driver, route, etc.)
+        const allBuses = await busAPI.getBuses();
+        // Fetch location data from realtime DB
+        const locationData = await busLocationAPI.getAllLocations();
+        // Build a lookup: location bus_id -> location data
+        const locMap: Record<string, any> = {};
+        for (const loc of locationData) {
+          if (loc.id) locMap[loc.id] = loc;
+        }
+        // Merge: enrich each bus with its location, and ensure busNumber is present
+        const merged = allBuses.map((bus: any) => ({
+          ...bus,
+          // Ensure number field is set for BusMap popup
+          number: bus.busNumber || bus.number || bus.id,
+          // Merge location data if available
+          ...(locMap[bus.id] ? { _hasLocation: true } : {}),
+        }));
+        // Also add any location-only entries that aren't in the buses collection
+        for (const loc of locationData) {
+          if (!merged.find((b: any) => b.id === loc.id)) {
+            merged.push({ ...loc, number: loc.busNumber || loc.id });
+          }
+        }
+        setBuses(merged);
       } catch (error) {
-        console.error('Error fetching bus locations:', error);
+        console.error('Error fetching buses:', error);
+        // Fallback: try location-only data
+        try {
+          const busData = await busLocationAPI.getAllLocations();
+          setBuses(busData.map((b: any) => ({ ...b, number: b.busNumber || b.id })));
+        } catch { /* ignored */ }
       }
     };
-    fetchBusLocations();
+    fetchBuses();
   }, []);
 
   // Fetch SOS/Incident reports
@@ -308,9 +335,9 @@ const AdminDashboard: React.FC = () => {
         </motion.div>
 
         {/* Live Bus Map for Admin - Larger Size */}
-        <div className="my-12">
+        <div className="mt-8 mb-10 relative z-0">
           <h2 className="text-lg font-bold mb-4 text-white">Live Bus Locations</h2>
-          <div className="w-full h-[600px] bg-dark-card rounded-xl border border-dark-border p-4 flex items-center justify-center">
+          <div className="map-container-wrapper w-full h-[600px] bg-dark-card rounded-xl border border-dark-border overflow-hidden">
             <BusMap buses={buses} />
           </div>
         </div>

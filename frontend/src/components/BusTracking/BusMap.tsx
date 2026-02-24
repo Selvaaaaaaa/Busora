@@ -165,7 +165,7 @@ const BusMap: React.FC<BusMapProps> = ({ buses = [] }) => {
   }, [buses, liveLocations, fallbackLocations]);
 
   return (
-    <div className="w-full h-[600px] rounded-2xl overflow-hidden shadow-xl border border-dark-border relative">
+    <div className="map-container-wrapper w-full h-[600px] rounded-2xl overflow-hidden shadow-xl border border-dark-border relative">
       <MapContainer center={DEFAULT_CENTER as [number, number]} zoom={12} style={{ height: '100%', width: '100%' }}>
         <TileLayer
           attribution='&copy; <a href="https://osm.org/copyright">OpenStreetMap</a> contributors'
@@ -197,8 +197,8 @@ const BusMap: React.FC<BusMapProps> = ({ buses = [] }) => {
               >
                 <Popup>
                   <div>
-                    <strong>{t('bus_map.bus', 'Bus')}:</strong> {bus.number}<br />
-                    <strong>{t('bus_map.driver', 'Driver')}:</strong> {bus.driver?.name || t('bus_map.na', 'N/A')}<br />
+                    <strong>{t('bus_map.bus', 'Bus')}:</strong> {(bus as any).busNumber || bus.number || bus.route || bus.id}<br />
+                    <strong>{t('bus_map.driver', 'Driver')}:</strong> {bus.driver?.name || (bus as any).driverName || t('bus_map.na', 'N/A')}<br />
                     <strong>{t('bus_map.location', 'Location')}:</strong> {lat}, {lon}<br />
                     <span className="text-xs text-[#A0A0A0]">{busAddresses[bus.id] || ''}</span>
                     {isOffline && (
