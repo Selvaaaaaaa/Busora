@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:provider/provider.dart';
 import 'screens/login_screen.dart';
-import 'screens/signup_screen.dart';
 import 'screens/main_screen.dart';
 import 'screens/profile_screen.dart';
 import 'screens/bus_info_screen.dart';
@@ -46,8 +45,6 @@ class DriverApp extends StatelessWidget {
             switch (settings.name) {
               case '/login':
                 return MaterialPageRoute(builder: (_) => const LoginScreen());
-              case '/signup':
-                return MaterialPageRoute(builder: (_) => const SignupScreen());
               case '/main': {
                 final userId = settings.arguments as String?;
                 return MaterialPageRoute(builder: (_) => MainScreen(userId: userId));

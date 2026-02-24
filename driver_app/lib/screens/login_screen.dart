@@ -181,20 +181,7 @@ class _LoginScreenState extends State<LoginScreen> {
                                       const Size.fromHeight(48)),
                                 ),
                           ),
-                          const SizedBox(height: 12),
-                          TextButton(
-                            onPressed: _loading
-                                ? null
-                                : () => Navigator.pushReplacementNamed(
-                                    context, '/signup'),
-                            style: TextButton.styleFrom(
-                              textStyle: Theme.of(context)
-                                  .textTheme
-                                  .bodyMedium
-                                  ?.copyWith(fontWeight: FontWeight.w600),
-                            ),
-                            child: const Text("Don't have an account? Sign up"),
-                          ),
+
                         ],
                       ),
                     ),

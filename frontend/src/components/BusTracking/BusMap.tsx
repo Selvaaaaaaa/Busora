@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import { useBusLocationWebSocket, BusLocation } from '../../lib/useBusLocationWebSocket';
+import { useMultiBusLocationWebSocket, BusLocation } from '../../lib/useBusLocationWebSocket';
 import { useTranslation } from 'react-i18next';
 import { MapContainer, TileLayer, Marker, Popup, useMap } from 'react-leaflet';
 import 'leaflet/dist/leaflet.css';
@@ -54,22 +54,12 @@ interface BusMapProps {
 
 
 const BusMap: React.FC<BusMapProps> = ({ buses = [] }) => {
-  const wsUrlBase = API.replace(/\/api\/?$/, '').replace(/^http/, 'ws');
+  const wsUrlBase = API ? API.replace(/\/api\/?$/, '').replace(/^http/, 'ws') : '';
   const { t } = useTranslation();
 
-  // Use the hook for each bus to get live locations
-  // Note: This works because buses array is stable across renders
-  const liveLocationsRaw: Record<string, BusLocation | null> = {};
-  (buses || []).forEach(bus => {
-    // eslint-disable-next-line react-hooks/rules-of-hooks
-    liveLocationsRaw[bus.id] = useBusLocationWebSocket(bus.id, wsUrlBase);
-  });
-  // Memoize to keep a stable object reference (only changes when data changes)
-  const liveLocationsKey = JSON.stringify(liveLocationsRaw);
-  const liveLocations = useMemo<Record<string, BusLocation | null>>(
-    () => JSON.parse(liveLocationsKey),
-    [liveLocationsKey]
-  );
+  // Use a single hook to manage WebSocket connections for all buses
+  const busIds = useMemo(() => (buses || []).map(b => b.id), [buses]);
+  const liveLocations = useMultiBusLocationWebSocket(busIds, wsUrlBase);
 
   // --- Offline cache logic ---
   // Cache key for localStorage

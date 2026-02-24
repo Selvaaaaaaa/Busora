@@ -21,28 +21,5 @@ class AuthService extends ChangeNotifier {
     }
   }
 
-  static Future<Map<String, dynamic>> signup({
-    required String firstName,
-    required String lastName,
-    required String email,
-    required String phone,
-    required String password,
-  }) async {
-    final response = await http.post(
-      Uri.parse(AppConfig.apiUrl('/auth/register')),
-      headers: {'Content-Type': 'application/json'},
-      body: jsonEncode({
-        'firstName': firstName,
-        'lastName': lastName,
-        'email': email,
-        'phone': phone,
-        'password': password,
-      }),
-    );
-    if (response.statusCode == 200) {
-      return json.decode(response.body);
-    } else {
-      throw Exception('Signup failed: ${response.body}');
-    }
-  }
+
 }

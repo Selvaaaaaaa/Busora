@@ -39,14 +39,6 @@ class ApiService {
     }
   }
 
-  // Example: Driver signup
-  static Future<http.Response> signupDriver(Map<String, dynamic> data) async {
-    return await http.post(
-      Uri.parse(AppConfig.apiUrl('/driver/signup')),
-      body: data,
-    );
-  }
-
   // Example: Driver login
   static Future<http.Response> loginDriver(Map<String, dynamic> data) async {
     return await http.post(
