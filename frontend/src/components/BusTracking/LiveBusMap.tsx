@@ -1,8 +1,8 @@
 import React, { useRef, useEffect, useState, useMemo, useCallback } from 'react';
 import { useBusLocationWebSocket } from '../../lib/useBusLocationWebSocket';
 import { useTranslation } from 'react-i18next';
-import L, { Map as LeafletMap } from 'leaflet';
-import { MapContainer, TileLayer, Marker, Popup, Polyline } from 'react-leaflet';
+import L from 'leaflet';
+import { MapContainer, TileLayer, Marker, Popup, Polyline, useMap } from 'react-leaflet';
 import markerShadow from 'leaflet/dist/images/marker-shadow.png';
 import busMarkerUrl from '../../assets/bus-marker.svg';
 import startIconUrl from '../../assets/start-marker.png';
@@ -142,9 +142,27 @@ type LiveBusMapProps = {
   bus?: Bus;
 };
 
+// --- Child component that uses useMap() to control the Leaflet map instance ---
+const MapAutoFocusLive: React.FC<{
+  latitude: number | undefined;
+  longitude: number | undefined;
+}> = ({ latitude, longitude }) => {
+  const map = useMap();
+  const lastFocusTime = useRef(0);
+
+  useEffect(() => {
+    if (typeof latitude !== 'number' || typeof longitude !== 'number') return;
+    const now = Date.now();
+    if (now - lastFocusTime.current < 3000) return;
+    lastFocusTime.current = now;
+    map.setView([latitude, longitude], 13, { animate: true });
+  }, [latitude, longitude, map]);
+
+  return null;
+};
+
 const LiveBusMap: React.FC<LiveBusMapProps> = ({ busId, route, bus }) => {
   const { t } = useTranslation();
-  const mapRef = useRef<LeafletMap | null>(null);
 
   // --- Driver name ---
   const [driverName, setDriverName] = useState<string>('N/A');
@@ -386,13 +404,6 @@ const LiveBusMap: React.FC<LiveBusMapProps> = ({ busId, route, bus }) => {
     return () => { cancelled = true; };
   }, [routePoints]);
 
-  // --- Throttled auto-focus on bus marker (max once per 3s to avoid fighting user pan) ---
-  useThrottledEffect(() => {
-    if (effectiveLoc && mapRef.current) {
-      mapRef.current.setView([effectiveLoc.latitude, effectiveLoc.longitude], 13, { animate: true });
-    }
-  }, [effectiveLoc?.latitude, effectiveLoc?.longitude], 3000);
-
   // --- Map center ---
   let mapCenter: [number, number] = DEFAULT_CENTER_LIVE;
   if (location && isValidCoord(location.latitude) && isValidCoord(location.longitude)) {
@@ -427,12 +438,12 @@ const LiveBusMap: React.FC<LiveBusMapProps> = ({ busId, route, bus }) => {
           center={mapCenter}
           zoom={location ? 13 : 11}
           style={{ height: '100%', width: '100%', borderRadius: 16, boxShadow: '0 2px 16px #0001' }}
-          ref={mapRef as any}
           scrollWheelZoom={true}
           doubleClickZoom={true}
           dragging={true}
           zoomControl={true}
         >
+          <MapAutoFocusLive latitude={effectiveLoc?.latitude} longitude={effectiveLoc?.longitude} />
           <TileLayer
             attribution='&copy; <a href="https://osm.org/copyright">OpenStreetMap</a> contributors'
             url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"

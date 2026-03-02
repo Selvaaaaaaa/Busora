@@ -1,12 +1,13 @@
 import React, { useEffect, useState, useMemo, useCallback, useRef } from 'react';
 import { useBusLocationWebSocket } from '../../lib/useBusLocationWebSocket';
 import { useTranslation } from 'react-i18next';
-import L, { Map as LeafletMap } from 'leaflet';
+import L from 'leaflet';
 import markerShadow from 'leaflet/dist/images/marker-shadow.png';
 import busMarkerUrl from '../../assets/bus-marker.svg';
 import startIconUrl from '../../assets/start-marker.png';
 import endIconUrl from '../../assets/end-marker.png';
-import { MapContainer, TileLayer, Marker, Polyline, ZoomControl, Popup } from 'react-leaflet';
+import { MapContainer, TileLayer, Marker, Polyline, ZoomControl, Popup, useMap } from 'react-leaflet';
+import type { BusLocation } from '../../lib/useBusLocationWebSocket';
 import { busLocationAPI, reverseGeocodeAPI } from '../../lib/api';
 import api from '../../lib/api';
 
@@ -135,9 +136,43 @@ function useThrottledEffect(callback: () => void, deps: any[], delay: number) {
   }, deps);
 }
 
+// --- Child component that uses useMap() to control the Leaflet map instance ---
+const MapAutoFocus: React.FC<{
+  busLocation: BusLocation | null;
+  routePoints: [number, number][];
+}> = ({ busLocation, routePoints }) => {
+  const map = useMap();
+  const hasFitRoute = useRef(false);
+  const lastFocusTime = useRef(0);
+
+  // Auto-center on bus when location updates (throttled to max once per 3s)
+  useEffect(() => {
+    if (!busLocation) return;
+    const now = Date.now();
+    if (now - lastFocusTime.current < 3000) return;
+    lastFocusTime.current = now;
+    map.setView([busLocation.latitude, busLocation.longitude], 15, { animate: true });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [busLocation?.latitude, busLocation?.longitude, map]);
+
+  // Fit to route bounds once when no bus location yet
+  useEffect(() => {
+    if (busLocation || hasFitRoute.current) return;
+    if (routePoints.length > 1) {
+      const validPoints = routePoints.filter(pt => pt.every(n => typeof n === 'number' && !isNaN(n)));
+      if (validPoints.length > 1) {
+        const bounds = L.latLngBounds(validPoints as [number, number][]);
+        map.fitBounds(bounds, { padding: [40, 40], animate: true });
+        hasFitRoute.current = true;
+      }
+    }
+  }, [busLocation, routePoints, map]);
+
+  return null;
+};
+
 const MobileBusMap: React.FC<MobileBusMapProps> = ({ busId, route, bus, defaultZoom = 12 }) => {
   const { t } = useTranslation();
-  const mapRef = useRef<LeafletMap | null>(null);
 
   // --- WebSocket live bus location ---
   const wsUrlBase = API.replace(/\/api\/?$/, '').replace(/^http/, 'ws');
@@ -146,16 +181,20 @@ const MobileBusMap: React.FC<MobileBusMapProps> = ({ busId, route, bus, defaultZ
     onError: () => setWsFailed(true)
   });
 
-  // --- Loading state: turns off when we get data or confirm no data ---
+  // --- Loading state: turns off when we get data, route loads, or after timeout ---
   const [loading, setLoading] = useState(true);
   useEffect(() => {
-    if (busLocation) {
+    if (busLocation) setLoading(false);
+  }, [busLocation]);
+  // Clear loading once route data is available (map has something to show)
+  useEffect(() => {
+    if (route && (route.start_latitude || (route.stops && route.stops.length > 0))) {
       setLoading(false);
     }
-  }, [busLocation]);
-  // Also stop loading after a timeout so the overlay doesn't show forever
+  }, [route]);
+  // Failsafe timeout (reduced from 8s → 4s)
   useEffect(() => {
-    const timeout = setTimeout(() => setLoading(false), 8000);
+    const timeout = setTimeout(() => setLoading(false), 4000);
     return () => clearTimeout(timeout);
   }, []);
 
@@ -245,19 +284,6 @@ const MobileBusMap: React.FC<MobileBusMapProps> = ({ busId, route, bus, defaultZ
     }
     return points.filter(pt => Array.isArray(pt) && pt.length === 2 && pt.every(n => typeof n === 'number' && !isNaN(n)));
   }, [route]);
-
-  // --- Auto-zoom logic ---
-  useEffect(() => {
-    if (busLocation && mapRef.current) {
-      mapRef.current.setView([busLocation.latitude, busLocation.longitude], 15, { animate: true });
-    } else if (!busLocation && mapRef.current && routePoints.length > 1) {
-      const validPoints = routePoints.filter(pt => pt.every(n => typeof n === 'number' && !isNaN(n)));
-      if (validPoints.length > 1) {
-        const bounds = L.latLngBounds(validPoints as [number, number][]);
-        mapRef.current.fitBounds(bounds, { padding: [40, 40], animate: true });
-      }
-    }
-  }, [busLocation, routePoints]);
 
   // --- Bus status & upcoming stop detection ---
   useEffect(() => {
@@ -447,8 +473,8 @@ const MobileBusMap: React.FC<MobileBusMapProps> = ({ busId, route, bus, defaultZ
           zoomControl={false}
           dragging={true}
           style={{ borderRadius: '1.5rem', minHeight: 250 }}
-          ref={mapRef as any}
         >
+          <MapAutoFocus busLocation={busLocation} routePoints={routePoints} />
           <TileLayer
             url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
             attribution="&copy; OpenStreetMap contributors"
