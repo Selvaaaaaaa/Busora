@@ -1,8 +1,7 @@
-import React, { useEffect, useMemo, useState } from 'react';
-import { useMultiBusLocationWebSocket, BusLocation } from '../../lib/useBusLocationWebSocket';
+import React, { useEffect, useMemo, useState, useRef, useCallback } from 'react';
+import { useMultiBusLocationWebSocket } from '../../lib/useBusLocationWebSocket';
 import { useTranslation } from 'react-i18next';
 import { MapContainer, TileLayer, Marker, Popup, useMap } from 'react-leaflet';
-import 'leaflet/dist/leaflet.css';
 import L from 'leaflet';
 import busMarkerUrl from '../../assets/bus-marker.svg';
 import markerShadow from 'leaflet/dist/images/marker-shadow.png';
@@ -23,25 +22,30 @@ const busIcon = new L.Icon({
 
 const DEFAULT_CENTER: [number, number] = [28.6139, 77.2090]; // Delhi as default
 
-// Helper to fit map to live/fallback bus markers
+// Helper to fit map to live/fallback bus markers (debounced to avoid layout thrashing)
 const FitBounds: React.FC<{ buses: Bus[]; liveLocations: Record<string, any>; fallbackLocations: Record<string, any>; }> = ({ buses, liveLocations, fallbackLocations }) => {
   const map = useMap();
+  const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
   useEffect(() => {
-    // Collect all visible bus marker positions
-    const positions: [number, number][] = buses.map(bus => {
-      const live = liveLocations[bus.id];
-      if (live && live.latitude && live.longitude) {
-        return [live.latitude, live.longitude];
-      } else if (fallbackLocations[bus.id]) {
-        return [fallbackLocations[bus.id].latitude, fallbackLocations[bus.id].longitude];
+    if (timerRef.current) clearTimeout(timerRef.current);
+    timerRef.current = setTimeout(() => {
+      const positions: [number, number][] = buses.map(bus => {
+        const live = liveLocations[bus.id];
+        if (live && live.latitude && live.longitude) {
+          return [live.latitude, live.longitude];
+        } else if (fallbackLocations[bus.id]) {
+          return [fallbackLocations[bus.id].latitude, fallbackLocations[bus.id].longitude];
+        }
+        return undefined;
+      }).filter(Boolean) as [number, number][];
+      if (positions.length === 1) {
+        map.setView(positions[0], 14);
+      } else if (positions.length > 1) {
+        map.fitBounds(positions, { padding: [50, 50] });
       }
-      return undefined;
-    }).filter(Boolean) as [number, number][];
-    if (positions.length === 1) {
-      map.setView(positions[0], 14);
-    } else if (positions.length > 1) {
-      map.fitBounds(positions, { padding: [50, 50] });
-    }
+    }, 500); // debounce 500ms to avoid re-fitting on every WS tick
+    return () => { if (timerRef.current) clearTimeout(timerRef.current); };
   }, [buses, liveLocations, fallbackLocations, map]);
   return null;
 };
@@ -49,9 +53,6 @@ const FitBounds: React.FC<{ buses: Bus[]; liveLocations: Record<string, any>; fa
 interface BusMapProps {
   buses?: Bus[];
 }
-
-
-
 
 const BusMap: React.FC<BusMapProps> = ({ buses = [] }) => {
   const wsUrlBase = API ? API.replace(/\/api\/?$/, '').replace(/^http/, 'ws') : '';
@@ -62,9 +63,7 @@ const BusMap: React.FC<BusMapProps> = ({ buses = [] }) => {
   const liveLocations = useMultiBusLocationWebSocket(busIds, wsUrlBase);
 
   // --- Offline cache logic ---
-  // Cache key for localStorage
   const CACHE_KEY = 'busmap_last_locations';
-  // Save to cache whenever liveLocations update (and online)
   useEffect(() => {
     if (navigator.onLine) {
       const toCache: Record<string, any> = {};
@@ -79,7 +78,6 @@ const BusMap: React.FC<BusMapProps> = ({ buses = [] }) => {
     }
   }, [liveLocations]);
 
-  // If offline, load from cache
   const [offlineLocations, setOfflineLocations] = useState<Record<string, any>>({});
   useEffect(() => {
     function handleOffline() {
@@ -93,7 +91,6 @@ const BusMap: React.FC<BusMapProps> = ({ buses = [] }) => {
     }
     window.addEventListener('offline', handleOffline);
     window.addEventListener('online', handleOnline);
-    // On mount, if offline, load cache
     if (!navigator.onLine) handleOffline();
     return () => {
       window.removeEventListener('offline', handleOffline);
@@ -101,19 +98,19 @@ const BusMap: React.FC<BusMapProps> = ({ buses = [] }) => {
     };
   }, []);
 
-  // State to store fallback locations and WebSocket status (optional, can keep for fallback logic)
+  // State to store fallback locations
   const [fallbackLocations, setFallbackLocations] = useState<Record<string, any>>({});
-  // wsFailed state removed (no longer needed)
   const [busAddresses, setBusAddresses] = useState<Record<string, string>>({});
 
   // Fallback: fetch last known location from backend if WebSocket fails
-
   useEffect(() => {
+    let cancelled = false;
     const fetchFallbacks = async () => {
       const failedIds = buses.filter(b => !liveLocations[b.id]).map(b => b.id);
       if (failedIds.length === 0) return;
       try {
         const all = await busLocationAPI.getAllLocations();
+        if (cancelled) return;
         const fallback: Record<string, any> = {};
         for (const id of failedIds) {
           const found = all.find((b: any) => String(b.id) === String(id) || String(b.bus_id) === String(id) || String(b.busNumber) === String(id));
@@ -125,34 +122,54 @@ const BusMap: React.FC<BusMapProps> = ({ buses = [] }) => {
       } catch { /* ignored */ }
     };
     fetchFallbacks();
+    return () => { cancelled = true; };
   }, [buses, liveLocations]);
 
-  // Fetch reverse geocoded address for each bus location
-  useEffect(() => {
-    (async () => {
-      const updates: Record<string, string> = {};
-      for (const bus of buses) {
-        let lat: number | undefined, lon: number | undefined;
-        const location = liveLocations[bus.id];
-        if (location && location.latitude && location.longitude) {
-          lat = location.latitude;
-          lon = location.longitude;
-        } else if (fallbackLocations[bus.id]) {
-          lat = fallbackLocations[bus.id].latitude;
-          lon = fallbackLocations[bus.id].longitude;
-        }
-        if (lat && lon) {
-          try {
-            const res = await reverseGeocodeAPI.getAddress(lat, lon);
-            updates[bus.id] = res.display_name || `${lat}, ${lon}`;
-          } catch {
-            updates[bus.id] = `${lat}, ${lon}`;
-          }
+  // Throttled reverse geocode: at most once per 15s, batch all buses
+  const lastGeocode = useRef(0);
+  const geocodeTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  const doGeocode = useCallback(async () => {
+    const updates: Record<string, string> = {};
+    for (const bus of buses) {
+      let lat: number | undefined, lon: number | undefined;
+      const location = liveLocations[bus.id];
+      if (location && location.latitude && location.longitude) {
+        lat = location.latitude;
+        lon = location.longitude;
+      } else if (fallbackLocations[bus.id]) {
+        lat = fallbackLocations[bus.id].latitude;
+        lon = fallbackLocations[bus.id].longitude;
+      }
+      if (lat && lon) {
+        try {
+          const res = await reverseGeocodeAPI.getAddress(lat, lon);
+          updates[bus.id] = res.display_name || `${lat}, ${lon}`;
+        } catch {
+          updates[bus.id] = `${lat}, ${lon}`;
         }
       }
-      setBusAddresses(prev => ({ ...prev, ...updates }));
-    })();
+    }
+    setBusAddresses(prev => ({ ...prev, ...updates }));
   }, [buses, liveLocations, fallbackLocations]);
+
+  useEffect(() => {
+    const now = Date.now();
+    const THROTTLE_MS = 15000;
+    const remaining = THROTTLE_MS - (now - lastGeocode.current);
+
+    if (remaining <= 0) {
+      lastGeocode.current = now;
+      doGeocode();
+    } else {
+      if (geocodeTimer.current) clearTimeout(geocodeTimer.current);
+      geocodeTimer.current = setTimeout(() => {
+        lastGeocode.current = Date.now();
+        doGeocode();
+      }, remaining);
+    }
+    return () => { if (geocodeTimer.current) clearTimeout(geocodeTimer.current); };
+  }, [doGeocode]);
 
   return (
     <div className="map-container-wrapper w-full h-[600px] rounded-2xl overflow-hidden shadow-xl border border-dark-border relative">
@@ -163,8 +180,6 @@ const BusMap: React.FC<BusMapProps> = ({ buses = [] }) => {
         />
         <FitBounds buses={buses} liveLocations={liveLocations} fallbackLocations={fallbackLocations} />
         {(buses || []).map(bus => {
-          // Always use SVG marker for all buses
-          // Prefer live, then fallback, then offline cache
           const location = liveLocations[bus.id];
           let lat, lon, isOffline = false;
           if (location && location.latitude && location.longitude) {

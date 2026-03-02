@@ -90,6 +90,7 @@ function Hero() {
   const [activeTab, setActiveTab] = useState(0);
   const [modalOpen, setModalOpen] = useState<number | null>(null);
   const [timetableModalOpen, setTimetableModalOpen] = useState(false);
+  const [toast, setToast] = useState("");
   const [timetableExists, setTimetableExists] = useState<null | boolean>(null);
   const timetablePdfUrl = timetableAPI.getTimetableUrl();
 
@@ -113,6 +114,14 @@ function Hero() {
   if (user) {
     return <Navigate to={userRole === 'admin' ? '/admin' : '/dashboard'} replace />;
   }
+
+  const handleTimetableDownload = (e: React.MouseEvent<HTMLButtonElement, MouseEvent>) => {
+    if (!isTimetablePresent || timetableExists === false) {
+      e.preventDefault();
+      setToast(t('hero.timetable_not_present', 'Timetable is not present'));
+      setTimeout(() => setToast(""), 2500);
+    }
+  };
 
   const features = [
     {
@@ -228,7 +237,7 @@ function Hero() {
       </div>
 
       {/* ── MOBILE HERO ── */}
-      <div className="lg:hidden min-h-screen flex flex-col justify-start relative pt-16 pb-24 px-4">
+      <div className="block lg:hidden min-h-screen flex flex-col justify-start relative pt-16 pb-24 px-4">
 
         {/* Main Hero Card */}
         <div className="mt-6 rounded-2xl border border-dark-border bg-dark-card/70 p-6 relative z-10 animate-fade-in-up flex flex-col items-start w-full">
@@ -290,9 +299,120 @@ function Hero() {
         </div>
 
         {/* Timetable for mobile */}
-        <div className="mt-4">
+        <div className="block lg:hidden mt-4">
           <TimetableSection t={t} timetablePdfUrl={timetablePdfUrl} setTimetableModalOpen={setTimetableModalOpen} />
         </div>
+
+
+
+        {/* Desktop timetable card — hidden on mobile */}
+        <section className="hidden lg:block w-full max-w-3xl mx-auto mt-16 mb-10 px-2">
+          <div className="bg-dark-card rounded-2xl p-8 flex flex-col items-center border border-dark-border animate-fade-in-up">
+            <h2 className="text-xl font-bold text-center text-white mb-1">
+              {t('hero.timetable_title', 'Bus Timetable')}
+            </h2>
+            <p className="text-center text-sm text-[#A0A0A0] mb-6">
+              {t('hero.timetable_desc', 'Download or preview the latest bus schedule for your route. Stay on time, every time!')}
+            </p>
+            <div className="w-full flex flex-col sm:flex-row items-center gap-5">
+              <div className="flex-shrink-0 flex flex-col items-center">
+                <div className="w-24 h-32 bg-dark-secondary rounded-xl flex items-center justify-center border border-dark-border mb-2">
+                  <svg width="36" height="36" fill="none" viewBox="0 0 24 24" stroke="currentColor" className="text-[#E2231A]">
+                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
+                  </svg>
+                </div>
+                <span className="text-xs text-[#6B6B6B] font-mono">PDF</span>
+              </div>
+              <div className="flex flex-col gap-3 w-full">
+                <button
+                  type="button"
+                  className="px-5 py-2.5 rounded-lg bg-[#E2231A] hover:bg-[#CC1F17] text-white font-medium text-sm transition-colors text-center"
+                  onClick={handleTimetableDownload}
+                  style={!isTimetablePresent ? { opacity: 0.5, cursor: 'not-allowed' } : {}}
+                >
+                  {t('hero.download_timetable', 'Download Timetable')}
+                </button>
+                <button
+                  className="px-5 py-2.5 rounded-lg bg-dark-secondary hover:bg-dark-secondary text-white font-medium text-sm border border-dark-border transition-colors text-center"
+                  onClick={() => setTimetableModalOpen(true)}
+                >
+                  {t('hero.view_timetable', 'View Timetable')}
+                </button>
+              </div>
+
+              {/* Timetable Modal */}
+              <Dialog open={timetableModalOpen} onClose={() => setTimetableModalOpen(false)} className="fixed z-50 inset-0 flex items-center justify-center">
+                <div className="fixed inset-0 bg-black/60" aria-hidden="true" onClick={() => setTimetableModalOpen(false)} />
+                <div className="relative bg-dark rounded-2xl shadow-2xl max-w-md w-full mx-4 z-10 border border-dark-border overflow-hidden">
+                  <div className="flex items-center justify-between px-6 py-4 border-b border-dark-border">
+                    <h3 className="text-lg font-bold text-white">
+                      {t('hero.timetable_title', 'Bus Timetable')}
+                    </h3>
+                    <button
+                      className="text-[#A0A0A0] hover:text-white transition-colors"
+                      onClick={() => setTimetableModalOpen(false)}
+                      aria-label={t('hero.close', 'Close')}
+                    >
+                      <X className="w-5 h-5 flex-shrink-0" />
+                    </button>
+                  </div>
+                  <div className="p-6 flex flex-col items-center">
+                    {isTimetablePresent ? (
+                      timetableExists === null ? (
+                        <div className="text-sm text-[#A0A0A0] my-8">{t('hero.timetable_loading', 'Checking for timetable...')}</div>
+                      ) : timetableExists ? (
+                        <>
+                          <iframe src={timetablePdfUrl} title="Timetable PDF" className="w-full h-80 mb-4 rounded border border-dark-border flex-shrink-0" />
+                          <button
+                            type="button"
+                            className="w-full px-5 py-2.5 rounded-lg bg-[#E2231A] hover:bg-[#CC1F17] text-white font-medium text-sm transition-colors text-center"
+                            onClick={async () => {
+                              if (!timetablePdfUrl) return;
+                              try {
+                                const res = await fetch(timetablePdfUrl);
+                                if (!res.ok) throw new Error('File not found');
+                                const blob = await res.blob();
+                                const url = window.URL.createObjectURL(blob);
+                                const a = document.createElement('a');
+                                a.href = url;
+                                a.download = 'bus_timetable.pdf';
+                                document.body.appendChild(a);
+                                a.click();
+                                a.remove();
+                                window.URL.revokeObjectURL(url);
+                              } catch {
+                                alert(t('hero.timetable_not_present', 'Timetable is not present'));
+                              }
+                            }}
+                          >
+                            {t('hero.download_timetable', 'Download Timetable')}
+                          </button>
+                        </>
+                      ) : (
+                        <div className="text-sm text-red-400 font-medium mt-4 mb-2">{t('hero.timetable_not_uploaded', 'Timetable not uploaded yet')}</div>
+                      )
+                    ) : (
+                      <div className="text-sm text-red-400 font-medium mt-4 mb-2">{t('hero.timetable_not_uploaded', 'Timetable not uploaded yet')}</div>
+                    )}
+                    <button
+                      className="mt-3 w-full px-5 py-2.5 rounded-lg bg-dark-secondary hover:bg-dark-secondary text-white font-medium text-sm border border-dark-border transition-colors text-center"
+                      onClick={() => setTimetableModalOpen(false)}
+                    >
+                      {t('hero.close', 'Close')}
+                    </button>
+                  </div>
+                </div>
+              </Dialog>
+
+              {/* Toast */}
+              {toast && (
+                <div className="fixed bottom-8 left-1/2 -translate-x-1/2 bg-red-600 text-white px-5 py-2.5 rounded-lg shadow-lg z-[9999] text-sm">
+                  {toast}
+                </div>
+              )}
+            </div>
+          </div>
+        </section>
 
         {/* Floating CTA Button */}
         <div className="fixed bottom-6 left-0 w-full flex justify-center z-50 lg:hidden pointer-events-none">
@@ -542,70 +662,6 @@ function Hero() {
           © {new Date().getFullYear()} {t('footer.copyright', 'Busora. All rights reserved.')}
         </div>
       </footer>
-
-      {/* Timetable Modal — rendered at root level so it's always accessible */}
-      <Dialog open={timetableModalOpen} onClose={() => setTimetableModalOpen(false)} className="fixed z-50 inset-0 flex items-center justify-center">
-        <div className="fixed inset-0 bg-black/60" aria-hidden="true" onClick={() => setTimetableModalOpen(false)} />
-        <div className="relative bg-dark rounded-2xl shadow-2xl max-w-md w-full mx-4 z-10 border border-dark-border overflow-hidden">
-          <div className="flex items-center justify-between px-6 py-4 border-b border-dark-border">
-            <h3 className="text-lg font-bold text-white">
-              {t('hero.timetable_title', 'Bus Timetable')}
-            </h3>
-            <button
-              className="text-[#A0A0A0] hover:text-white transition-colors"
-              onClick={() => setTimetableModalOpen(false)}
-              aria-label={t('hero.close', 'Close')}
-            >
-              <X className="w-5 h-5 flex-shrink-0" />
-            </button>
-          </div>
-          <div className="p-6 flex flex-col items-center">
-            {isTimetablePresent ? (
-              timetableExists === null ? (
-                <div className="text-sm text-[#A0A0A0] my-8">{t('hero.timetable_loading', 'Checking for timetable...')}</div>
-              ) : timetableExists ? (
-                <>
-                  <iframe src={timetablePdfUrl} title="Timetable PDF" className="w-full h-80 mb-4 rounded border border-dark-border flex-shrink-0" />
-                  <button
-                    type="button"
-                    className="w-full px-5 py-2.5 rounded-lg bg-[#E2231A] hover:bg-[#CC1F17] text-white font-medium text-sm transition-colors text-center"
-                    onClick={async () => {
-                      if (!timetablePdfUrl) return;
-                      try {
-                        const res = await fetch(timetablePdfUrl);
-                        if (!res.ok) throw new Error('File not found');
-                        const blob = await res.blob();
-                        const url = window.URL.createObjectURL(blob);
-                        const a = document.createElement('a');
-                        a.href = url;
-                        a.download = 'bus_timetable.pdf';
-                        document.body.appendChild(a);
-                        a.click();
-                        a.remove();
-                        window.URL.revokeObjectURL(url);
-                      } catch {
-                        alert(t('hero.timetable_not_present', 'Timetable is not present'));
-                      }
-                    }}
-                  >
-                    {t('hero.download_timetable', 'Download Timetable')}
-                  </button>
-                </>
-              ) : (
-                <div className="text-sm text-red-400 font-medium mt-4 mb-2">{t('hero.timetable_not_uploaded', 'Timetable not uploaded yet')}</div>
-              )
-            ) : (
-              <div className="text-sm text-red-400 font-medium mt-4 mb-2">{t('hero.timetable_not_uploaded', 'Timetable not uploaded yet')}</div>
-            )}
-            <button
-              className="mt-3 w-full px-5 py-2.5 rounded-lg bg-dark-secondary hover:bg-dark-secondary text-white font-medium text-sm border border-dark-border transition-colors text-center"
-              onClick={() => setTimetableModalOpen(false)}
-            >
-              {t('hero.close', 'Close')}
-            </button>
-          </div>
-        </div>
-      </Dialog>
 
     </div>
   );

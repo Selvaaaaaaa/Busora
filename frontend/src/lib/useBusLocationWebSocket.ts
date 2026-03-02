@@ -19,16 +19,25 @@ export function useBusLocationWebSocket(
   const [location, setLocation] = useState<BusLocation | null>(null);
   const wsRef = useRef<WebSocket | null>(null);
   const errorCalled = useRef(false);
+  // Use a ref to track whether we ever received a message, so onclose
+  // can read the latest value without a stale closure over `location`.
+  const receivedMessage = useRef(false);
 
   useEffect(() => {
     if (!busId) return;
     errorCalled.current = false;
-    const url = `${wsUrlBase.replace(/\/$/, '')}/ws/bus-location/${busId}`;
-    wsRef.current = new WebSocket(url.replace('http', 'ws'));
+    receivedMessage.current = false;
+
+    // wsUrlBase is already ws(s):// — do NOT double-replace
+    const base = wsUrlBase.replace(/\/$/, '');
+    const url = `${base}/ws/bus-location/${busId}`;
+
+    wsRef.current = new WebSocket(url);
     wsRef.current.onmessage = (event) => {
       try {
         const data = JSON.parse(event.data);
         if (typeof data.latitude === 'number' && typeof data.longitude === 'number') {
+          receivedMessage.current = true;
           setLocation({
             latitude: data.latitude,
             longitude: data.longitude,
@@ -45,7 +54,8 @@ export function useBusLocationWebSocket(
       }
     };
     wsRef.current.onclose = () => {
-      if (!errorCalled.current && options?.onError && !location) {
+      // Only fire onError if we never received a valid location message
+      if (!errorCalled.current && options?.onError && !receivedMessage.current) {
         errorCalled.current = true;
         options.onError();
       }
@@ -94,7 +104,8 @@ export function useMultiBusLocationWebSocket(
     // Open WebSocket for new buses
     for (const busId of busIds) {
       if (!busId || wsRefs.current[busId]) continue;
-      const url = `${wsUrlBase.replace(/\/$/, '')}/ws/bus-location/${busId}`.replace('http', 'ws');
+      // wsUrlBase is already ws(s):// — do NOT double-replace
+      const url = `${wsUrlBase.replace(/\/$/, '')}/ws/bus-location/${busId}`;
       try {
         const ws = new WebSocket(url);
         ws.onmessage = (event) => {
