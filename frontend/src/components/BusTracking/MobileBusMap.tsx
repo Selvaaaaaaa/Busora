@@ -22,6 +22,13 @@ interface MobileBusMapProps {
 
 const fallbackCenter: [number, number] = [28.6139, 77.2090]; // Delhi as fallback
 
+// --- Safe number coercion (handles strings from Firestore) ---
+function toNum(v: unknown): number | null {
+  if (v === null || v === undefined || v === '') return null;
+  const n = Number(v);
+  return isFinite(n) ? n : null;
+}
+
 // --- Haversine distance helper (meters) ---
 function haversine(lat1: number, lon1: number, lat2: number, lon2: number): number {
   const toRad = (x: number) => (x * Math.PI) / 180;
@@ -54,11 +61,11 @@ function formatStopLabel(stop: unknown): string {
   return '';
 }
 
-// --- Get lat/lng from a stop object ---
+// --- Get lat/lng from a stop object (handles string/number) ---
 function getStopCoords(stop: any): { lat: number; lng: number } | null {
   if (!stop) return null;
-  const lat = typeof stop.latitude === 'number' ? stop.latitude : typeof stop.lat === 'number' ? stop.lat : null;
-  const lng = typeof stop.longitude === 'number' ? stop.longitude : typeof stop.lng === 'number' ? stop.lng : null;
+  const lat = toNum(stop.latitude) ?? toNum(stop.lat);
+  const lng = toNum(stop.longitude) ?? toNum(stop.lng);
   if (lat !== null && lng !== null) return { lat, lng };
   return null;
 }
@@ -140,10 +147,12 @@ function useThrottledEffect(callback: () => void, deps: any[], delay: number) {
 const MapAutoFocus: React.FC<{
   busLocation: BusLocation | null;
   routePoints: [number, number][];
-}> = ({ busLocation, routePoints }) => {
+  routeId?: string;
+}> = ({ busLocation, routePoints, routeId }) => {
   const map = useMap();
-  const hasFitRoute = useRef(false);
   const lastFocusTime = useRef(0);
+  const lastFitRouteId = useRef<string | null>(null);
+  const initialFitDone = useRef(false);
 
   // Auto-center on bus when location updates (throttled to max once per 3s)
   useEffect(() => {
@@ -155,18 +164,73 @@ const MapAutoFocus: React.FC<{
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [busLocation?.latitude, busLocation?.longitude, map]);
 
-  // Fit to route bounds once when no bus location yet
+  // Fit to route bounds — runs on mount and when routePoints/routeId change
+  // Uses invalidateSize() + requestAnimationFrame to fix Leaflet container sizing issues
   useEffect(() => {
-    if (busLocation || hasFitRoute.current) return;
-    if (routePoints.length > 1) {
-      const validPoints = routePoints.filter(pt => pt.every(n => typeof n === 'number' && !isNaN(n)));
-      if (validPoints.length > 1) {
-        const bounds = L.latLngBounds(validPoints as [number, number][]);
-        map.fitBounds(bounds, { padding: [40, 40], animate: true });
-        hasFitRoute.current = true;
-      }
+    if (busLocation) return; // bus location takes priority
+    if (routePoints.length < 1) return;
+
+    const currentRouteKey = routeId || routePoints.map(p => p.join(',')).join('|');
+    // Skip if we already fit this exact route
+    if (initialFitDone.current && lastFitRouteId.current === currentRouteKey) return;
+
+    const validPoints = routePoints.filter(
+      pt => pt.length === 2 && pt.every(n => isFinite(n))
+    );
+    if (validPoints.length < 1) return;
+
+    // Delay to ensure Leaflet container has proper dimensions
+    const raf = requestAnimationFrame(() => {
+      try {
+        map.invalidateSize({ animate: false });
+        if (validPoints.length === 1) {
+          map.setView(validPoints[0] as L.LatLngExpression, 14, { animate: true });
+        } else {
+          const bounds = L.latLngBounds(validPoints as L.LatLngExpression[]);
+          if (bounds.isValid()) {
+            map.fitBounds(bounds, { padding: [40, 40], animate: true, maxZoom: 16 });
+          }
+        }
+        lastFitRouteId.current = currentRouteKey;
+        initialFitDone.current = true;
+      } catch { /* map not ready */ }
+    });
+
+    return () => cancelAnimationFrame(raf);
+  }, [busLocation, routePoints, routeId, map]);
+
+  // Also fit bounds on map 'load' event as a safety net
+  useEffect(() => {
+    if (initialFitDone.current || busLocation || routePoints.length < 1) return;
+
+    const onReady = () => {
+      if (initialFitDone.current) return;
+      const validPoints = routePoints.filter(
+        pt => pt.length === 2 && pt.every(n => isFinite(n))
+      );
+      if (validPoints.length < 1) return;
+      try {
+        map.invalidateSize({ animate: false });
+        if (validPoints.length === 1) {
+          map.setView(validPoints[0] as L.LatLngExpression, 14, { animate: true });
+        } else {
+          const bounds = L.latLngBounds(validPoints as L.LatLngExpression[]);
+          if (bounds.isValid()) {
+            map.fitBounds(bounds, { padding: [40, 40], animate: true, maxZoom: 16 });
+          }
+        }
+        initialFitDone.current = true;
+      } catch { /* ignored */ }
+    };
+
+    // If map is already loaded, run immediately with a small delay
+    if (map.getContainer()) {
+      setTimeout(onReady, 150);
     }
-  }, [busLocation, routePoints, map]);
+    map.on('load', onReady);
+    return () => { map.off('load', onReady); };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [map, routePoints.length]);
 
   return null;
 };
@@ -181,22 +245,23 @@ const MobileBusMap: React.FC<MobileBusMapProps> = ({ busId, route, bus, defaultZ
     onError: () => setWsFailed(true)
   });
 
-  // --- Loading state: turns off when we get data, route loads, or after timeout ---
-  const [loading, setLoading] = useState(true);
+  // --- Loading state: simple computed boolean ---
+  // Show loading only for a brief initial period AND only while we have nothing to show.
+  // Once route or bus data arrives, loading is cleared permanently.
+  const [initialTimeout, setInitialTimeout] = useState(true);
   useEffect(() => {
-    if (busLocation) setLoading(false);
-  }, [busLocation]);
-  // Clear loading once route data is available (map has something to show)
-  useEffect(() => {
-    if (route && (route.start_latitude || (route.stops && route.stops.length > 0))) {
-      setLoading(false);
-    }
-  }, [route]);
-  // Failsafe timeout (reduced from 8s → 4s)
-  useEffect(() => {
-    const timeout = setTimeout(() => setLoading(false), 4000);
-    return () => clearTimeout(timeout);
+    const t = setTimeout(() => setInitialTimeout(false), 3000);
+    return () => clearTimeout(t);
   }, []);
+
+  // Determine if route has any usable coordinate data
+  const routeHasData = !!(route && (
+    toNum(route.start_latitude) !== null ||
+    (Array.isArray(route.stops) && route.stops.length > 0)
+  ));
+
+  // loading = true only when: initial timeout hasn't fired AND we have no data at all
+  const loading = initialTimeout && !busLocation && !routeHasData;
 
   // --- Offline cache logic ---
   const CACHE_KEY = `mobilebusmap_last_location_${busId}`;
@@ -293,17 +358,19 @@ const MobileBusMap: React.FC<MobileBusMapProps> = ({ busId, route, bus, defaultZ
       return;
     }
 
-    const hasStart = typeof route.start_latitude === 'number' && typeof route.start_longitude === 'number';
-    const hasEnd = typeof route.end_latitude === 'number' && typeof route.end_longitude === 'number';
+    const sLat = toNum(route.start_latitude);
+    const sLng = toNum(route.start_longitude);
+    const eLat = toNum(route.end_latitude);
+    const eLng = toNum(route.end_longitude);
 
-    if (!hasStart || !hasEnd) {
+    if (sLat === null || sLng === null || eLat === null || eLng === null) {
       setBusStatus("en_route");
       setUpcomingStop("");
       return;
     }
 
-    const startDist = haversine(busLocation.latitude, busLocation.longitude, route.start_latitude, route.start_longitude);
-    const endDist = haversine(busLocation.latitude, busLocation.longitude, route.end_latitude, route.end_longitude);
+    const startDist = haversine(busLocation.latitude, busLocation.longitude, sLat, sLng);
+    const endDist = haversine(busLocation.latitude, busLocation.longitude, eLat, eLng);
 
     // Thresholds in meters
     const NEAR_THRESHOLD = 200;
@@ -316,7 +383,7 @@ const MobileBusMap: React.FC<MobileBusMapProps> = ({ busId, route, bus, defaultZ
       setUpcomingStop(formatStopLabel(route.stops?.[0]) || "");
     } else {
       // Determine if bus hasn't left the origin area (within 2x threshold of start AND far from end)
-      const routeDist = haversine(route.start_latitude, route.start_longitude, route.end_latitude, route.end_longitude);
+      const routeDist = haversine(sLat, sLng, eLat, eLng);
       const progressRatio = routeDist > 0 ? 1 - (endDist / routeDist) : 0;
 
       if (progressRatio < 0.02 && startDist < NEAR_THRESHOLD * 5) {
@@ -335,7 +402,7 @@ const MobileBusMap: React.FC<MobileBusMapProps> = ({ busId, route, bus, defaultZ
             if (!coords) continue;
             const distToStop = haversine(busLocation.latitude, busLocation.longitude, coords.lat, coords.lng);
             // Only consider stops that are ahead (closer to end than the bus is to the end, or within reason)
-            const stopDistToEnd = haversine(coords.lat, coords.lng, route.end_latitude, route.end_longitude);
+            const stopDistToEnd = haversine(coords.lat, coords.lng, eLat, eLng);
             if (stopDistToEnd < endDist && distToStop < bestDist) {
               bestDist = distToStop;
               bestStop = formatStopLabel(stop);
@@ -364,18 +431,12 @@ const MobileBusMap: React.FC<MobileBusMapProps> = ({ busId, route, bus, defaultZ
   // --- Fetch road-snapped route from OSRM, fallback to straight routePoints ---
   useEffect(() => {
     let cancelled = false;
-    if (
-      route?.start_latitude &&
-      route?.start_longitude &&
-      route?.end_latitude &&
-      route?.end_longitude
-    ) {
-      getRoadRoute(
-        route.start_latitude,
-        route.start_longitude,
-        route.end_latitude,
-        route.end_longitude
-      ).then(coords => {
+    const sLat = toNum(route?.start_latitude);
+    const sLng = toNum(route?.start_longitude);
+    const eLat = toNum(route?.end_latitude);
+    const eLng = toNum(route?.end_longitude);
+    if (sLat !== null && sLng !== null && eLat !== null && eLng !== null) {
+      getRoadRoute(sLat, sLng, eLat, eLng).then(coords => {
         if (cancelled) return;
         if (coords.length > 0) {
           setRouteCoords(coords);
@@ -405,7 +466,6 @@ const MobileBusMap: React.FC<MobileBusMapProps> = ({ busId, route, bus, defaultZ
         );
         if (busLoc && busLoc.latitude && busLoc.longitude) {
           setBusAddress(`${busLoc.latitude}, ${busLoc.longitude}`);
-          setLoading(false);
         }
       } catch { /* ignored */ }
     };
@@ -445,11 +505,15 @@ const MobileBusMap: React.FC<MobileBusMapProps> = ({ busId, route, bus, defaultZ
   let center: [number, number] = fallbackCenter;
   if (busLocation) center = [busLocation.latitude, busLocation.longitude];
   else if (offlineLocation) center = [offlineLocation.latitude, offlineLocation.longitude];
-  else if (routePoints.length > 0 && routePoints[0].every(n => typeof n === 'number' && !isNaN(n))) center = routePoints[0];
+  else if (routePoints.length > 0 && routePoints[0].every(n => isFinite(n))) center = routePoints[0];
 
-  // --- Safe route coordinate checks ---
-  const hasValidStart = route && typeof route.start_latitude === 'number' && typeof route.start_longitude === 'number';
-  const hasValidEnd = route && typeof route.end_latitude === 'number' && typeof route.end_longitude === 'number';
+  // --- Safe route coordinate checks (handles string/number from Firestore) ---
+  const startLat = toNum(route?.start_latitude);
+  const startLng = toNum(route?.start_longitude);
+  const endLat = toNum(route?.end_latitude);
+  const endLng = toNum(route?.end_longitude);
+  const hasValidStart = startLat !== null && startLng !== null;
+  const hasValidEnd = endLat !== null && endLng !== null;
 
   // --- Status label helper ---
   const getStatusLabel = useCallback((status: string) => {
@@ -474,7 +538,7 @@ const MobileBusMap: React.FC<MobileBusMapProps> = ({ busId, route, bus, defaultZ
           dragging={true}
           style={{ borderRadius: '1.5rem', minHeight: 250 }}
         >
-          <MapAutoFocus busLocation={busLocation} routePoints={routePoints} />
+          <MapAutoFocus busLocation={busLocation} routePoints={routePoints} routeId={route?.id} />
           <TileLayer
             url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
             attribution="&copy; OpenStreetMap contributors"
@@ -490,11 +554,11 @@ const MobileBusMap: React.FC<MobileBusMapProps> = ({ busId, route, bus, defaultZ
           )}
           {/* Start marker (only if valid coords) */}
           {hasValidStart && (
-            <Marker position={[route.start_latitude, route.start_longitude]} icon={startIcon} />
+            <Marker position={[startLat!, startLng!]} icon={startIcon} />
           )}
           {/* End marker (only if valid coords) */}
           {hasValidEnd && (
-            <Marker position={[route.end_latitude, route.end_longitude]} icon={endIcon} />
+            <Marker position={[endLat!, endLng!]} icon={endIcon} />
           )}
           {/* Bus marker: show when we have location and bus isn't at destination or hasn't started */}
           {(busLocation || offlineLocation) && busStatus !== 'reached_destination' && busStatus !== 'not_started' && (
@@ -515,7 +579,7 @@ const MobileBusMap: React.FC<MobileBusMapProps> = ({ busId, route, bus, defaultZ
                     </>
                   )}
                   <div><b>{t('mobilebusmap.current_status', 'Current Status')}:</b> {getStatusLabel(busStatus)}</div>
-                  <div><b>{t('mobilebusmap.destination', 'Destination')}:</b> {hasValidEnd ? `${route.end_latitude}, ${route.end_longitude}` : '-'}</div>
+                  <div><b>{t('mobilebusmap.destination', 'Destination')}:</b> {hasValidEnd ? `${endLat}, ${endLng}` : '-'}</div>
                   <div className="mt-2 text-xs text-[#6B6B6B]">Lat: {busLocation ? busLocation.latitude : offlineLocation.latitude}, Lng: {busLocation ? busLocation.longitude : offlineLocation.longitude}</div>
                   {!busLocation && offlineLocation && (
                     <div className="text-yellow-600 font-semibold mt-2">{t('mobilebusmap.offline_cache', 'Offline: Showing last known location')}</div>
