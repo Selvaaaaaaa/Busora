@@ -193,6 +193,11 @@ export const userSettingsAPI = {
     const res = await api.post(`${API}/users/${userId}/delete-account`, { emailOtp, twofaOtp });
     return res.data;
   },
+  // Delete account (with current password)
+  deleteAccountWithPassword: async (userId: string, currentPassword: string) => {
+    const res = await api.post(`${API}/users/${userId}/delete-account/password`, { currentPassword });
+    return res.data;
+  },
 };
 // User SOS/Incident API
 export const sosAPI = {

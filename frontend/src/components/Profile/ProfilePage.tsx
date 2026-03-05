@@ -2,15 +2,12 @@ import React, { useState, useEffect, useRef } from 'react';
 import { auth } from '../../lib/firebase';
 import {
     updateProfile,
-    updatePassword,
-    deleteUser,
-    EmailAuthProvider,
-    reauthenticateWithCredential,
 } from 'firebase/auth';
 import { useTranslation } from 'react-i18next';
 import { useAuth } from '../../contexts/AuthContext';
 import { useNavigate } from 'react-router-dom';
 import toast from 'react-hot-toast';
+import { userSettingsAPI } from '../../lib/api';
 
 const API = import.meta.env.VITE_API_BASE_URL;
 
@@ -49,7 +46,7 @@ const Icons = {
 };
 
 const ProfilePage: React.FC = () => {
-    const { user } = useAuth();
+    const { user, logout } = useAuth();
     const navigate = useNavigate();
     const { t } = useTranslation();
 
@@ -216,22 +213,20 @@ const ProfilePage: React.FC = () => {
         setPwSuccess('');
 
         if (!passwords.current) { setPwError('Enter your current password'); return; }
-        if (passwords.new.length < 6) { setPwError('New password must be at least 6 characters'); return; }
+        if (passwords.new.length < 8) { setPwError('New password must be at least 8 characters'); return; }
         if (passwords.new !== passwords.confirm) { setPwError('Passwords do not match'); return; }
         if (passwords.new === passwords.current) { setPwError('New password must be different'); return; }
 
         try {
             setPwLoading(true);
 
-            const email = auth.currentUser?.email || (user as any)?.email || '';
-            if (!email || !auth.currentUser) {
-                setPwError('Not logged in. Please re-login.');
+            const userId = (user as any)?.id;
+            if (!userId) {
+                setPwError('User session is invalid. Please log in again.');
                 return;
             }
 
-            const credential = EmailAuthProvider.credential(email, passwords.current);
-            await reauthenticateWithCredential(auth.currentUser, credential);
-            await updatePassword(auth.currentUser, passwords.new);
+            await userSettingsAPI.resetPassword(userId, passwords.current, passwords.new);
 
             setPwSuccess('Password changed successfully');
             toast.success('Password changed successfully');
@@ -239,17 +234,11 @@ const ProfilePage: React.FC = () => {
             setTimeout(() => setPwSuccess(''), 4000);
 
         } catch (err: any) {
-            const code = err.code || '';
-            if (code.includes('wrong-password') || code.includes('invalid-credential')) {
+            const detail = err?.response?.data?.detail || err?.message || '';
+            if (String(detail).toLowerCase().includes('incorrect')) {
                 setPwError('Current password is incorrect');
-            } else if (code.includes('weak-password')) {
-                setPwError('New password is too weak');
-            } else if (code.includes('requires-recent-login')) {
-                setPwError('Please log out and log in again first');
-            } else if (code.includes('too-many-requests')) {
-                setPwError('Too many attempts. Try again later');
             } else {
-                setPwError(err.message || 'Password change failed');
+                setPwError(detail || 'Password change failed');
             }
         } finally {
             setPwLoading(false);
@@ -317,37 +306,23 @@ const ProfilePage: React.FC = () => {
             setDeleteLoading(true);
             setDeleteError('');
 
-            const email = auth.currentUser?.email || (user as any)?.email || '';
-            if (!email || !auth.currentUser) {
-                setDeleteError('Not logged in. Please re-login.');
+            const userId = (user as any)?.id;
+            if (!userId) {
+                setDeleteError('User session is invalid. Please log in again.');
                 return;
             }
 
-            const credential = EmailAuthProvider.credential(email, deletePassword);
-            await reauthenticateWithCredential(auth.currentUser, credential);
-
-            try {
-                const token = await getToken();
-                await fetch(`${API}/api/users/profile`, {
-                    method: 'DELETE',
-                    headers: { 'Authorization': `Bearer ${token}` },
-                });
-            } catch (_err) {
-                void _err;
-            }
-
-            await deleteUser(auth.currentUser);
+            await userSettingsAPI.deleteAccountWithPassword(userId, deletePassword);
             toast.success('Account deleted');
+            logout();
             navigate('/');
 
         } catch (err: any) {
-            const code = err.code || '';
-            if (code.includes('wrong-password') || code.includes('invalid-credential')) {
+            const detail = err?.response?.data?.detail || err?.message || '';
+            if (String(detail).toLowerCase().includes('incorrect')) {
                 setDeleteError('Password is incorrect');
-            } else if (code.includes('requires-recent-login')) {
-                setDeleteError('Please log out and log in again first');
             } else {
-                setDeleteError(err.message || 'Delete failed');
+                setDeleteError(detail || 'Delete failed');
             }
         } finally {
             setDeleteLoading(false);
@@ -514,7 +489,7 @@ const ProfilePage: React.FC = () => {
                         <div className="space-y-4">
                             {[
                                 { key: 'current', label: 'Current Password', placeholder: 'Enter current password' },
-                                { key: 'new', label: 'New Password', placeholder: 'Min 6 characters' },
+                                { key: 'new', label: 'New Password', placeholder: 'Min 8 characters' },
                                 { key: 'confirm', label: 'Confirm New Password', placeholder: 'Confirm new password' },
                             ].map(field => (
                                 <div key={field.key}>

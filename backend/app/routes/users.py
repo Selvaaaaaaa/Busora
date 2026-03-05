@@ -5,12 +5,26 @@ import time
 
 from fastapi import Depends
 from app.services.user_service import verify_delete_account_otps, verify_user_password, set_user_password
-from fastapi import APIRouter, HTTPException, status, Query, Body
+from fastapi import APIRouter, HTTPException, status, Query, Body, Request
 from app.firebase import firestore_db
 from typing import List, Optional
 from pydantic import BaseModel, EmailStr
+from app.utils.jwt_utils import verify_token
 
 router = APIRouter()
+
+
+def _require_same_user(request: Request, user_id: str):
+    auth_header = request.headers.get("Authorization", "")
+    if not auth_header.startswith("Bearer "):
+        raise HTTPException(status_code=401, detail="Missing or invalid authorization header")
+    token = auth_header.split(" ", 1)[1].strip()
+    payload = verify_token(token)
+    if not payload:
+        raise HTTPException(status_code=401, detail="Invalid or expired token")
+    token_user_id = payload.get("sub")
+    if token_user_id != user_id:
+        raise HTTPException(status_code=403, detail="Forbidden")
 
 
 # Pydantic model for profile update
@@ -90,7 +104,7 @@ def send_delete_account_otp(user_id: str):
 
 # Reset user password
 @router.post("/users/{user_id}/reset-password")
-def reset_user_password(user_id: str, data: dict = Body(...)):
+def reset_user_password(user_id: str, request: Request, data: dict = Body(...)):
     """
     Reset a user's password after verifying the current password.
     Args:
@@ -99,6 +113,7 @@ def reset_user_password(user_id: str, data: dict = Body(...)):
     Returns:
         dict: Success status.
     """
+    _require_same_user(request, user_id)
     user_ref = firestore_db.collection('users').document(user_id)
     if not user_ref.get().exists:
         raise HTTPException(status_code=404, detail="User not found")
@@ -110,6 +125,27 @@ def reset_user_password(user_id: str, data: dict = Body(...)):
     if not verify_user_password(user_id, current_password):
         raise HTTPException(status_code=401, detail="Current password incorrect")
     set_user_password(user_id, new_password)
+    return {"success": True}
+
+
+@router.post("/users/{user_id}/delete-account/password")
+def delete_account_with_password(user_id: str, request: Request, data: dict = Body(...)):
+    """
+    Delete a user account after verifying current password.
+    """
+    _require_same_user(request, user_id)
+    user_ref = firestore_db.collection('users').document(user_id)
+    if not user_ref.get().exists:
+        raise HTTPException(status_code=404, detail="User not found")
+
+    current_password = data.get("currentPassword")
+    if not current_password:
+        raise HTTPException(status_code=400, detail="Missing currentPassword")
+
+    if not verify_user_password(user_id, current_password):
+        raise HTTPException(status_code=401, detail="Current password incorrect")
+
+    user_ref.delete()
     return {"success": True}
 
 
