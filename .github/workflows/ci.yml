@@ -110,6 +110,14 @@ jobs:
         with:
           channel: stable
 
+      - name: Setup Java (Temurin 21)
+        if: steps.filter.outputs.driver_app == 'true' || github.event_name == 'workflow_dispatch'
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+          cache: gradle
+
       - name: Install dependencies
         if: steps.filter.outputs.driver_app == 'true' || github.event_name == 'workflow_dispatch'
         run: flutter pub get
