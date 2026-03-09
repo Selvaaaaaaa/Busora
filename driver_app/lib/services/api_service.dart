@@ -52,6 +52,7 @@ class ApiService {
     required String busId,
     required double latitude,
     required double longitude,
+    required String driverId,
     double? speed,
     String? timestamp,
     String? token,
@@ -60,6 +61,7 @@ class ApiService {
       'bus_id': busId,
       'latitude': latitude,
       'longitude': longitude,
+      'driver_id': driverId,
     };
     if (speed != null) body['speed'] = speed;
     if (timestamp != null) body['timestamp'] = timestamp;

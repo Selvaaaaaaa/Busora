@@ -28,8 +28,49 @@ class _MainScreenState extends State<MainScreen> {
   String? _status;
   DriverLocationWebSocketService? _wsService;
   String? _currentDriverId;
+  String? _currentBusId;
   final List<Map<String, dynamic>> _pendingLocations = [];
   bool _wsConnected = false;
+
+  double _safeSpeed(double speed) {
+    if (!speed.isFinite || speed < 0) return 0.0;
+    return speed;
+  }
+
+  Future<String?> _resolveAssignedBusId(String userId) async {
+    if (_currentBusId != null && _currentBusId!.isNotEmpty)
+      return _currentBusId;
+    final assignedBus = await ApiService.getAssignedBusForUser(userId)
+        .timeout(const Duration(seconds: 10), onTimeout: () => null);
+    final busId = assignedBus?['id']?.toString();
+    if (busId != null && busId.isNotEmpty) {
+      _currentBusId = busId;
+      return busId;
+    }
+    return null;
+  }
+
+  Future<bool> _syncLocationOverHttp({
+    required String userId,
+    required double latitude,
+    required double longitude,
+    required double speed,
+    required String timestamp,
+  }) async {
+    final busId = await _resolveAssignedBusId(userId);
+    if (busId == null) return false;
+    final token = await SessionService.getToken();
+    final response = await ApiService.updateLocation(
+      busId: busId,
+      latitude: latitude,
+      longitude: longitude,
+      driverId: userId,
+      speed: speed,
+      timestamp: timestamp,
+      token: token,
+    );
+    return response.statusCode >= 200 && response.statusCode < 300;
+  }
 
   Future<void> _sendLocation() async {
     if (!_online) {
@@ -62,28 +103,47 @@ class _MainScreenState extends State<MainScreen> {
         return;
       }
       _currentDriverId = userId;
+      _currentBusId = assignedBus['id']?.toString();
+      final safeSpeed = _safeSpeed(pos.speed);
+      final timestamp = DateTime.now().toIso8601String();
       final data = {
         'latitude': pos.latitude,
         'longitude': pos.longitude,
-        'speed': pos.speed,
+        'speed': safeSpeed,
         'driver_id': userId,
-        'timestamp': DateTime.now().toIso8601String(),
+        'timestamp': timestamp,
       };
+      bool sentOverHttp = false;
+      try {
+        sentOverHttp = await _syncLocationOverHttp(
+          userId: userId,
+          latitude: pos.latitude,
+          longitude: pos.longitude,
+          speed: safeSpeed,
+          timestamp: timestamp,
+        );
+      } catch (_) {
+        sentOverHttp = false;
+      }
       if (_wsService != null && _wsConnected) {
         _wsService!.sendLocation(
           latitude: pos.latitude,
           longitude: pos.longitude,
-          speed: pos.speed,
+          speed: safeSpeed,
           driverId: userId,
-          timestamp: data['timestamp'] as String?,
+          timestamp: timestamp,
         );
         setState(() {
-          _status = 'Location sent (ws)!';
+          _status = sentOverHttp
+              ? 'Location sent (ws + api)!'
+              : 'Location sent (ws)!';
         });
       } else {
         _pendingLocations.add(data);
         setState(() {
-          _status = 'No connection. Location buffered.';
+          _status = sentOverHttp
+              ? 'WebSocket unavailable. Location sent (api).'
+              : 'No connection. Location buffered.';
         });
       }
     } on TimeoutException catch (_) {
@@ -130,6 +190,7 @@ class _MainScreenState extends State<MainScreen> {
       }
       final busId = assignedBus['id'];
       _currentDriverId = userId;
+      _currentBusId = busId?.toString();
       _wsService = DriverLocationWebSocketService();
       _wsService!.connect(busId, onConnected: () {
         setState(() {
@@ -155,28 +216,49 @@ class _MainScreenState extends State<MainScreen> {
       _locationSubscription =
           LocationService.getLocationStream(distanceFilterMeters: 10).listen(
         (pos) async {
+          final safeSpeed = _safeSpeed(pos.speed);
+          final timestamp = DateTime.now().toIso8601String();
           final data = {
             'latitude': pos.latitude,
             'longitude': pos.longitude,
-            'speed': pos.speed,
+            'speed': safeSpeed,
             'driver_id': _currentDriverId,
-            'timestamp': DateTime.now().toIso8601String(),
+            'timestamp': timestamp,
           };
+          bool sentOverHttp = false;
+          final driverId = _currentDriverId;
+          if (driverId != null && driverId.isNotEmpty) {
+            try {
+              sentOverHttp = await _syncLocationOverHttp(
+                userId: driverId,
+                latitude: pos.latitude,
+                longitude: pos.longitude,
+                speed: safeSpeed,
+                timestamp: timestamp,
+              );
+            } catch (_) {
+              sentOverHttp = false;
+            }
+          }
           if (_wsService != null && _wsConnected) {
             _wsService!.sendLocation(
               latitude: pos.latitude,
               longitude: pos.longitude,
-              speed: pos.speed,
+              speed: safeSpeed,
               driverId: _currentDriverId ?? '',
-              timestamp: data['timestamp'] as String?,
+              timestamp: timestamp,
             );
             setState(() {
-              _status = 'Location sent (ws, auto)!';
+              _status = sentOverHttp
+                  ? 'Location sent (ws + api, auto)!'
+                  : 'Location sent (ws, auto)!';
             });
           } else {
             _pendingLocations.add(data);
             setState(() {
-              _status = 'No connection. Location buffered.';
+              _status = sentOverHttp
+                  ? 'WebSocket unavailable. Location sent (api).'
+                  : 'No connection. Location buffered.';
             });
           }
         },
@@ -209,6 +291,7 @@ class _MainScreenState extends State<MainScreen> {
     _wsService = null;
     _wsConnected = false;
     _currentDriverId = null;
+    _currentBusId = null;
     _pendingLocations.clear();
   }
 
