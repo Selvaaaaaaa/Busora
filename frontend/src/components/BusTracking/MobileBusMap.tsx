@@ -10,8 +10,9 @@ import { MapContainer, TileLayer, Marker, Polyline, ZoomControl, Popup, useMap }
 import type { BusLocation } from '../../lib/useBusLocationWebSocket';
 import { busLocationAPI, reverseGeocodeAPI } from '../../lib/api';
 import api from '../../lib/api';
+import { API_BASE_URL, WS_BASE_URL } from '../../config';
 
-const API = import.meta.env.VITE_API_BASE_URL;
+const API = API_BASE_URL;
 
 interface MobileBusMapProps {
   busId: string;
@@ -239,7 +240,7 @@ const MobileBusMap: React.FC<MobileBusMapProps> = ({ busId, route, bus, defaultZ
   const { t } = useTranslation();
 
   // --- WebSocket live bus location ---
-  const wsUrlBase = API.replace(/\/api\/?$/, '').replace(/^http/, 'ws');
+  const wsUrlBase = WS_BASE_URL;
   const [wsFailed, setWsFailed] = useState(false);
   const busLocation = useBusLocationWebSocket(busId, wsUrlBase, {
     onError: () => setWsFailed(true)

@@ -22,6 +22,7 @@ import MobileBusMap from './MobileBusMap';
 import EtaCard from './EtaCard';
 import { useEtaCardData } from './useEtaCardData';
 import { useBusLocationWebSocket } from '../../lib/useBusLocationWebSocket';
+import { WS_BASE_URL } from '../../config';
 
 async function reverseGeocode(lat: number, lon: number) {
   if (!lat || !lon) return null;
@@ -148,7 +149,7 @@ const BusTrackingDashboard: React.FC = () => {
 
 
   // Use reusable hook for live bus location
-  const wsUrlBase = window.location.origin; // or set your backend base URL
+  const wsUrlBase = WS_BASE_URL;
   const liveBusLocation = useBusLocationWebSocket(selectedBusId, wsUrlBase);
 
   // --- Offline cache logic ---

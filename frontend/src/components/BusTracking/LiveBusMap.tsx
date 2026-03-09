@@ -10,8 +10,9 @@ import endIconUrl from '../../assets/end-marker.png';
 import { busLocationAPI, reverseGeocodeAPI } from '../../lib/api';
 import api from '../../lib/api';
 import type { Route, Bus } from '../../types';
+import { API_BASE_URL, WS_BASE_URL } from '../../config';
 
-const API = import.meta.env.VITE_API_BASE_URL;
+const API = API_BASE_URL;
 
 // --- Module-level helpers ---
 
@@ -197,7 +198,7 @@ const LiveBusMap: React.FC<LiveBusMapProps> = ({ busId, route, bus }) => {
   }, [bus]);
 
   // --- WebSocket live location ---
-  const wsUrlBase = API.replace(/\/api\/?$/, '').replace(/^http/, 'ws');
+  const wsUrlBase = WS_BASE_URL;
   const [wsFailed, setWsFailed] = useState(false);
   const [fallbackLocation, setFallbackLocation] = useState<any>(null);
   const location = useBusLocationWebSocket(busId, wsUrlBase, {

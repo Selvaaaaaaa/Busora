@@ -7,8 +7,7 @@ import busMarkerUrl from '../../assets/bus-marker.svg';
 import markerShadow from 'leaflet/dist/images/marker-shadow.png';
 import { Bus } from '../../types';
 import { busLocationAPI, reverseGeocodeAPI } from '../../lib/api';
-
-const API = import.meta.env.VITE_API_BASE_URL;
+import { WS_BASE_URL } from '../../config';
 
 const busIcon = new L.Icon({
   iconUrl: busMarkerUrl,
@@ -55,7 +54,7 @@ interface BusMapProps {
 }
 
 const BusMap: React.FC<BusMapProps> = ({ buses = [] }) => {
-  const wsUrlBase = API ? API.replace(/\/api\/?$/, '').replace(/^http/, 'ws') : '';
+  const wsUrlBase = WS_BASE_URL;
   const { t } = useTranslation();
 
   // Use a single hook to manage WebSocket connections for all buses
