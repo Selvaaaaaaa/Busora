@@ -113,15 +113,16 @@ async def generic_exception_handler(request: Request, exc: Exception):
 # CORS
 # ---------------------------------------------------------------------
 
-# Harden CORS: always use whitelist except for explicit local dev
-env = os.getenv("ENV", "development")
+# Harden CORS: never use wildcard with credentialed auth.
+# If ALLOWED_ORIGINS is missing, fallback to explicit local dev origins.
 allowed_origins = [o.rstrip('/') for o in os.getenv("ALLOWED_ORIGINS", "").split(",") if o]
-if env == "development":
-    origins = allowed_origins or ["*"]
-    allow_credentials = bool(allowed_origins)
-else:
-    origins = allowed_origins
-    allow_credentials = True
+origins = allowed_origins or [
+    "http://localhost:5173",
+    "http://127.0.0.1:5173",
+    "http://localhost:5174",
+    "http://127.0.0.1:5174",
+]
+allow_credentials = True
 
 app.add_middleware(
     CORSMiddleware,

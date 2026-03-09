@@ -27,7 +27,7 @@ export default defineConfig({
     react(),
     VitePWA({
       registerType: 'autoUpdate',
-      includeAssets: ['favicon.ico', 'logo.webp', 'robots.txt'],
+      includeAssets: ['Favicon.ico', 'logo.png', 'robots.txt'],
       manifest: pwaManifest,
       workbox: {
         globPatterns: ['**/*.{js,css,html,webp,png,svg,ico,json}'],
@@ -43,18 +43,6 @@ export default defineConfig({
             handler: 'NetworkFirst',
             options: {
               cacheName: 'images',
-              expiration: {
-                maxEntries: 50,
-                maxAgeSeconds: 60 * 60 * 24 * 7, // 7 days
-              },
-            },
-          },
-          {
-            // JS/CSS: StaleWhileRevalidate serves cache but updates in background
-            urlPattern: /^https:\/\/.+\.(?:js|css)$/,
-            handler: 'StaleWhileRevalidate',
-            options: {
-              cacheName: 'static-resources',
               expiration: {
                 maxEntries: 50,
                 maxAgeSeconds: 60 * 60 * 24 * 7, // 7 days

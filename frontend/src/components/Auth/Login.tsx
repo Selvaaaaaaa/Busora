@@ -38,6 +38,10 @@ function LoginForm() {
     watch,
   } = useForm<LoginForm>({
     resolver: zodResolver(loginSchema),
+    defaultValues: {
+      email: '',
+      password: '',
+    },
     mode: 'onChange',
     reValidateMode: 'onChange',
     shouldFocusError: false,

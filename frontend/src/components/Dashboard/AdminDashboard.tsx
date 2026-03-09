@@ -14,6 +14,7 @@ import {
   User as UserIcon,
 } from 'lucide-react';
 import { useAuth } from '../../contexts/AuthContext';
+import { useNavigate } from 'react-router-dom';
 import { adminAPI } from '../../lib/api';
 import api from '../../lib/api';
 import { timetableAPI } from '../../lib/api';
@@ -25,6 +26,7 @@ const API = import.meta.env.VITE_API_BASE_URL;
 
 const AdminDashboard: React.FC = () => {
   const { user } = useAuth();
+  const navigate = useNavigate();
   const [analytics, setAnalytics] = useState<AdminAnalytics | null>(null);
   const [feedbackStats, setFeedbackStats] = useState<{ pending: number, resolved: number, percent_resolved: number, total: number } | null>(null);
   const [loading, setLoading] = useState(true);
@@ -307,7 +309,7 @@ const AdminDashboard: React.FC = () => {
                   whileHover={{ scale: 1.02, y: -2 }}
                   whileTap={{ scale: 0.98 }}
                   className="cursor-pointer bg-dark-card rounded-xl border border-dark-border p-5 hover:bg-dark-secondary transition-all duration-200"
-                  onClick={() => window.location.assign(action.path)}
+                  onClick={() => navigate(action.path)}
                 >
                   <div className="flex items-center justify-between mb-4">
                     <div className="p-2 rounded-lg bg-dark-secondary">
