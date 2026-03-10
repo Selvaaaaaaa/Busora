@@ -95,7 +95,8 @@ def send_otp(data: SendOtpRequest):
                 wait = RESEND_COOLDOWN - elapsed
                 raise HTTPException(
                     status_code=429,
-                    detail=error_response("COOLDOWN", f"Wait {wait}s before retry", "email")
+                    detail=error_response("COOLDOWN", f"Wait {wait}s before retry", "email"),
+                    headers={"Retry-After": str(wait)}
                 )
 
         otp = str(random.randint(100000, 999999))

@@ -1,4 +1,4 @@
-import React, { useState, useCallback } from 'react';
+import React, { useState, useCallback, useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link, useNavigate, Navigate } from 'react-router-dom';
 import { motion } from 'framer-motion';
@@ -35,9 +35,35 @@ const Register: React.FC = () => {
   const [otpVerified, setOtpVerified] = useState(false);
   const [showTerms, setShowTerms] = useState(false);
   const [showPrivacy, setShowPrivacy] = useState(false);
+  const [otpCooldown, setOtpCooldown] = useState(0);
   const navigate = useNavigate();
   const { register, user } = useAuth();
   const { sendOtp, verifyOtp } = authAPI;
+
+  useEffect(() => {
+    if (otpCooldown <= 0) return;
+    const timer = window.setInterval(() => {
+      setOtpCooldown(prev => (prev > 0 ? prev - 1 : 0));
+    }, 1000);
+    return () => window.clearInterval(timer);
+  }, [otpCooldown]);
+
+  const extractRetrySeconds = (err: any): number => {
+    const retryAfterHeader = err?.response?.headers?.['retry-after'];
+    const retryAfter = Number(retryAfterHeader);
+    if (Number.isFinite(retryAfter) && retryAfter > 0) return retryAfter;
+
+    const detail = err?.response?.data?.detail;
+    const message =
+      typeof detail === 'string'
+        ? detail
+        : typeof detail?.message === 'string'
+          ? detail.message
+          : '';
+    const match = message.match(/wait\s+(\d+)s/i);
+    if (match?.[1]) return Number(match[1]);
+    return 60;
+  };
 
   // Debounced Send OTP
   // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -47,12 +73,21 @@ const Register: React.FC = () => {
         toast.error('Please enter your email first.');
         return;
       }
+      if (otpCooldown > 0) {
+        toast.error(`Please wait ${otpCooldown}s before requesting a new OTP.`);
+        return;
+      }
       setIsLoading(true);
       try {
         await sendOtp(email, 'register');
         setOtpSent(true);
+        setOtpCooldown(60);
         toast.success('OTP sent to your email.');
       } catch (err: any) {
+        if (err?.response?.status === 429) {
+          const seconds = extractRetrySeconds(err);
+          setOtpCooldown(seconds);
+        }
         const backendDetail = err?.response?.data?.detail;
         const backendMsg =
           typeof backendDetail === 'string'
@@ -63,7 +98,7 @@ const Register: React.FC = () => {
         setIsLoading(false);
       }
     }, 500, { leading: true, trailing: false }),
-    [sendOtp]
+    [sendOtp, otpCooldown]
   );
 
   const handleSendOtp = () => {
@@ -273,9 +308,15 @@ const Register: React.FC = () => {
                   type="button"
                   className="px-3 py-2.5 bg-[#E2231A] hover:bg-[#CC1F17] text-white rounded-lg text-xs font-semibold transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
                   onClick={handleSendOtp}
-                  disabled={isLoading || otpSent}
+                  disabled={isLoading || otpSent || otpCooldown > 0}
                 >
-                  {otpSent ? t('register_otp_sent', 'OTP Sent') : isLoading ? t('register_sending_otp', 'Sending...') : t('register_send_otp', 'Send OTP')}
+                  {otpSent
+                    ? t('register_otp_sent', 'OTP Sent')
+                    : otpCooldown > 0
+                      ? `Retry in ${otpCooldown}s`
+                      : isLoading
+                        ? t('register_sending_otp', 'Sending...')
+                        : t('register_send_otp', 'Send OTP')}
                 </button>
               </div>
             </div>

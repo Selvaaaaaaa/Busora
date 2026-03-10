@@ -277,7 +277,9 @@ export const authAPI = {
    * Register a new user.
    */
   register: async (userData: any): Promise<{ user: User; access_token: string; refresh_token: string }> => {
-    const response = await api.post(`${API}/auth/register`, userData);
+    const response = await api.post(`${API}/auth/register`, userData, {
+      timeout: 30000,
+    });
     return response.data;
   },
 

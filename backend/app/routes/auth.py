@@ -12,8 +12,31 @@ from app.utils.password_policy import validate_password
 from app.utils.audit_log import log_action
 import uuid
 from datetime import timedelta, datetime
+import threading
 
 router = APIRouter()
+
+
+def _send_welcome_email_async(first_name: str, last_name: str, email: str) -> None:
+    """Send welcome email in a daemon thread so register response is not blocked."""
+
+    def _send() -> None:
+        try:
+            from app.email_utils import send_template_email
+
+            send_template_email(
+                to_email=email,
+                subject="Welcome to Busora Public Transport!",
+                template_name="welcome.html",
+                context={
+                    "name": f"{first_name} {last_name}",
+                    "email": email,
+                },
+            )
+        except Exception as e:
+            print(f"Failed to send welcome email: {e}")
+
+    threading.Thread(target=_send, daemon=True).start()
 
 class LoginRequest(BaseModel):
     email: EmailStr = Field(..., example="user@example.com")
@@ -82,19 +105,7 @@ def register(data: RegisterRequest, request: Request):
     access_token = create_access_token({"sub": user_id, "email": data.email, "jti": jti})
     refresh_token = create_refresh_token({"sub": user_id, "email": data.email, "jti": jti})
 
-    try:
-        from app.email_utils import send_template_email
-        send_template_email(
-            to_email=data.email,
-            subject="Welcome to Busora Public Transport!",
-            template_name="welcome.html",
-            context={
-                "name": f"{data.firstName} {data.lastName}",
-                "email": data.email
-            }
-        )
-    except Exception as e:
-        print(f"Failed to send welcome email: {e}")
+    _send_welcome_email_async(data.firstName, data.lastName, data.email)
 
     user_data.pop("password", None)
     return {"access_token": access_token, "refresh_token": refresh_token, "user": user_data}

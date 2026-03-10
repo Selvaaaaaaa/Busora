@@ -38,8 +38,9 @@ class _MainScreenState extends State<MainScreen> {
   }
 
   Future<String?> _resolveAssignedBusId(String userId) async {
-    if (_currentBusId != null && _currentBusId!.isNotEmpty)
+    if (_currentBusId != null && _currentBusId!.isNotEmpty) {
       return _currentBusId;
+    }
     final assignedBus = await ApiService.getAssignedBusForUser(userId)
         .timeout(const Duration(seconds: 10), onTimeout: () => null);
     final busId = assignedBus?['id']?.toString();

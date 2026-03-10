@@ -1,4 +1,4 @@
-import React, { useState, useCallback } from 'react';
+import React, { useState, useCallback, useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
 import { authAPI } from '../../lib/api';
 import { useNavigate, Link } from 'react-router-dom';
@@ -17,19 +17,54 @@ const ResetPassword: React.FC = () => {
   const [step, setStep] = useState<'email' | 'otp'>('email');
   const [loading, setLoading] = useState(false);
   const [_success, setSuccess] = useState('');
+  const [otpCooldown, setOtpCooldown] = useState(0);
   const navigate = useNavigate();
+
+  useEffect(() => {
+    if (otpCooldown <= 0) return;
+    const timer = window.setInterval(() => {
+      setOtpCooldown(prev => (prev > 0 ? prev - 1 : 0));
+    }, 1000);
+    return () => window.clearInterval(timer);
+  }, [otpCooldown]);
+
+  const extractRetrySeconds = (err: any): number => {
+    const retryAfterHeader = err?.response?.headers?.['retry-after'];
+    const retryAfter = Number(retryAfterHeader);
+    if (Number.isFinite(retryAfter) && retryAfter > 0) return retryAfter;
+
+    const detail = err?.response?.data?.detail;
+    const message =
+      typeof detail === 'string'
+        ? detail
+        : typeof detail?.message === 'string'
+          ? detail.message
+          : '';
+    const match = message.match(/wait\s+(\d+)s/i);
+    if (match?.[1]) return Number(match[1]);
+    return 60;
+  };
 
   // Debounced OTP send
   // eslint-disable-next-line react-hooks/exhaustive-deps
   const debouncedSendOtp = useCallback(
     debounce(async (currentEmail: string) => {
+      if (otpCooldown > 0) {
+        toast.error(`Please wait ${otpCooldown}s before requesting a new OTP.`);
+        return;
+      }
       setLoading(true);
       setSuccess('');
       try {
         await authAPI.sendOtp(currentEmail, 'forgot_password');
         setStep('otp');
+        setOtpCooldown(60);
         toast.success('OTP sent to your email.');
       } catch (err: any) {
+        if (err?.response?.status === 429) {
+          const seconds = extractRetrySeconds(err);
+          setOtpCooldown(seconds);
+        }
         let msg = 'Failed to send OTP';
         const detail = err.response?.data?.detail;
         if (typeof detail === 'object' && detail?.message) {
@@ -46,7 +81,7 @@ const ResetPassword: React.FC = () => {
         setLoading(false);
       }
     }, 500, { leading: true, trailing: false }),
-    []
+    [otpCooldown]
   );
 
   const handleSendOtp = (e: React.FormEvent) => {
@@ -165,12 +200,16 @@ const ResetPassword: React.FC = () => {
               </div>
               <motion.button
                 type="submit"
-                disabled={loading}
+                disabled={loading || otpCooldown > 0}
                 whileHover={{ scale: 1.01 }}
                 whileTap={{ scale: 0.98 }}
                 className="w-full bg-[#E2231A] hover:bg-[#CC1F17] text-white py-2.5 rounded-lg font-semibold text-sm transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
               >
-                {loading ? t('reset_sending_otp', 'Sending OTP...') : t('reset_send_otp', 'Send OTP')}
+                {loading
+                  ? t('reset_sending_otp', 'Sending OTP...')
+                  : otpCooldown > 0
+                    ? `Retry in ${otpCooldown}s`
+                    : t('reset_send_otp', 'Send OTP')}
               </motion.button>
             </form>
           ) : (
