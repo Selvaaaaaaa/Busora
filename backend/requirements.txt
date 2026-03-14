@@ -19,3 +19,4 @@ jinja2
 slowapi
 email-validator
 websockets
+wsproto
