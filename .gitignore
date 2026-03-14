@@ -11,6 +11,7 @@
 !**/.env.example
 
 # Flutter/Dart
+flutter/
 **/.dart_tool/
 **/build/
 **/.flutter-plugins-dependencies
