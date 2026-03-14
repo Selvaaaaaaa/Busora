@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { GoogleMap, InfoWindowF, MarkerF, PolylineF, useJsApiLoader } from '@react-google-maps/api';
+import { DirectionsRenderer, DirectionsService, GoogleMap, InfoWindowF, MarkerF, PolylineF, useJsApiLoader } from '@react-google-maps/api';
 
 import { GOOGLE_MAPS_API_KEY, GOOGLE_MAP_ID } from '../../config';
 import type { MapPoint } from './mapUtils';
@@ -23,6 +23,12 @@ interface MapViewProps {
   markers?: MapMarker[];
   polylinePath?: MapPoint[];
   polylineOptions?: google.maps.PolylineOptions;
+  directionsOrigin?: MapPoint | string | null;
+  directionsDestination?: MapPoint | string | null;
+  directionsTravelMode?: google.maps.TravelMode;
+  showDirections?: boolean;
+  directionsRendererOptions?: google.maps.DirectionsRendererOptions;
+  onDirectionsError?: (status: google.maps.DirectionsStatus) => void;
   fitPoints?: MapPoint[];
   focusPosition?: MapPoint | null;
   focusThrottleMs?: number;
@@ -65,12 +71,59 @@ function buildBounds(points: MapPoint[]): google.maps.LatLngBounds | null {
   return bounds;
 }
 
+function normalizeDirectionsPoint(
+  point: MapPoint | string | null | undefined
+): google.maps.LatLngLiteral | string | null {
+  if (!point) {
+    return null;
+  }
+  if (typeof point === 'string') {
+    const trimmed = point.trim();
+    return trimmed ? trimmed : null;
+  }
+  return { lat: point.lat, lng: point.lng };
+}
+
+function pointSignature(point: google.maps.LatLngLiteral | string | null): string {
+  if (!point) {
+    return 'null';
+  }
+  if (typeof point === 'string') {
+    return `str:${point}`;
+  }
+  return `latlng:${point.lat},${point.lng}`;
+}
+
+function directionsResultSignature(result: google.maps.DirectionsResult): string {
+  const route = result.routes?.[0];
+  if (!route) {
+    return 'no-route';
+  }
+  const legs = route.legs || [];
+  const legSignature = legs
+    .map((leg) => {
+      const start = leg.start_location;
+      const end = leg.end_location;
+      const distance = leg.distance?.value ?? 0;
+      const duration = leg.duration?.value ?? 0;
+      return `${start?.lat?.() ?? ''},${start?.lng?.() ?? ''}->${end?.lat?.() ?? ''},${end?.lng?.() ?? ''}|${distance}|${duration}`;
+    })
+    .join(';');
+  return `${route.summary || ''}|${route.warnings?.join('|') || ''}|${legSignature}`;
+}
+
 const MapView: React.FC<MapViewProps> = ({
   center,
   zoom,
   markers = [],
   polylinePath = [],
   polylineOptions,
+  directionsOrigin = null,
+  directionsDestination = null,
+  directionsTravelMode = 'DRIVING' as google.maps.TravelMode,
+  showDirections = false,
+  directionsRendererOptions,
+  onDirectionsError,
   fitPoints = [],
   focusPosition = null,
   focusThrottleMs = 0,
@@ -80,9 +133,11 @@ const MapView: React.FC<MapViewProps> = ({
   errorOverlay,
 }) => {
   const [openMarkerId, setOpenMarkerId] = useState<string | null>(null);
+  const [directionsResult, setDirectionsResult] = useState<google.maps.DirectionsResult | null>(null);
   const mapRef = useRef<google.maps.Map | null>(null);
   const lastFocusAt = useRef(0);
   const lastFitSignature = useRef<string>('');
+  const lastDirectionsResultSignature = useRef<string>('');
 
   const { isLoaded, loadError } = useJsApiLoader({
     id: 'busora-google-maps',
@@ -96,6 +151,56 @@ const MapView: React.FC<MapViewProps> = ({
       ...mapOptions,
     }),
     [mapOptions]
+  );
+
+  const normalizedDirectionsOrigin = useMemo(
+    () => normalizeDirectionsPoint(directionsOrigin),
+    [directionsOrigin]
+  );
+  const normalizedDirectionsDestination = useMemo(
+    () => normalizeDirectionsPoint(directionsDestination),
+    [directionsDestination]
+  );
+
+  const directionsSignature = useMemo(
+    () => `${pointSignature(normalizedDirectionsOrigin)}|${pointSignature(normalizedDirectionsDestination)}|${directionsTravelMode}`,
+    [normalizedDirectionsDestination, normalizedDirectionsOrigin, directionsTravelMode]
+  );
+
+  const directionsRequest = useMemo<google.maps.DirectionsRequest | null>(() => {
+    if (!showDirections || !normalizedDirectionsOrigin || !normalizedDirectionsDestination) {
+      return null;
+    }
+    return {
+      origin: normalizedDirectionsOrigin,
+      destination: normalizedDirectionsDestination,
+      travelMode: directionsTravelMode,
+    };
+  }, [
+    directionsTravelMode,
+    normalizedDirectionsDestination,
+    normalizedDirectionsOrigin,
+    showDirections,
+  ]);
+
+  const mergedDirectionsRendererOptions = useMemo<google.maps.DirectionsRendererOptions>(
+    () => {
+      const customPolylineOptions = directionsRendererOptions?.polylineOptions;
+      const { polylineOptions: _ignoredPolylineOptions, ...restRendererOptions } = directionsRendererOptions || {};
+
+      return {
+        suppressMarkers: true,
+        preserveViewport: true,
+        ...restRendererOptions,
+        polylineOptions: {
+          strokeColor: '#1A73E8',
+          strokeWeight: 6,
+          strokeOpacity: 0.9,
+          ...(customPolylineOptions || {}),
+        },
+      };
+    },
+    [directionsRendererOptions]
   );
 
   useEffect(() => {
@@ -139,6 +244,34 @@ const MapView: React.FC<MapViewProps> = ({
     lastFitSignature.current = signature;
   }, [fitPoints, focusPosition, zoom]);
 
+  useEffect(() => {
+    if (!showDirections || !directionsRequest) {
+      return;
+    }
+    if (lastDirectionsResultSignature.current !== directionsSignature) {
+      setDirectionsResult(null);
+      lastDirectionsResultSignature.current = '';
+    }
+  }, [directionsRequest, directionsSignature, showDirections]);
+
+  const handleDirectionsCallback = (result: google.maps.DirectionsResult | null, status: google.maps.DirectionsStatus) => {
+    if (typeof window === 'undefined' || !window.google?.maps) {
+      return;
+    }
+
+    if (status === window.google.maps.DirectionsStatus.OK && result) {
+      const resultSignature = `${directionsSignature}|${directionsResultSignature(result)}`;
+      if (resultSignature === lastDirectionsResultSignature.current) {
+        return;
+      }
+      lastDirectionsResultSignature.current = resultSignature;
+      setDirectionsResult(result);
+      return;
+    }
+
+    onDirectionsError?.(status);
+  };
+
   if (!GOOGLE_MAPS_API_KEY) {
     return (
       <div className="w-full h-full flex items-center justify-center bg-dark-card text-[#A0A0A0] text-sm text-center px-4">
@@ -176,6 +309,19 @@ const MapView: React.FC<MapViewProps> = ({
         mapRef.current = null;
       }}
     >
+      {showDirections && directionsRequest && (
+        <DirectionsService options={directionsRequest} callback={handleDirectionsCallback} />
+      )}
+
+      {showDirections && directionsResult && (
+        <DirectionsRenderer
+          options={{
+            ...mergedDirectionsRendererOptions,
+            directions: directionsResult,
+          }}
+        />
+      )}
+
       {polylinePath.length > 0 && (
         <PolylineF path={polylinePath} options={polylineOptions} />
       )}
