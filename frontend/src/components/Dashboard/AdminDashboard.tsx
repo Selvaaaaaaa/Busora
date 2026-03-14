@@ -46,12 +46,23 @@ const AdminDashboard: React.FC = () => {
   useEffect(() => {
     const fetchAnalytics = async () => {
       try {
-        const [analyticsData, feedbackStatsData] = await Promise.all([
+        const [analyticsRes, feedbackRes] = await Promise.allSettled([
           adminAPI.getAnalytics(),
           api.get(`${API}/feedback/stats`).then(res => res.data)
         ]);
-        setAnalytics(analyticsData);
-        setFeedbackStats(feedbackStatsData);
+
+        if (analyticsRes.status === 'fulfilled') {
+          setAnalytics(analyticsRes.value);
+        } else {
+          console.error('Error fetching analytics:', analyticsRes.reason);
+        }
+
+        if (feedbackRes.status === 'fulfilled') {
+          setFeedbackStats(feedbackRes.value);
+        } else {
+          console.error('Error fetching feedback stats:', feedbackRes.reason);
+          setFeedbackStats({ pending: 0, resolved: 0, percent_resolved: 0, total: 0 });
+        }
       } catch (error) {
         console.error('Error fetching analytics:', error);
       } finally {

@@ -1,5 +1,7 @@
 from app.firebase import firestore_db
 from google.cloud.firestore_v1.base_document import DocumentSnapshot
+from google.cloud.firestore_v1.base_query import FieldFilter
+from google.api_core.exceptions import GoogleAPICallError, DeadlineExceeded, ServiceUnavailable
 from typing import Optional
 from app.utils.auth import verify_password, hash_password
 import time
@@ -58,10 +60,15 @@ def get_user_by_email(email: str) -> Optional[dict]:
     Returns:
         dict | None: User dict if found, else None.
     """
-    users = firestore_db.collection("users").where("email", "==", email).stream()
-    for user in users:
-        return user.to_dict() | {"id": user.id}
-    return None
+    try:
+        users = firestore_db.collection("users").where(
+            filter=FieldFilter("email", "==", email)
+        ).stream(timeout=8)
+        for user in users:
+            return user.to_dict() | {"id": user.id}
+        return None
+    except (DeadlineExceeded, ServiceUnavailable, GoogleAPICallError) as exc:
+        raise RuntimeError("USER_LOOKUP_UNAVAILABLE") from exc
 
 def verify_delete_account_otps(user_id: str, email_otp: str, twofa_otp: str) -> bool:
     """

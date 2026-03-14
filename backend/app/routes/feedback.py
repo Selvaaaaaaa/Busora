@@ -1,6 +1,7 @@
 
 from fastapi import APIRouter, HTTPException, Depends, Query
 from google.cloud import firestore
+from google.api_core.exceptions import GoogleAPICallError, DeadlineExceeded, ServiceUnavailable
 from app.models.feedback import Feedback
 from app.firebase import firestore_db
 from datetime import datetime
@@ -131,13 +132,22 @@ def feedback_stats():
     total = 0
     resolved = 0
     pending = 0
-    for doc in feedback_ref.stream():
-        fb = doc.to_dict()
-        total += 1
-        if fb.get("status", "open") == "resolved":
-            resolved += 1
-        else:
-            pending += 1
+    try:
+        for doc in feedback_ref.stream(timeout=8):
+            fb = doc.to_dict()
+            total += 1
+            if fb.get("status", "open") == "resolved":
+                resolved += 1
+            else:
+                pending += 1
+    except (DeadlineExceeded, ServiceUnavailable, GoogleAPICallError) as exc:
+        print(f"[feedback_stats] stream failed: {exc}")
+        return {
+            "total": 0,
+            "pending": 0,
+            "resolved": 0,
+            "percent_resolved": 0,
+        }
     percent_resolved = (resolved / total * 100) if total > 0 else 0
     return {
         "total": total,

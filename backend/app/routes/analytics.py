@@ -1,13 +1,22 @@
 from fastapi import APIRouter
 from app.firebase import firestore_db
+from google.api_core.exceptions import GoogleAPICallError, DeadlineExceeded, ServiceUnavailable
 
 router = APIRouter()
+
+
+def _safe_stream(collection_name: str, timeout: int = 8):
+    """Return collection documents or empty list when Firestore is slow/unavailable."""
+    try:
+        return list(firestore_db.collection(collection_name).stream(timeout=timeout))
+    except (DeadlineExceeded, ServiceUnavailable, GoogleAPICallError) as exc:
+        print(f"[analytics] {collection_name} stream failed: {exc}")
+        return []
 
 @router.get("/analytics")
 def analytics():
     # Users
-    users_ref = firestore_db.collection('users')
-    users_docs = list(users_ref.stream())
+    users_docs = _safe_stream('users')
     total_users = len(users_docs)
     active_users = sum(1 for doc in users_docs if doc.to_dict().get('isActive', True))
 
@@ -37,14 +46,12 @@ def analytics():
     ]
 
     # Buses
-    buses_ref = firestore_db.collection('buses')
-    buses_docs = list(buses_ref.stream())
+    buses_docs = _safe_stream('buses')
     total_buses = len(buses_docs)
     active_buses = sum(1 for doc in buses_docs if doc.to_dict().get('status', 'active') == 'active')
 
     # Feedback
-    feedback_ref = firestore_db.collection('feedback')
-    feedback_docs = list(feedback_ref.stream())
+    feedback_docs = _safe_stream('feedback')
     total_feedback = len(feedback_docs)
     resolved_feedback = sum(1 for doc in feedback_docs if doc.to_dict().get('status') in ['resolved', 'closed'])
 
@@ -71,8 +78,7 @@ def analytics():
     ]
 
     # Lost & Found
-    lostfound_ref = firestore_db.collection('lostfound')
-    lostfound_docs = list(lostfound_ref.stream())
+    lostfound_docs = _safe_stream('lostfound')
     total_lostfound = len(lostfound_docs)
     matched_items = sum(1 for doc in lostfound_docs if doc.to_dict().get('status') == 'matched')
 

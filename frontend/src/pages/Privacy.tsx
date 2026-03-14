@@ -155,7 +155,7 @@ function Privacy() {
           <ul className="list-disc pl-6 space-y-2 text-[#A0A0A0] text-sm leading-relaxed">
             <li><span className="text-white font-medium">Firebase (Google)</span> — Authentication and database services</li>
             <li><span className="text-white font-medium">Twilio</span> — SMS delivery for Bus Info via SMS</li>
-            <li><span className="text-white font-medium">OpenStreetMap / Leaflet</span> — Map rendering for bus tracking</li>
+            <li><span className="text-white font-medium">Google Maps</span> — Map rendering for bus tracking</li>
             <li><span className="text-white font-medium">Render</span> — Backend API hosting</li>
             <li><span className="text-white font-medium">Vercel</span> — Frontend hosting</li>
           </ul>

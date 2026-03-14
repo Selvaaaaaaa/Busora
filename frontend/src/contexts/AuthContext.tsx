@@ -120,7 +120,6 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
       toast.success(`Welcome back, ${userData.firstName}!`);
     } catch (error: any) {
       console.error('Login error:', error);
-      toast.error(error.response?.data?.message || 'Login failed. Please try again.');
       throw error;
     } finally {
       setLoading(false);
@@ -145,11 +144,6 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
       toast.success(`Welcome to Smart Bus, ${newUser.firstName}!`);
     } catch (error: any) {
       console.error('Registration error:', error);
-      if (error.response?.status === 409) {
-        toast.error('User already registered, please try with a different email.');
-      } else {
-        toast.error(error.response?.data?.message || 'Registration failed. Please try again.');
-      }
       throw error;
     } finally {
       setLoading(false);

@@ -122,7 +122,12 @@ def login(data: LoginRequest, request: Request, response: Response):
     Returns:
         dict: JWT access/refresh tokens and user info.
     """
-    user = user_service.get_user_by_email(data.email)
+    try:
+        user = user_service.get_user_by_email(data.email)
+    except RuntimeError as exc:
+        if str(exc) == "USER_LOOKUP_UNAVAILABLE":
+            raise HTTPException(status_code=503, detail="Authentication service unavailable. Please try again.")
+        raise
     if not user:
         raise HTTPException(status_code=404, detail="User not found")
     hashed_pw = user.get("password")
@@ -214,16 +219,17 @@ def refresh_token_endpoint(request: Request, response: Response):
 
 
 @router.post("/logout", tags=["Auth"])
-def logout(refresh_token: str):
+def logout(request: Request, response: Response):
     """
-    Logout user by blacklisting the refresh token.
-    Args:
-        refresh_token (str): JWT refresh token to blacklist.
-    Returns:
-        dict: Success message.
+    Logout user by blacklisting refresh token from cookie.
     """
-    payload = verify_token(refresh_token)
+    refresh_token = request.cookies.get("refresh_token")
+    payload = verify_token(refresh_token) if refresh_token else None
     if payload:
         jti = payload.get("jti")
-        blacklist.add(jti)
-    return {"success": True, "message": "Logged out everywhere."}
+        exp = payload.get("exp")
+        exp_seconds = int(exp - datetime.utcnow().timestamp()) if exp else 60 * 60 * 24 * 7
+        blacklist.add(jti, exp_seconds)
+    response.delete_cookie("refresh_token", path="/api/auth/refresh-token")
+    response.delete_cookie("csrf_token", path="/api/auth/refresh-token")
+    return {"success": True, "message": "Logged out."}
