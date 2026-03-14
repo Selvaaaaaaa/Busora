@@ -24,7 +24,7 @@ const UserDashboard = lazy(() => import('./components/Dashboard/UserDashboard'))
 const AdminDashboard = lazy(() => import('./components/Dashboard/AdminDashboard'));
 
 // Features
-import BusTracking from './components/BusTracking/BusTracking';
+const BusTracking = lazy(() => import('./components/BusTracking/BusTracking'));
 const FeedbackForm = lazy(() => import('./components/Feedback/FeedbackForm'));
 const LostFound = lazy(() => import('./components/Lost and Found/LostFound'));
 const AdminLostFound = lazy(() => import('./components/Lost and Found/AdminLostFound'));
@@ -132,7 +132,7 @@ const AppRoutes: React.FC = () => {
         <Route element={<LazyLoadComponent><ProtectedRoute><Layout /></ProtectedRoute></LazyLoadComponent>}>
           <Route path="dashboard" element={<LazyLoadComponent><DashboardRedirect /></LazyLoadComponent>} />
           <Route path="contact-form" element={<LazyLoadComponent><ContactForm /></LazyLoadComponent>} />
-          <Route path="tracking" element={<BusTracking />} />
+          <Route path="tracking" element={<LazyLoadComponent><BusTracking /></LazyLoadComponent>} />
           <Route path="feedback" element={<LazyLoadComponent><FeedbackForm /></LazyLoadComponent>} />
           <Route path="lost-found" element={<LazyLoadComponent><LostFound /></LazyLoadComponent>} />
 

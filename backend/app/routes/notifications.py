@@ -4,6 +4,7 @@ from app.firebase import realtime_db, firestore_db
 from pydantic import BaseModel, Field
 import uuid
 from typing import Optional, List
+from datetime import datetime
 
 router = APIRouter()
 
@@ -41,7 +42,6 @@ def send_notification(
     notif_id = notification.id or str(uuid.uuid4())
     notification.id = notif_id
     if not notification.createdAt:
-        from datetime import datetime
         notification.createdAt = datetime.utcnow().isoformat() + 'Z'
     # Broadcast to all users of a type
     if user_type == 'all':

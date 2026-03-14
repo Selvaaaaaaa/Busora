@@ -7,8 +7,11 @@ from app.firebase import firestore_db
 from datetime import datetime
 from typing import List
 import uuid
+import os
 from pydantic import BaseModel
 from app.utils.notifications import push_notification
+
+ADMIN_EMAIL = os.getenv("ADMIN_EMAIL", "busora.app@gmail.com")
 
 class StatusUpdate(BaseModel):
     status: str
@@ -108,7 +111,7 @@ def submit_feedback(feedback: Feedback):
     try:
         from app.email_utils import send_template_email
         send_template_email(
-            to_email="busora.app@gmail.com",  # Replace with real admin email or list
+            to_email=ADMIN_EMAIL,
             subject="New Feedback Submitted",
             template_name="important_user.html",
             context={

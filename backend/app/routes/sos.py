@@ -3,10 +3,14 @@ from fastapi import APIRouter, Request, HTTPException, status, UploadFile, File,
 from typing import Optional
 from pydantic import BaseModel
 from datetime import datetime
+import base64
+import os
 
 from app.firebase import firestore_db
 from app.utils.notifications import push_notification
 from app.email_utils import send_template_email
+
+ADMIN_EMAIL = os.getenv("ADMIN_EMAIL", "busora.app@gmail.com")
 
 router = APIRouter()
 
@@ -36,7 +40,7 @@ async def send_sos(sos: SOSRequest):
     # Email to admin
     try:
         send_template_email(
-            to_email="busora.app@gmail.com",  # Replace with real admin email or list
+            to_email=ADMIN_EMAIL,
             subject="SOS Alert Received!",
             template_name="sos_admin.html",
             context={
@@ -50,10 +54,6 @@ async def send_sos(sos: SOSRequest):
     except Exception as e:
         print(f"Failed to send SOS email: {e}")
     return {"success": True, "id": doc_ref.id, "saved": data}
-
-
-from fastapi import UploadFile, File, Form
-import base64
 
 
 @router.post("/incident", status_code=201)
@@ -100,7 +100,7 @@ async def report_incident(
     # Email to admin
     try:
         send_template_email(
-            to_email="busora.app@gmail.com",  # Replace with real admin email or list
+            to_email=ADMIN_EMAIL,
             subject="Incident Report Submitted",
             template_name="incident_report_admin.html",
             context={

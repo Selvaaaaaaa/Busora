@@ -1,7 +1,6 @@
 import os
 import uuid
 import logging
-import warnings
 import asyncio
 from typing import Dict, Any
 
@@ -49,11 +48,11 @@ logging.getLogger("uvicorn.error").setLevel(logging.WARNING)
 logging.getLogger("uvicorn.access").setLevel(logging.INFO)
 
 
-asyncio.get_event_loop().set_exception_handler(
-    lambda loop, context: None
-    if isinstance(context.get("exception"), asyncio.CancelledError)
-    else loop.default_exception_handler(context)
-)
+def _async_exception_handler(loop, context):
+    if not isinstance(context.get("exception"), asyncio.CancelledError):
+        loop.default_exception_handler(context)
+
+asyncio.get_event_loop().set_exception_handler(_async_exception_handler)
 
 # ---------------------------------------------------------------------
 # Load environment

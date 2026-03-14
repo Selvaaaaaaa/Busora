@@ -19,7 +19,7 @@ export function useRealtimeNotifications(userType: 'admin' | 'user' | 'driver' |
       // Convert object to array, newest first
       const arr = Object.entries(val).map(([id, n]) => ({ id, ...(n as any) }));
       arr.sort((a, b) => (b.createdAt || b.timestamp || '').localeCompare(a.createdAt || a.timestamp || ''));
-      setNotifications(arr.reverse());
+      setNotifications(arr);
     };
     onValue(notifRef, handler);
     return () => off(notifRef, 'value', handler);

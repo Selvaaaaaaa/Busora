@@ -3,21 +3,7 @@ import React, { createContext, useContext, useState, useEffect, ReactNode } from
 import { User } from '../types';
 import { authAPI } from '../lib/api';
 import toast from 'react-hot-toast';
-
-function decodeJWT(token: string): any {
-  try {
-    const payload = token.split('.')[1];
-    return JSON.parse(atob(payload.replace(/-/g, '+').replace(/_/g, '/')));
-  } catch {
-    return null;
-  }
-}
-
-function isTokenExpired(token: string): boolean {
-  const decoded = decodeJWT(token);
-  if (!decoded || !decoded.exp) return true;
-  return Date.now() / 1000 > decoded.exp - 30;
-}
+import { isTokenExpired } from '../lib/utils';
 
 interface AuthContextType {
   user: User | null;
@@ -106,11 +92,6 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
   const login = async (email: string, password: string) => {
     try {
       setLoading(true);
-      // Always refresh token before login to avoid race
-      const storedToken = localStorage.getItem('access_token');
-      if (storedToken && isTokenExpired(storedToken)) {
-        await authAPI.refreshToken();
-      }
       const { user: userData, access_token, refresh_token } = await authAPI.login(email, password);
       setUser(userData);
       setToken(access_token ?? null);
@@ -130,11 +111,6 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
   const register = async (userData: any) => {
     try {
       setLoading(true);
-      // Always refresh token before register to avoid race
-      const storedToken = localStorage.getItem('access_token');
-      if (storedToken && isTokenExpired(storedToken)) {
-        await authAPI.refreshToken();
-      }
       const { user: newUser, access_token, refresh_token } = await authAPI.register(userData);
       setUser(newUser);
       setToken(access_token ?? null);

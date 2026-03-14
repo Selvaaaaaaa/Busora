@@ -1,4 +1,5 @@
 from fastapi import APIRouter, HTTPException, status
+from google.cloud import firestore
 from app.firebase import firestore_db
 from app.utils.notifications import push_notification
 
@@ -6,7 +7,7 @@ router = APIRouter()
 
 @router.get("/sos-reports")
 def get_sos_reports():
-    docs = firestore_db.collection('sos_reports').order_by('timestamp', direction='DESCENDING').stream()
+    docs = firestore_db.collection('sos_reports').order_by('timestamp', direction=firestore.Query.DESCENDING).stream()
     return [{"id": doc.id, **doc.to_dict()} for doc in docs]
 
 @router.patch("/sos-reports/{report_id}")
@@ -47,7 +48,7 @@ def delete_sos_report(report_id: str):
 
 @router.get("/incident-reports")
 def get_incident_reports():
-    docs = firestore_db.collection('incident_reports').order_by('timestamp', direction='DESCENDING').stream()
+    docs = firestore_db.collection('incident_reports').order_by('timestamp', direction=firestore.Query.DESCENDING).stream()
     return [{"id": doc.id, **doc.to_dict()} for doc in docs]
 
 @router.patch("/incident-reports/{report_id}")

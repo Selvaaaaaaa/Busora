@@ -3,7 +3,7 @@ from app.rate_limit import limiter
 from app.models.user import User
 from app.services import user_service
 from pydantic import EmailStr, BaseModel, Field
-import bcrypt
+import secrets
 from app.utils.auth import verify_password, hash_password
 from app.firebase import firestore_db
 from app.utils.jwt_utils import create_access_token, create_refresh_token, verify_token
@@ -140,7 +140,6 @@ def login(data: LoginRequest, request: Request, response: Response):
     refresh_token = create_refresh_token({"sub": user["id"], "email": user["email"], "jti": jti})
 
     # CSRF protection: generate random CSRF token and set as non-HttpOnly cookie
-    import secrets
     csrf_token = secrets.token_urlsafe(32)
     response.set_cookie(
         key="csrf_token",

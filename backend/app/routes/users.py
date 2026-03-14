@@ -3,13 +3,13 @@ from app.email_utils import send_otp_email
 import random
 import time
 
-from fastapi import Depends
+from fastapi import APIRouter, HTTPException, status, Query, Body, Request, Depends
 from app.services.user_service import verify_delete_account_otps, verify_user_password, set_user_password
-from fastapi import APIRouter, HTTPException, status, Query, Body, Request
 from app.firebase import firestore_db
 from typing import List, Optional
 from pydantic import BaseModel, EmailStr
 from app.utils.jwt_utils import verify_token
+from app.routes.otp import hash_otp
 
 router = APIRouter()
 
@@ -91,7 +91,7 @@ def send_delete_account_otp(user_id: str):
     otp = str(random.randint(100000, 999999))
     now = int(time.time())
     firestore_db.collection('otp_temp').document(email).set({
-        'otp': otp,
+        'otp': hash_otp(otp),
         'purpose': 'delete_account',
         'created_at': now,
     })
@@ -176,8 +176,6 @@ def toggle_2fa(user_id: str, data: dict = Body(...)):
     return {"success": True, "twoFAEnabled": enabled}
 
 
-
-from fastapi import Query
 
 @router.get("/users")
 def get_users(skip: int = Query(0, ge=0), limit: int = Query(20, le=100)):
