@@ -1,17 +1,21 @@
 from google.cloud.firestore_v1.base_query import FieldFilter
-from fastapi import APIRouter, HTTPException
+from fastapi import APIRouter, HTTPException, Request
+from fastapi.responses import JSONResponse
 from pydantic import BaseModel, EmailStr
 from enum import Enum
 import random
 import time
 import threading
 import hashlib
+import logging
+from typing import Tuple
 
 from app.firebase import firestore_db
 from app.email_utils import send_otp_email
 from app.utils.auth import hash_password
 
 router = APIRouter()
+logger = logging.getLogger(__name__)
 
 # ================= OTP HASHING (NO BCRYPT) =================
 
@@ -50,6 +54,7 @@ class ResetPasswordRequest(BaseModel):
 # ================= CONSTANTS =================
 
 OTP_COLLECTION = "otp_temp"
+OTP_RATE_LIMIT_COLLECTION = "otp_rate_limits"
 OTP_EXPIRY = 300
 RESEND_COOLDOWN = 60
 MAX_OTP_ATTEMPTS = 3
@@ -62,10 +67,37 @@ def error_response(code: str, message: str, field: str = None):
     return resp
 
 
+def get_client_ip(request: Request) -> str:
+    forwarded_for = (request.headers.get("x-forwarded-for") or "").strip()
+    if forwarded_for:
+        first_ip = forwarded_for.split(",", 1)[0].strip()
+        if first_ip:
+            return first_ip
+
+    if request.client and request.client.host:
+        return request.client.host
+
+    return "unknown"
+
+
+def build_otp_limit_key(data: SendOtpRequest, request: Request) -> Tuple[str, str]:
+    raw_identifier = getattr(data, "email", None) or getattr(data, "phone", None) or ""
+    identifier = str(raw_identifier).strip().lower()
+    if not identifier:
+        identifier = "unknown"
+
+    client_ip = get_client_ip(request).strip().lower() or "unknown"
+    return f"{identifier}|{client_ip}", client_ip
+
+
+def to_doc_id(raw_key: str) -> str:
+    return hashlib.sha256(raw_key.encode()).hexdigest()
+
+
 # ================= SEND OTP =================
 
 @router.post("/send-otp")
-def send_otp(data: SendOtpRequest):
+def send_otp(data: SendOtpRequest, request: Request):
     try:
         # ✅ Support both new and legacy Firestore query styles
         users_ref = firestore_db.collection("users")
@@ -85,6 +117,29 @@ def send_otp(data: SendOtpRequest):
             )
 
         now = int(time.time())
+        composite_key, client_ip = build_otp_limit_key(data, request)
+        key_doc_ref = firestore_db.collection(OTP_RATE_LIMIT_COLLECTION).document(to_doc_id(composite_key))
+        existing_limit = key_doc_ref.get()
+        if existing_limit.exists:
+            prev_limit = existing_limit.to_dict()
+            elapsed = now - int(prev_limit.get("created_at", 0))
+            if elapsed < RESEND_COOLDOWN:
+                wait = RESEND_COOLDOWN - elapsed
+                logger.warning(
+                    "OTP send limited key=%s ip=%s wait_seconds=%s",
+                    composite_key,
+                    client_ip,
+                    wait,
+                )
+                return JSONResponse(
+                    status_code=429,
+                    content={
+                        "detail": "Too many OTP requests. Please wait before trying again.",
+                        "retry_after_seconds": wait,
+                    },
+                    headers={"Retry-After": str(wait)},
+                )
+
         doc_ref = firestore_db.collection(OTP_COLLECTION).document(data.email)
         existing = doc_ref.get()
 
@@ -93,10 +148,19 @@ def send_otp(data: SendOtpRequest):
             elapsed = now - prev.get("created_at", 0)
             if elapsed < RESEND_COOLDOWN:
                 wait = RESEND_COOLDOWN - elapsed
-                raise HTTPException(
+                logger.warning(
+                    "OTP send limited key=%s ip=%s wait_seconds=%s",
+                    composite_key,
+                    client_ip,
+                    wait,
+                )
+                return JSONResponse(
                     status_code=429,
-                    detail=error_response("COOLDOWN", f"Wait {wait}s before retry", "email"),
-                    headers={"Retry-After": str(wait)}
+                    content={
+                        "detail": "Too many OTP requests. Please wait before trying again.",
+                        "retry_after_seconds": wait,
+                    },
+                    headers={"Retry-After": str(wait)},
                 )
 
         otp = str(random.randint(100000, 999999))
@@ -108,6 +172,15 @@ def send_otp(data: SendOtpRequest):
             "created_at": now,
             "attempts": 0
         })
+        key_doc_ref.set(
+            {
+                "created_at": now,
+                "updated_at": now,
+                "email": data.email.lower(),
+                "client_ip": client_ip,
+                "purpose": str(data.purpose),
+            }
+        )
 
         # ✅ Direct call so errors are visible
         name = data.email.split("@")[0]
