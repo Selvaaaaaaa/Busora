@@ -13,12 +13,6 @@ class _ProfileScreenState extends State<ProfileScreen> {
   Map<String, dynamic>? _profile;
   String? _error;
   bool _loading = true;
-  bool _editName = false;
-  bool _editPhone = false;
-  bool _editAddress = false;
-  final TextEditingController _nameController = TextEditingController();
-  final TextEditingController _phoneController = TextEditingController();
-  final TextEditingController _addressController = TextEditingController();
 
   @override
   void initState() {
@@ -42,10 +36,6 @@ class _ProfileScreenState extends State<ProfileScreen> {
       final res = await DriverService.getProfile(userId);
       setState(() {
         _profile = res;
-        _nameController.text =
-            '${res['firstName'] ?? ''}${res['lastName'] != null ? ' ${res['lastName']}' : ''}';
-        _phoneController.text = res['phone'] ?? '';
-        _addressController.text = res['address'] ?? '';
       });
     } catch (e) {
       setState(() {
@@ -67,13 +57,6 @@ class _ProfileScreenState extends State<ProfileScreen> {
         centerTitle: true,
         elevation: 0,
       ),
-      floatingActionButton: _profile == null
-          ? null
-          : FloatingActionButton(
-              onPressed: _fetchProfile,
-              tooltip: 'Refresh',
-              child: const Icon(Icons.refresh),
-            ),
       body: AnimatedSwitcher(
         duration: const Duration(milliseconds: 300),
         child: _loading
@@ -99,272 +82,71 @@ class _ProfileScreenState extends State<ProfileScreen> {
                                     vertical: 32, horizontal: 24),
                                 child: Column(
                                   mainAxisSize: MainAxisSize.min,
-                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  crossAxisAlignment:
+                                      CrossAxisAlignment.stretch,
                                   children: [
-                                    // Profile photo
                                     Center(
-                                      child: Stack(
-                                        children: [
-                                          CircleAvatar(
-                                            radius: 44,
-                                            backgroundImage:
-                                                _profile!['photoUrl'] != null &&
-                                                        _profile!['photoUrl'] !=
-                                                            ''
-                                                    ? NetworkImage(
-                                                        _profile!['photoUrl'])
-                                                    : null,
-                                            child: _profile!['photoUrl'] ==
-                                                        null ||
-                                                    _profile!['photoUrl'] == ''
-                                                ? Icon(Icons.person,
-                                                    size: 56,
-                                                    color: Theme.of(context)
-                                                        .colorScheme
-                                                        .primary)
+                                      child: CircleAvatar(
+                                        radius: 44,
+                                        backgroundImage:
+                                            _profile!['photoUrl'] != null &&
+                                                    _profile!['photoUrl'] != ''
+                                                ? NetworkImage(
+                                                    _profile!['photoUrl'])
                                                 : null,
-                                          ),
-                                          Positioned(
-                                            bottom: 0,
-                                            right: 0,
-                                            child: InkWell(
-                                              onTap: () {
-                                                /* TODO: Add photo upload */
-                                              },
-                                              child: CircleAvatar(
-                                                radius: 18,
-                                                backgroundColor:
-                                                    Theme.of(context)
-                                                        .colorScheme
-                                                        .primary,
-                                                child: const Icon(Icons.edit,
-                                                    color: Colors.white,
-                                                    size: 20),
-                                              ),
-                                            ),
-                                          ),
-                                        ],
+                                        child: _profile!['photoUrl'] == null ||
+                                                _profile!['photoUrl'] == ''
+                                            ? Icon(Icons.person,
+                                                size: 56,
+                                                color: Theme.of(context)
+                                                    .colorScheme
+                                                    .primary)
+                                            : null,
                                       ),
                                     ),
                                     const SizedBox(height: 18),
-                                    // Name (edit)
-                                    Row(
-                                      children: [
-                                        Expanded(
-                                          child: _editName
-                                              ? TextField(
-                                                  controller: _nameController,
-                                                  decoration:
-                                                      const InputDecoration(
-                                                          labelText:
-                                                              'Full Name'),
-                                                )
-                                              : Text(
-                                                  '${_profile!['firstName'] ?? ''}${_profile!['lastName'] != null ? ' ${_profile!['lastName']}' : ''}',
-                                                  style: Theme.of(context)
-                                                      .textTheme
-                                                      .headlineMedium,
-                                                ),
-                                        ),
-                                        IconButton(
-                                          icon: Icon(_editName
-                                              ? Icons.check
-                                              : Icons.edit),
-                                          onPressed: () async {
-                                            if (_editName) {
-                                              // Save name
-                                              final userId =
-                                                  await SessionService
-                                                      .getUserId();
-                                              final parts = _nameController.text
-                                                  .trim()
-                                                  .split(' ');
-                                              final firstName = parts.isNotEmpty
-                                                  ? parts[0]
-                                                  : '';
-                                              final lastName = parts.length > 1
-                                                  ? parts.sublist(1).join(' ')
-                                                  : '';
-                                              await DriverService.updateProfile(
-                                                  userId!, {
-                                                'firstName': firstName,
-                                                'lastName': lastName
-                                              });
-                                              await _fetchProfile();
-                                            }
-                                            setState(
-                                                () => _editName = !_editName);
-                                          },
-                                        ),
-                                      ],
+                                    Text(
+                                      '${_profile!['firstName'] ?? ''}${_profile!['lastName'] != null ? ' ${_profile!['lastName']}' : ''}',
+                                      style: Theme.of(context)
+                                          .textTheme
+                                          .headlineMedium,
+                                      textAlign: TextAlign.center,
                                     ),
-                                    const SizedBox(height: 18),
-                                    // Email (not editable)
-                                    ListTile(
-                                      leading: const Icon(Icons.email_outlined),
-                                      title: Text(_profile!['email'] ?? '',
-                                          style: Theme.of(context)
-                                              .textTheme
-                                              .bodyLarge),
+                                    const SizedBox(height: 24),
+                                    _ProfileInfoTile(
+                                      icon: Icons.person_outline,
+                                      label: 'Name',
+                                      value: '${_profile!['firstName'] ?? ''}${_profile!['lastName'] != null ? ' ${_profile!['lastName']}' : ''}'
+                                              .trim()
+                                              .isEmpty
+                                          ? 'N/A'
+                                          : '${_profile!['firstName'] ?? ''}${_profile!['lastName'] != null ? ' ${_profile!['lastName']}' : ''}',
                                     ),
-                                    // Phone (edit)
-                                    ListTile(
-                                      leading: const Icon(Icons.phone_outlined),
-                                      title: _editPhone
-                                          ? TextField(
-                                              controller: _phoneController,
-                                              decoration: const InputDecoration(
-                                                  labelText: 'Phone'),
-                                            )
-                                          : Text(_profile!['phone'] ?? '',
-                                              style: Theme.of(context)
-                                                  .textTheme
-                                                  .bodyLarge),
-                                      trailing: IconButton(
-                                        icon: Icon(_editPhone
-                                            ? Icons.check
-                                            : Icons.edit),
-                                        onPressed: () async {
-                                          if (_editPhone) {
-                                            final userId = await SessionService
-                                                .getUserId();
-                                            await DriverService.updatePhone(
-                                                userId!,
-                                                _phoneController.text.trim());
-                                            await _fetchProfile();
-                                          }
-                                          setState(
-                                              () => _editPhone = !_editPhone);
-                                        },
-                                      ),
+                                    const SizedBox(height: 12),
+                                    _ProfileInfoTile(
+                                      icon: Icons.email_outlined,
+                                      label: 'Email',
+                                      value: (_profile!['email'] ?? '')
+                                              .toString()
+                                              .isEmpty
+                                          ? 'N/A'
+                                          : _profile!['email'].toString(),
                                     ),
-                                    // Address (edit)
-                                    ListTile(
-                                      leading: const Icon(Icons.home_outlined),
-                                      title: _editAddress
-                                          ? TextField(
-                                              controller: _addressController,
-                                              decoration: const InputDecoration(
-                                                  labelText: 'Address'),
-                                            )
-                                          : Text(_profile!['address'] ?? '',
-                                              style: Theme.of(context)
-                                                  .textTheme
-                                                  .bodyLarge),
-                                      trailing: IconButton(
-                                        icon: Icon(_editAddress
-                                            ? Icons.check
-                                            : Icons.edit),
-                                        onPressed: () async {
-                                          if (_editAddress) {
-                                            final userId = await SessionService
-                                                .getUserId();
-                                            await DriverService.updateDetails(
-                                                userId!, {
-                                              'address':
-                                                  _addressController.text.trim()
-                                            });
-                                            await _fetchProfile();
-                                          }
-                                          setState(() =>
-                                              _editAddress = !_editAddress);
-                                        },
-                                      ),
+                                    const SizedBox(height: 12),
+                                    _ProfileInfoTile(
+                                      icon: Icons.phone_outlined,
+                                      label: 'Mobile Number',
+                                      value: (_profile!['phone'] ?? '')
+                                              .toString()
+                                              .isEmpty
+                                          ? 'N/A'
+                                          : _profile!['phone'].toString(),
                                     ),
-                                    // Status: Verified
-                                    ListTile(
-                                      leading: Icon(
-                                        _profile!['driverVerified'] == true
-                                            ? Icons.verified_user
-                                            : Icons.cancel,
-                                        color:
-                                            _profile!['driverVerified'] == true
-                                                ? Colors.green
-                                                : Colors.red,
-                                      ),
-                                      title: Text(
-                                        'Verified: ${_profile!['driverVerified'] == true ? 'Yes' : 'No'}',
-                                        style: Theme.of(context)
-                                            .textTheme
-                                            .bodyLarge,
-                                      ),
-                                    ),
-                                    ListTile(
-                                      leading: Icon(
-                                        _profile!['isActive'] == false
-                                            ? Icons.block
-                                            : Icons.check_circle,
-                                        color: _profile!['isActive'] == false
-                                            ? Colors.red
-                                            : Colors.green,
-                                      ),
-                                      title: Text(
-                                        'Active: ${_profile!['isActive'] == false ? 'No' : 'Yes'}',
-                                        style: Theme.of(context)
-                                            .textTheme
-                                            .bodyLarge,
-                                      ),
-                                    ),
-                                    ListTile(
-                                      leading: Icon(
-                                        _profile!['isActive'] == false
-                                            ? Icons.block
-                                            : Icons.check_circle,
-                                        color: _profile!['isActive'] == false
-                                            ? Colors.red
-                                            : Colors.green,
-                                      ),
-                                      title: Text(
-                                        'Active: ${_profile!['isActive'] == false ? 'No' : 'Yes'}',
-                                        style: Theme.of(context)
-                                            .textTheme
-                                            .bodyLarge,
-                                      ),
-                                    ),
-                                    // Rewards/points
-                                    if (_profile!['points'] != null)
-                                      ListTile(
-                                        leading: const Icon(
-                                            Icons.emoji_events_outlined),
-                                        title: Text(
-                                            'Reward Points: ${_profile!['points']}',
-                                            style: Theme.of(context)
-                                                .textTheme
-                                                .bodyLarge),
-                                      ),
-                                    // Activity log (dummy)
-                                    const SizedBox(height: 18),
-                                    Text('Activity Log',
-                                        style: Theme.of(context)
-                                            .textTheme
-                                            .titleMedium),
-                                    FutureBuilder<List<Map<String, dynamic>>>(
-                                      future: DriverService.getActivityLog(
-                                          _profile!['id']),
-                                      builder: (context, snapshot) {
-                                        if (!snapshot.hasData) {
-                                          return const Padding(
-                                              padding: EdgeInsets.all(8),
-                                              child:
-                                                  CircularProgressIndicator());
-                                        }
-                                        final logs = snapshot.data!;
-                                        if (logs.isEmpty) {
-                                          return const Text('No activity yet');
-                                        }
-                                        return Column(
-                                          children: logs
-                                              .map((log) => ListTile(
-                                                    leading: const Icon(
-                                                        Icons.history),
-                                                    title:
-                                                        Text(log['type'] ?? ''),
-                                                    subtitle: Text(
-                                                        log['timestamp'] ?? ''),
-                                                  ))
-                                              .toList(),
-                                        );
-                                      },
+                                    const SizedBox(height: 20),
+                                    OutlinedButton.icon(
+                                      onPressed: _fetchProfile,
+                                      icon: const Icon(Icons.refresh),
+                                      label: const Text('Refresh Profile'),
                                     ),
                                   ],
                                 ),
@@ -373,6 +155,46 @@ class _ProfileScreenState extends State<ProfileScreen> {
                           ),
                         ),
                       ),
+      ),
+    );
+  }
+}
+
+class _ProfileInfoTile extends StatelessWidget {
+  const _ProfileInfoTile({
+    required this.icon,
+    required this.label,
+    required this.value,
+  });
+
+  final IconData icon;
+  final String label;
+  final String value;
+
+  @override
+  Widget build(BuildContext context) {
+    final colorScheme = Theme.of(context).colorScheme;
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+      decoration: BoxDecoration(
+        color: colorScheme.surfaceContainerHighest,
+        borderRadius: BorderRadius.circular(18),
+      ),
+      child: Row(
+        children: [
+          Icon(icon, color: colorScheme.primary),
+          const SizedBox(width: 14),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(label, style: Theme.of(context).textTheme.labelLarge),
+                const SizedBox(height: 4),
+                Text(value, style: Theme.of(context).textTheme.bodyLarge),
+              ],
+            ),
+          ),
+        ],
       ),
     );
   }

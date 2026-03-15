@@ -1,8 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
+import '../services/app_settings_service.dart';
+import '../services/driver_background_service.dart';
 import '../services/notification_service.dart';
 import '../services/localization_service.dart';
-import '../services/offline_service.dart';
 
 class SettingsScreen extends StatefulWidget {
   const SettingsScreen({super.key});
@@ -16,12 +17,12 @@ class _SettingsScreenState extends State<SettingsScreen> {
   Widget build(BuildContext context) {
     final notificationService = Provider.of<NotificationService>(context);
     final localizationService = Provider.of<LocalizationService>(context);
-    final offlineService = Provider.of<OfflineService>(context);
+    final appSettings = Provider.of<AppSettingsService>(context);
 
-    double textScale = MediaQuery.of(context).textScaler.scale(1.0);
+    double textScale = appSettings.textScale;
     Locale currentLocale = localizationService.currentLocale;
     bool notificationsEnabled = notificationService.enabled;
-    bool offlineMode = offlineService.offlineMode;
+    int locationInterval = appSettings.locationIntervalSeconds;
     final colorScheme = Theme.of(context).colorScheme;
 
     return Scaffold(
@@ -60,14 +61,34 @@ class _SettingsScreenState extends State<SettingsScreen> {
                     const SizedBox(height: 28),
                     SwitchListTile(
                       title: const Text('Enable Notifications'),
+                      subtitle: const Text(
+                          'Persist notification preference on this device.'),
                       value: notificationsEnabled,
-                      onChanged: (val) {
-                        notificationService.enabled = val;
+                      onChanged: (val) async {
+                        if (val) {
+                          final granted = await DriverBackgroundService
+                              .requestNotificationPermission();
+                          if (!granted) {
+                            if (!mounted) return;
+                            ScaffoldMessenger.of(context).showSnackBar(
+                              const SnackBar(
+                                content: Text(
+                                    'Notification permission is still disabled in system settings.'),
+                              ),
+                            );
+                            return;
+                          }
+                        }
+                        await notificationService.setEnabled(val);
+                        if (!mounted) return;
                         ScaffoldMessenger.of(context).showSnackBar(
                           SnackBar(
-                              content: Text(val
+                            content: Text(
+                              val
                                   ? 'Notifications enabled'
-                                  : 'Notifications disabled')),
+                                  : 'Notifications disabled',
+                            ),
+                          ),
                         );
                       },
                       secondary:
@@ -76,25 +97,63 @@ class _SettingsScreenState extends State<SettingsScreen> {
                           borderRadius: BorderRadius.circular(16)),
                       tileColor: colorScheme.surfaceContainerHighest,
                     ),
-                    const Divider(),
-                    SwitchListTile(
-                      title: const Text('Offline Mode'),
-                      value: offlineMode,
-                      onChanged: (val) {
-                        offlineService.offlineMode = val;
-                        ScaffoldMessenger.of(context).showSnackBar(
-                          SnackBar(
-                              content: Text(val
-                                  ? 'Offline mode enabled'
-                                  : 'Offline mode disabled')),
-                        );
-                      },
-                      secondary: const Icon(Icons.cloud_off_outlined),
+                    const SizedBox(height: 12),
+                    ListTile(
+                      leading: const Icon(Icons.sync_alt_rounded),
+                      title: const Text('Location Update Interval'),
+                      subtitle:
+                          Text('Current: every $locationInterval seconds'),
                       shape: RoundedRectangleBorder(
                           borderRadius: BorderRadius.circular(16)),
                       tileColor: colorScheme.surfaceContainerHighest,
+                      onTap: () {
+                        showModalBottomSheet<void>(
+                          context: context,
+                          shape: const RoundedRectangleBorder(
+                            borderRadius:
+                                BorderRadius.vertical(top: Radius.circular(24)),
+                          ),
+                          builder: (context) => SafeArea(
+                            child: Column(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                const SizedBox(height: 12),
+                                Text('Choose update interval',
+                                    style: Theme.of(context)
+                                        .textTheme
+                                        .titleMedium),
+                                const SizedBox(height: 8),
+                                ...[3, 5, 10].map(
+                                  (seconds) => ListTile(
+                                    leading: Icon(
+                                      seconds == locationInterval
+                                          ? Icons.radio_button_checked
+                                          : Icons.radio_button_off,
+                                    ),
+                                    title: Text('Every $seconds seconds'),
+                                    onTap: () async {
+                                      await appSettings
+                                          .setLocationIntervalSeconds(seconds);
+                                      if (!context.mounted) return;
+                                      Navigator.pop(context);
+                                      ScaffoldMessenger.of(context)
+                                          .showSnackBar(
+                                        SnackBar(
+                                          content: Text(
+                                              'Location interval set to every $seconds seconds'),
+                                        ),
+                                      );
+                                    },
+                                  ),
+                                ),
+                                const SizedBox(height: 12),
+                              ],
+                            ),
+                          ),
+                        );
+                      },
                     ),
-                    const Divider(),
+                    const SizedBox(height: 12),
                     ListTile(
                       leading: const Icon(Icons.text_fields_rounded),
                       title: const Text('Text Size'),
@@ -113,10 +172,9 @@ class _SettingsScreenState extends State<SettingsScreen> {
                               children: [
                                 ListTile(
                                   title: const Text('Small'),
-                                  onTap: () {
-                                    MediaQuery.of(context)
-                                        .textScaler
-                                        .scale(0.8);
+                                  onTap: () async {
+                                    await appSettings.setTextScale(0.9);
+                                    if (!context.mounted) return;
                                     Navigator.pop(ctx);
                                     ScaffoldMessenger.of(context).showSnackBar(
                                       const SnackBar(
@@ -127,10 +185,9 @@ class _SettingsScreenState extends State<SettingsScreen> {
                                 ),
                                 ListTile(
                                   title: const Text('Normal'),
-                                  onTap: () {
-                                    MediaQuery.of(context)
-                                        .textScaler
-                                        .scale(1.0);
+                                  onTap: () async {
+                                    await appSettings.setTextScale(1.0);
+                                    if (!context.mounted) return;
                                     Navigator.pop(ctx);
                                     ScaffoldMessenger.of(context).showSnackBar(
                                       const SnackBar(
@@ -141,10 +198,9 @@ class _SettingsScreenState extends State<SettingsScreen> {
                                 ),
                                 ListTile(
                                   title: const Text('Large'),
-                                  onTap: () {
-                                    MediaQuery.of(context)
-                                        .textScaler
-                                        .scale(1.2);
+                                  onTap: () async {
+                                    await appSettings.setTextScale(1.15);
+                                    if (!context.mounted) return;
                                     Navigator.pop(ctx);
                                     ScaffoldMessenger.of(context).showSnackBar(
                                       const SnackBar(
@@ -159,7 +215,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                         );
                       },
                     ),
-                    const Divider(),
+                    const SizedBox(height: 12),
                     ListTile(
                       leading: const Icon(Icons.language_rounded),
                       title: const Text('Language'),
@@ -179,9 +235,10 @@ class _SettingsScreenState extends State<SettingsScreen> {
                               children: [
                                 ListTile(
                                   title: const Text('English'),
-                                  onTap: () {
-                                    localizationService.currentLocale =
-                                        const Locale('en');
+                                  onTap: () async {
+                                    await localizationService
+                                        .setLocale(const Locale('en'));
+                                    if (!context.mounted) return;
                                     Navigator.pop(context);
                                     ScaffoldMessenger.of(context).showSnackBar(
                                       const SnackBar(
@@ -192,9 +249,10 @@ class _SettingsScreenState extends State<SettingsScreen> {
                                 ),
                                 ListTile(
                                   title: const Text('Tamil'),
-                                  onTap: () {
-                                    localizationService.currentLocale =
-                                        const Locale('ta');
+                                  onTap: () async {
+                                    await localizationService
+                                        .setLocale(const Locale('ta'));
+                                    if (!context.mounted) return;
                                     Navigator.pop(context);
                                     ScaffoldMessenger.of(context).showSnackBar(
                                       const SnackBar(
@@ -208,6 +266,12 @@ class _SettingsScreenState extends State<SettingsScreen> {
                           ),
                         );
                       },
+                    ),
+                    const SizedBox(height: 20),
+                    Text(
+                      'Offline Mode was removed because it was not wired to app behavior. The remaining settings now persist and apply immediately.',
+                      style: Theme.of(context).textTheme.bodySmall,
+                      textAlign: TextAlign.center,
                     ),
                   ],
                 ),

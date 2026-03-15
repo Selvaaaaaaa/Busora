@@ -1,14 +1,17 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
-import 'package:geolocator/geolocator.dart';
 import 'dart:async';
+import 'package:geolocator/geolocator.dart';
+import 'package:provider/provider.dart';
 
 import '../services/api_service.dart';
-import '../services/driver_location_ws_service.dart';
+import '../services/app_settings_service.dart';
+import '../services/driver_background_service.dart';
 import '../services/location_service.dart';
 import '../services/session_service.dart';
 
 void _logout(BuildContext context) async {
+  await DriverBackgroundService.stopTracking();
   await SessionService.clearSession();
   Navigator.pushReplacementNamed(context, '/login');
 }
@@ -24,13 +27,102 @@ class MainScreen extends StatefulWidget {
 class _MainScreenState extends State<MainScreen> {
   bool _updating = false;
   bool _online = false;
-  StreamSubscription<Position>? _locationSubscription;
   String? _status;
-  DriverLocationWebSocketService? _wsService;
-  String? _currentDriverId;
   String? _currentBusId;
-  final List<Map<String, dynamic>> _pendingLocations = [];
-  bool _wsConnected = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _restoreTrackingState();
+  }
+
+  Future<void> _restoreTrackingState() async {
+    final savedConfig = await SessionService.getBackgroundTrackingConfig();
+    final running = await DriverBackgroundService.isRunning();
+    if (!mounted) return;
+    setState(() {
+      _updating = running || (savedConfig['enabled'] == true);
+      if (_updating) {
+        _status = 'Background sharing is active.';
+        _currentBusId = savedConfig['busId']?.toString();
+      }
+    });
+  }
+
+  Future<void> _showPermissionDialog({
+    required String title,
+    required String message,
+    bool openSettings = false,
+    bool openLocationSettings = false,
+  }) async {
+    if (!mounted) return;
+    await showDialog<void>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: Text(title),
+        content: Text(message),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(context).pop(),
+            child: const Text('Close'),
+          ),
+          if (openSettings)
+            FilledButton(
+              onPressed: () async {
+                Navigator.of(context).pop();
+                await Geolocator.openAppSettings();
+              },
+              child: const Text('Open Settings'),
+            ),
+          if (openLocationSettings)
+            FilledButton(
+              onPressed: () async {
+                Navigator.of(context).pop();
+                await Geolocator.openLocationSettings();
+              },
+              child: const Text('Open Location'),
+            ),
+        ],
+      ),
+    );
+  }
+
+  Future<bool> _prepareBackgroundSharing() async {
+    final permissionResult =
+        await LocationService.ensureTrackingReady(requestAlways: true);
+    if (!permissionResult.isGranted) {
+      await _showPermissionDialog(
+        title: 'Location Permission Needed',
+        message: permissionResult.message,
+        openSettings: permissionResult.requiresSettings,
+        openLocationSettings:
+            permissionResult.status == TrackingPermissionStatus.serviceDisabled,
+      );
+      if (!mounted) return false;
+      setState(() {
+        _status = permissionResult.message;
+      });
+      return false;
+    }
+
+    final notificationGranted =
+        await DriverBackgroundService.requestNotificationPermission();
+    if (!notificationGranted) {
+      await _showPermissionDialog(
+        title: 'Notifications Needed',
+        message:
+            'Android requires notifications so the foreground tracking service can stay active in the background.',
+        openSettings: true,
+      );
+      if (!mounted) return false;
+      setState(() {
+        _status = 'Notification permission is required for background sharing.';
+      });
+      return false;
+    }
+
+    return true;
+  }
 
   double _safeSpeed(double speed) {
     if (!speed.isFinite || speed < 0) return 0.0;
@@ -103,50 +195,21 @@ class _MainScreenState extends State<MainScreen> {
         });
         return;
       }
-      _currentDriverId = userId;
       _currentBusId = assignedBus['id']?.toString();
       final safeSpeed = _safeSpeed(pos.speed);
       final timestamp = DateTime.now().toUtc().millisecondsSinceEpoch;
-      final data = {
-        'latitude': pos.latitude,
-        'longitude': pos.longitude,
-        'speed': safeSpeed,
-        'driver_id': userId,
-        'timestamp': timestamp,
-      };
-      bool sentOverHttp = false;
-      try {
-        sentOverHttp = await _syncLocationOverHttp(
-          userId: userId,
-          latitude: pos.latitude,
-          longitude: pos.longitude,
-          speed: safeSpeed,
-          timestamp: timestamp,
-        );
-      } catch (_) {
-        sentOverHttp = false;
-      }
-      if (_wsService != null && _wsConnected) {
-        _wsService!.sendLocation(
-          latitude: pos.latitude,
-          longitude: pos.longitude,
-          speed: safeSpeed,
-          driverId: userId,
-          timestamp: timestamp,
-        );
-        setState(() {
-          _status = sentOverHttp
-              ? 'Location sent (ws + api)!'
-              : 'Location sent (ws)!';
-        });
-      } else {
-        _pendingLocations.add(data);
-        setState(() {
-          _status = sentOverHttp
-              ? 'WebSocket unavailable. Location sent (api).'
-              : 'No connection. Location buffered.';
-        });
-      }
+      final sentOverHttp = await _syncLocationOverHttp(
+        userId: userId,
+        latitude: pos.latitude,
+        longitude: pos.longitude,
+        speed: safeSpeed,
+        timestamp: timestamp,
+      );
+      setState(() {
+        _status = sentOverHttp
+            ? 'Location sent successfully.'
+            : 'Location update failed. Please try again.';
+      });
     } on TimeoutException catch (_) {
       if (!mounted) return;
       setState(() {
@@ -169,10 +232,7 @@ class _MainScreenState extends State<MainScreen> {
       return;
     }
     if (_updating) return;
-    setState(() {
-      _updating = true;
-      _status = 'Started auto updates.';
-    });
+
     final userId = widget.userId;
     if (userId == null || userId.isEmpty) {
       setState(() {
@@ -180,96 +240,32 @@ class _MainScreenState extends State<MainScreen> {
       });
       return;
     }
+
+    final ready = await _prepareBackgroundSharing();
+    if (!ready) {
+      return;
+    }
+
     try {
-      final assignedBus = await ApiService.getAssignedBusForUser(userId)
-          .timeout(const Duration(seconds: 10), onTimeout: () => null);
-      if (assignedBus == null) {
+      final busId = await _resolveAssignedBusId(userId);
+      if (busId == null) {
         setState(() {
           _status = 'No bus assigned or request timed out.';
         });
         return;
       }
-      final busId = assignedBus['id'];
-      _currentDriverId = userId;
-      _currentBusId = busId?.toString();
-      _wsService = DriverLocationWebSocketService();
-      _wsService!.connect(busId, onConnected: () {
-        setState(() {
-          _wsConnected = true;
-          _status = 'WebSocket connected.';
-        });
-        for (final data in _pendingLocations) {
-          _wsService!.sendLocation(
-            latitude: data['latitude'],
-            longitude: data['longitude'],
-            speed: data['speed'],
-            driverId: data['driver_id'],
-            timestamp: data['timestamp'] as int?,
-          );
-        }
-        _pendingLocations.clear();
-      }, onError: (e) {
-        setState(() {
-          _wsConnected = false;
-          _status = 'WebSocket error: $e';
-        });
-      });
-      _locationSubscription =
-          LocationService.getLocationStream(distanceFilterMeters: 10).listen(
-        (pos) async {
-          final safeSpeed = _safeSpeed(pos.speed);
-          final timestamp = DateTime.now().toUtc().millisecondsSinceEpoch;
-          final data = {
-            'latitude': pos.latitude,
-            'longitude': pos.longitude,
-            'speed': safeSpeed,
-            'driver_id': _currentDriverId,
-            'timestamp': timestamp,
-          };
-          bool sentOverHttp = false;
-          final driverId = _currentDriverId;
-          if (driverId != null && driverId.isNotEmpty) {
-            try {
-              sentOverHttp = await _syncLocationOverHttp(
-                userId: driverId,
-                latitude: pos.latitude,
-                longitude: pos.longitude,
-                speed: safeSpeed,
-                timestamp: timestamp,
-              );
-            } catch (_) {
-              sentOverHttp = false;
-            }
-          }
-          if (_wsService != null && _wsConnected) {
-            _wsService!.sendLocation(
-              latitude: pos.latitude,
-              longitude: pos.longitude,
-              speed: safeSpeed,
-              driverId: _currentDriverId ?? '',
-              timestamp: timestamp,
-            );
-            setState(() {
-              _status = sentOverHttp
-                  ? 'Location sent (ws + api, auto)!'
-                  : 'Location sent (ws, auto)!';
-            });
-          } else {
-            _pendingLocations.add(data);
-            setState(() {
-              _status = sentOverHttp
-                  ? 'WebSocket unavailable. Location sent (api).'
-                  : 'No connection. Location buffered.';
-            });
-          }
-        },
-        onError: (e) {
-          if (!mounted) return;
-          setState(() {
-            _status = 'Location stream error: $e';
-          });
-        },
+      final appSettings = context.read<AppSettingsService>();
+      await DriverBackgroundService.startTracking(
+        userId: userId,
+        busId: busId,
+        intervalSeconds: appSettings.locationIntervalSeconds,
       );
+      if (!mounted) return;
+      setState(() {
+        _updating = true;
+        _currentBusId = busId;
+        _status = 'Background sharing started.';
+      });
     } on TimeoutException catch (_) {
       setState(() {
         _status = 'Error: Operation timed out. Please check your network.';
@@ -281,19 +277,14 @@ class _MainScreenState extends State<MainScreen> {
     }
   }
 
-  void _stopUpdates() {
+  void _stopUpdates() async {
+    await DriverBackgroundService.stopTracking();
+    if (!mounted) return;
     setState(() {
       _updating = false;
-      _status = 'Stopped auto updates.';
+      _status = 'Background sharing stopped.';
     });
-    _locationSubscription?.cancel();
-    _locationSubscription = null;
-    _wsService?.disconnect();
-    _wsService = null;
-    _wsConnected = false;
-    _currentDriverId = null;
     _currentBusId = null;
-    _pendingLocations.clear();
   }
 
   Future<void> _toggleOnline(bool value) async {
@@ -320,7 +311,6 @@ class _MainScreenState extends State<MainScreen> {
 
   @override
   void dispose() {
-    _locationSubscription?.cancel();
     super.dispose();
   }
 
@@ -445,13 +435,6 @@ class _MainScreenState extends State<MainScreen> {
                                     size: itemWidth,
                                   ),
                                   _QuickAccessButton(
-                                    icon: Icons.bar_chart,
-                                    label: 'Performance',
-                                    onTap: () => Navigator.pushNamed(
-                                        context, '/performance'),
-                                    size: itemWidth,
-                                  ),
-                                  _QuickAccessButton(
                                     icon: Icons.help,
                                     label: 'Help',
                                     onTap: () =>
@@ -474,8 +457,8 @@ class _MainScreenState extends State<MainScreen> {
                             icon: Icon(
                                 _updating ? Icons.pause : Icons.play_arrow),
                             label: Text(_updating
-                                ? 'Stop Auto Updates'
-                                : 'Start Auto Updates'),
+                                ? 'Stop Background Sharing'
+                                : 'Start Background Sharing'),
                             onPressed: !_online
                                 ? null
                                 : (_updating ? _stopUpdates : _startUpdates),
@@ -506,8 +489,11 @@ class _MainScreenState extends State<MainScreen> {
                             child: _status != null
                                 ? Text(_status!,
                                     key: ValueKey(_status),
-                                    style:
-                                        Theme.of(context).textTheme.bodyLarge)
+                                    textAlign: TextAlign.center,
+                                    style: Theme.of(context)
+                                        .textTheme
+                                        .bodyLarge
+                                        ?.copyWith(fontWeight: FontWeight.w500))
                                 : const SizedBox.shrink(),
                           ),
                           const SizedBox(height: 32),
