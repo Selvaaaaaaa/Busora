@@ -3,7 +3,7 @@ import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next';
 
 import { useBusLocationWebSocket, type BusLocation } from '../../lib/useBusLocationWebSocket';
-import { busLocationAPI, reverseGeocodeAPI } from '../../lib/api';
+import { busAPI, busLocationAPI, reverseGeocodeAPI } from '../../lib/api';
 import api from '../../lib/api';
 import { API_BASE_URL, WS_BASE_URL } from '../../config';
 import MapView, { type MapMarker } from './MapView';
@@ -67,6 +67,7 @@ function useThrottledEffect(callback: () => void | (() => void), deps: React.Dep
 
 const MobileBusMap: React.FC<MobileBusMapProps> = ({ busId, route, bus, defaultZoom = 12 }) => {
   const { t } = useTranslation();
+  const TRACKING_DEBUG = import.meta.env.DEV || import.meta.env.VITE_TRACKING_DEBUG === 'true';
   const [wsFailed, setWsFailed] = useState(false);
   const [initialTimeout, setInitialTimeout] = useState(true);
   const [offlineLocation, setOfflineLocation] = useState<any>(null);
@@ -77,15 +78,66 @@ const MobileBusMap: React.FC<MobileBusMapProps> = ({ busId, route, bus, defaultZ
   const [eta, setEta] = useState('N/A');
   const [avgSpeed, setAvgSpeed] = useState('N/A');
   const [routeCoords, setRouteCoords] = useState<MapPoint[]>([]);
+  const [resolvedBusNumber, setResolvedBusNumber] = useState('');
 
   const busLocation = useBusLocationWebSocket(busId, WS_BASE_URL, {
     onError: () => setWsFailed(true),
   });
 
   useEffect(() => {
+    setWsFailed(false);
+    setInitialTimeout(true);
+    setOfflineLocation(null);
+    setFallbackLocation(null);
+    setBusAddress('');
+    setBusStatus('');
+    setUpcomingStop('');
+    setEta('N/A');
+    setAvgSpeed('N/A');
+    setRouteCoords([]);
+
+    if (TRACKING_DEBUG && busId) {
+      console.debug('[MobileBusMap] bus switched:', { busId });
+    }
+  }, [TRACKING_DEBUG, busId]);
+
+  useEffect(() => {
+    let cancelled = false;
+    const resolveBusNumber = async (): Promise<void> => {
+      const inlineNumber = bus?.number?.toString().trim();
+      if (inlineNumber) {
+        setResolvedBusNumber(inlineNumber);
+        return;
+      }
+      if (!busId) {
+        setResolvedBusNumber('');
+        return;
+      }
+      try {
+        const data = await busAPI.getBus(busId);
+        if (cancelled) {
+          return;
+        }
+        const apiNumber = data?.number?.toString().trim();
+        setResolvedBusNumber(apiNumber || busId);
+      } catch {
+        if (!cancelled) {
+          setResolvedBusNumber(busId);
+        }
+      }
+    };
+    resolveBusNumber();
+    return () => {
+      cancelled = true;
+    };
+  }, [bus, busId]);
+
+  const displayBusLabel = resolvedBusNumber || bus?.number || busId;
+
+  useEffect(() => {
     const timer = setTimeout(() => setInitialTimeout(false), 3000);
     return () => clearTimeout(timer);
-  }, []);
+  }, [busId]);
 
   const routeHasData = !!(route && (
     toNum(route.start_latitude) !== null ||
@@ -280,16 +332,22 @@ const MobileBusMap: React.FC<MobileBusMapProps> = ({ busId, route, bus, defaultZ
     let cancelled = false;
     const fetchLocation = async (): Promise<void> => {
       try {
-        const all = await busLocationAPI.getAllLocations();
+        if (TRACKING_DEBUG) {
+          const fallbackUrl = `${API}/bus-locations-realtime/${encodeURIComponent(busId)}`;
+          console.debug('[MobileBusMap] fallback request:', fallbackUrl);
+        }
+        const busLoc = await busLocationAPI.getLocation(busId);
         if (cancelled) {
           return;
         }
-        const busLoc = all.find((entry: any) =>
-          String(entry.id) === String(busId) ||
-          String(entry.bus_id) === String(busId) ||
-          String(entry.busNumber) === String(busId) ||
-          String(entry.number) === String(busId)
-        );
+        if (TRACKING_DEBUG) {
+          console.debug('[MobileBusMap] fallback response:', {
+            requestedBusId: busId,
+            responseBusId: busLoc?.bus_id || busLoc?.id,
+            latitude: busLoc?.latitude,
+            longitude: busLoc?.longitude,
+          });
+        }
         if (busLoc?.latitude && busLoc?.longitude) {
           setFallbackLocation(busLoc);
         }
@@ -299,7 +357,7 @@ const MobileBusMap: React.FC<MobileBusMapProps> = ({ busId, route, bus, defaultZ
     };
 
     fetchLocation();
-    const interval = setInterval(fetchLocation, 15000);
+    const interval = setInterval(fetchLocation, 3000);
 
     return () => {
       cancelled = true;
@@ -406,13 +464,13 @@ const MobileBusMap: React.FC<MobileBusMapProps> = ({ busId, route, bus, defaultZ
       nextMarkers.push({
         id: 'mobile-live-bus',
         position: { lat: effectiveLocation.latitude, lng: effectiveLocation.longitude },
-        title: `${t('mobilebusmap.bus', 'Bus')} ${bus?.number || busId}`,
+        title: `${t('mobilebusmap.bus', 'Bus')} ${displayBusLabel}`,
         iconUrl: busMarkerUrl,
         iconSize: { width: 40, height: 40 },
         zIndex: 100,
         infoContent: (
           <div style={{ minWidth: 180 }}>
-            <div className="font-bold text-[#E2231A] text-lg mb-1">{t('mobilebusmap.bus', 'Bus')} {bus?.number || busId}</div>
+            <div className="font-bold text-[#E2231A] text-lg mb-1">{t('mobilebusmap.bus', 'Bus')} {displayBusLabel}</div>
             <div className="text-xs text-[#A0A0A0] mb-2">
               {t('mobilebusmap.last_update', 'Last update')}: {busLocation?.timestamp ? new Date(busLocation.timestamp).toLocaleTimeString() : offlineLocation?.timestamp ? new Date(offlineLocation.timestamp).toLocaleTimeString() : t('mobilebusmap.na', 'N/A')}
             </div>
@@ -437,7 +495,7 @@ const MobileBusMap: React.FC<MobileBusMapProps> = ({ busId, route, bus, defaultZ
     }
 
     return nextMarkers;
-  }, [bus, busId, busLocation, busStatus, effectiveLocation, endPoint, getStatusLabel, offlineLocation, route, startPoint, t]);
+  }, [bus, busLocation, busStatus, displayBusLabel, effectiveLocation, endPoint, getStatusLabel, offlineLocation, route, startPoint, t]);
 
   const center = effectiveLocation
     ? { lat: effectiveLocation.latitude, lng: effectiveLocation.longitude }

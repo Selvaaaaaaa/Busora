@@ -86,6 +86,7 @@ function getDriverDisplayName(driver?: User | null, bus?: any): string {
 
 const BusTrackingDashboard: React.FC = () => {
   const { t } = useTranslation();
+  const TRACKING_DEBUG = import.meta.env.DEV || import.meta.env.VITE_TRACKING_DEBUG === 'true';
   // State for buses, routes, filters, selection
   const [buses, setBuses] = useState<any[]>([]);
   const [routes, setRoutes] = useState<Route[]>([]);
@@ -137,6 +138,15 @@ const BusTrackingDashboard: React.FC = () => {
   useEffect(() => {
     setSelectedBusId('');
   }, [selectedRouteId]);
+
+  useEffect(() => {
+    if (!TRACKING_DEBUG) {
+      return;
+    }
+    if (selectedBusId) {
+      console.debug('[BusTracking] switched selectedBusId:', selectedBusId);
+    }
+  }, [TRACKING_DEBUG, selectedBusId]);
 
   // Stats
   const totalBuses = buses.length;
@@ -300,6 +310,7 @@ const BusTrackingDashboard: React.FC = () => {
                     {/* Desktop Map */}
                     <div className="hidden md:block h-full w-full">
                       <LiveBusMap
+                        key={`live-${selectedBus?.id || selectedBusId}`}
                         busId={selectedBus?.id || selectedBusId}
                         route={selectedRoute || undefined}
                         bus={selectedBus || undefined}
@@ -308,6 +319,7 @@ const BusTrackingDashboard: React.FC = () => {
                     {/* Mobile Map */}
                     <div className="block md:hidden h-full w-full">
                       <MobileBusMap
+                        key={`mobile-${selectedBus?.id || selectedBusId}`}
                         busId={selectedBus?.id || selectedBusId}
                         route={selectedRoute || undefined}
                         bus={selectedBus || undefined}

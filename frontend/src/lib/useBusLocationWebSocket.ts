@@ -16,6 +16,7 @@ export function useBusLocationWebSocket(
   wsUrlBase: string,
   options?: UseBusLocationWebSocketOptions
 ): BusLocation | null {
+  const TRACKING_DEBUG = import.meta.env.DEV || import.meta.env.VITE_TRACKING_DEBUG === 'true';
   const [location, setLocation] = useState<BusLocation | null>(null);
   const wsRef = useRef<WebSocket | null>(null);
   const errorCalled = useRef(false);
@@ -24,13 +25,21 @@ export function useBusLocationWebSocket(
   const receivedMessage = useRef(false);
 
   useEffect(() => {
-    if (!busId) return;
+    if (!busId) {
+      setLocation(null);
+      return;
+    }
     errorCalled.current = false;
     receivedMessage.current = false;
+    setLocation(null);
 
     // wsUrlBase is already ws(s):// — do NOT double-replace
     const base = wsUrlBase.replace(/\/$/, '');
     const url = `${base}/ws/bus-location/${busId}`;
+
+    if (TRACKING_DEBUG) {
+      console.debug('[useBusLocationWebSocket] connect:', { busId, url });
+    }
 
     wsRef.current = new WebSocket(url);
     wsRef.current.onmessage = (event) => {
@@ -48,12 +57,18 @@ export function useBusLocationWebSocket(
       } catch { /* ignored */ }
     };
     wsRef.current.onerror = () => {
+      if (TRACKING_DEBUG) {
+        console.debug('[useBusLocationWebSocket] error:', { busId, url });
+      }
       if (!errorCalled.current && options?.onError) {
         errorCalled.current = true;
         options.onError();
       }
     };
     wsRef.current.onclose = () => {
+      if (TRACKING_DEBUG) {
+        console.debug('[useBusLocationWebSocket] closed:', { busId, url, receivedMessage: receivedMessage.current });
+      }
       // Only fire onError if we never received a valid location message
       if (!errorCalled.current && options?.onError && !receivedMessage.current) {
         errorCalled.current = true;
@@ -65,7 +80,7 @@ export function useBusLocationWebSocket(
       wsRef.current = null;
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [busId, wsUrlBase]);
+  }, [TRACKING_DEBUG, busId, wsUrlBase]);
 
   return location;
 }

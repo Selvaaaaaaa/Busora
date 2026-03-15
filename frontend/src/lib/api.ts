@@ -231,12 +231,22 @@ export const userDashboardAnalyticsAPI = {
 // Get all bus locations from realtime database
 export const busLocationAPI = {
   getAllLocations: async () => {
-    const res = await api.get(`${API}/bus-locations`);
+    const res = await api.get(`${API}/bus-locations-realtime`);
     return res.data;
   },
   getLocation: async (busId: string) => {
-    const res = await api.get(`${API}/bus-locations/${encodeURIComponent(busId)}`);
-    return res.data;
+    try {
+      const res = await api.get(`${API}/bus-locations-realtime/${encodeURIComponent(busId)}`);
+      return res.data;
+    } catch {
+      const all = await busLocationAPI.getAllLocations();
+      return (all || []).find((entry: any) =>
+        String(entry?.bus_id) === String(busId) ||
+        String(entry?.id) === String(busId) ||
+        String(entry?.busId) === String(busId) ||
+        String(entry?.busNumber) === String(busId)
+      ) || null;
+    }
   },
 };
 

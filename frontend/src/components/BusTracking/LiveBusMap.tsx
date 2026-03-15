@@ -3,7 +3,7 @@ import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next';
 
 import { useBusLocationWebSocket } from '../../lib/useBusLocationWebSocket';
-import { busLocationAPI } from '../../lib/api';
+import { busLocationAPI, busAPI } from '../../lib/api';
 import api from '../../lib/api';
 import type { Route, Bus } from '../../types';
 import { API_BASE_URL, WS_BASE_URL } from '../../config';
@@ -68,6 +68,7 @@ type LiveBusMapProps = {
 
 const LiveBusMap: React.FC<LiveBusMapProps> = ({ busId, route, bus }) => {
   const { t } = useTranslation();
+  const TRACKING_DEBUG = import.meta.env.DEV || import.meta.env.VITE_TRACKING_DEBUG === 'true';
   const [driverName, setDriverName] = useState('N/A');
   const [wsFailed, setWsFailed] = useState(false);
   const [fallbackLocation, setFallbackLocation] = useState<any>(null);
@@ -78,13 +79,57 @@ const LiveBusMap: React.FC<LiveBusMapProps> = ({ busId, route, bus }) => {
   const [eta, setEta] = useState('N/A');
   const [avgSpeed, setAvgSpeed] = useState('N/A');
   const [routeCoords, setRouteCoords] = useState<MapPoint[]>([]);
+  const [resolvedBusNumber, setResolvedBusNumber] = useState('');
+  const [fallbackFetchAttempted, setFallbackFetchAttempted] = useState(false);
 
   const location = useBusLocationWebSocket(busId, WS_BASE_URL, {
     onError: () => setWsFailed(true),
   });
 
   useEffect(() => {
+    setWsFailed(false);
+    setFallbackLocation(null);
+    setOfflineLocation(null);
+    setBusAddress('');
+    setBusStatus('');
+    setUpcomingStop('');
+    setEta('N/A');
+    setAvgSpeed('N/A');
+    setRouteCoords([]);
+    setFallbackFetchAttempted(false);
+
+    if (TRACKING_DEBUG && busId) {
+      const wsUrl = `${WS_BASE_URL.replace(/\/$/, '')}/ws/bus-location/${busId}`;
+      console.debug('[LiveBusMap] bus switched:', { busId, wsUrl });
+    }
+  }, [TRACKING_DEBUG, busId]);
+
+  useEffect(() => {
     let cancelled = false;
+
+    async function resolveBusNumber(): Promise<void> {
+      const inlineNumber = bus?.number?.toString().trim();
+      if (inlineNumber) {
+        setResolvedBusNumber(inlineNumber);
+        return;
+      }
+      if (!busId) {
+        setResolvedBusNumber('');
+        return;
+      }
+      try {
+        const data = await busAPI.getBus(busId);
+        if (cancelled) {
+          return;
+        }
+        const apiNumber = data?.number?.toString().trim();
+        setResolvedBusNumber(apiNumber || busId);
+      } catch {
+        if (!cancelled) {
+          setResolvedBusNumber(busId);
+        }
+      }
+    }
 
     async function fetchDriver(): Promise<void> {
       if (bus?.driver?.name) {
@@ -118,10 +163,13 @@ const LiveBusMap: React.FC<LiveBusMapProps> = ({ busId, route, bus }) => {
     }
 
     fetchDriver();
+    resolveBusNumber();
     return () => {
       cancelled = true;
     };
-  }, [bus]);
+  }, [bus, busId]);
+
+  const displayBusLabel = resolvedBusNumber || bus?.number || busId;
 
   const cacheKey = `livebusmap_last_location_${busId}`;
   useEffect(() => {
@@ -201,6 +249,7 @@ const LiveBusMap: React.FC<LiveBusMapProps> = ({ busId, route, bus }) => {
 
   useEffect(() => {
     if (!wsFailed) {
+      setFallbackFetchAttempted(false);
       return;
     }
 
@@ -208,9 +257,22 @@ const LiveBusMap: React.FC<LiveBusMapProps> = ({ busId, route, bus }) => {
     let timer: ReturnType<typeof setInterval> | null = null;
     const fetchFallback = async (): Promise<void> => {
       try {
+        setFallbackFetchAttempted(true);
+        if (TRACKING_DEBUG) {
+          const fallbackUrl = `${API}/bus-locations-realtime/${encodeURIComponent(busId)}`;
+          console.debug('[LiveBusMap] fallback request:', fallbackUrl);
+        }
         const busLoc = await busLocationAPI.getLocation(busId);
         if (cancelled) {
           return;
+        }
+        if (TRACKING_DEBUG) {
+          console.debug('[LiveBusMap] fallback response:', {
+            requestedBusId: busId,
+            responseBusId: busLoc?.bus_id || busLoc?.id,
+            latitude: busLoc?.latitude,
+            longitude: busLoc?.longitude,
+          });
         }
         if (busLoc?.latitude && busLoc?.longitude) {
           setFallbackLocation(busLoc);
@@ -384,13 +446,13 @@ const LiveBusMap: React.FC<LiveBusMapProps> = ({ busId, route, bus }) => {
     return [{
       id: 'live-bus',
       position: coords,
-      title: `${t('livebusmap.bus', 'Bus')} ${bus?.number || busId}`,
+      title: `${t('livebusmap.bus', 'Bus')} ${displayBusLabel}`,
       iconUrl: busMarkerUrl,
       iconSize: { width: 40, height: 40 },
       zIndex: 100,
       infoContent: (
         <div style={{ minWidth: 200 }}>
-          <div className="font-bold text-[#E2231A] text-lg mb-1">{t('livebusmap.bus', 'Bus')} {bus?.number || busId}</div>
+          <div className="font-bold text-[#E2231A] text-lg mb-1">{t('livebusmap.bus', 'Bus')} {displayBusLabel}</div>
           <div className="text-xs text-[#A0A0A0] mb-2">
             {t('livebusmap.last_update', 'Last update')}: {location?.timestamp ? new Date(location.timestamp).toLocaleTimeString() : offlineLocation?.timestamp ? new Date(offlineLocation.timestamp).toLocaleTimeString() : t('livebusmap.na', 'N/A')}
           </div>
@@ -406,7 +468,10 @@ const LiveBusMap: React.FC<LiveBusMapProps> = ({ busId, route, bus }) => {
           <div><b>{t('livebusmap.current_status', 'Current Status')}:</b> {busStatus || '-'}</div>
           <div className="mt-2 text-xs text-[#6B6B6B]">Lat: {coords.lat}, Lng: {coords.lng}</div>
           {wsFailed && fallbackLocation && (
-            <div className="text-red-500 font-semibold mt-2">{t('livebusmap.driver_not_sharing', 'Driver is not started sharing location yet')}</div>
+            <div className="text-yellow-500 font-semibold mt-2">{t('livebusmap.ws_failed_fallback', 'Live connection failed. Showing last known location.')}</div>
+          )}
+          {wsFailed && fallbackFetchAttempted && !location && !fallbackLocation && !offlineLocation && (
+            <div className="text-red-500 font-semibold mt-2">{t('livebusmap.driver_not_sharing', 'Driver is not sharing location yet.')}</div>
           )}
           {!location && !fallbackLocation && offlineLocation && (
             <div className="text-yellow-600 font-semibold mt-2">{t('livebusmap.offline_cache', 'Offline: Showing last known location')}</div>
@@ -414,7 +479,19 @@ const LiveBusMap: React.FC<LiveBusMapProps> = ({ busId, route, bus }) => {
         </div>
       ),
     }];
-  }, [bus, busId, busStatus, effectiveLoc, fallbackLocation, location, offlineLocation, route?.route_name, t, wsFailed]);
+  }, [
+    bus,
+    busStatus,
+    displayBusLabel,
+    effectiveLoc,
+    fallbackFetchAttempted,
+    fallbackLocation,
+    location,
+    offlineLocation,
+    route?.route_name,
+    t,
+    wsFailed,
+  ]);
 
   const boundaryMarkers = useMemo<MapMarker[]>(() => {
     const markers: MapMarker[] = [];
@@ -512,7 +589,7 @@ const LiveBusMap: React.FC<LiveBusMapProps> = ({ busId, route, bus }) => {
             </div>
             <div className="flex flex-col items-end">
               <span className="text-xs text-[#A0A0A0] font-semibold uppercase">Bus</span>
-              <span className="text-base font-bold text-[#E2231A]">{bus?.number || busId}</span>
+              <span className="text-base font-bold text-[#E2231A]">{displayBusLabel}</span>
             </div>
           </div>
           <div className="w-full flex flex-row items-center justify-between gap-4">
