@@ -55,7 +55,7 @@ class ApiService {
     required double longitude,
     required String driverId,
     double? speed,
-    String? timestamp,
+    int? timestamp,
     String? token,
   }) async {
     final Map<String, dynamic> body = {

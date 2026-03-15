@@ -344,15 +344,48 @@ export const authAPI = {
   refreshToken: refreshAccessToken,
 };
 
+type BusRecord = {
+  id?: string;
+  busNumber?: unknown;
+  number?: unknown;
+  [key: string]: unknown;
+};
+
+const busCache = new Map<string, any>();
+
+function normalizeBusRecord<T extends BusRecord>(bus: T): T & { busNumber: string; number: string } {
+  const busNumber = [bus?.busNumber, bus?.number]
+    .map((value) => (typeof value === 'string' ? value.trim() : String(value || '').trim()))
+    .find(Boolean) || '';
+
+  return {
+    ...bus,
+    busNumber,
+    number: busNumber,
+  };
+}
+
+function cacheBusRecord<T extends BusRecord>(bus: T): T & { busNumber: string; number: string } {
+  const normalized = normalizeBusRecord(bus);
+  if (normalized.id) {
+    busCache.set(String(normalized.id), normalized);
+  }
+  return normalized;
+}
+
 // Bus API
 export const busAPI = {
   getBuses: async (): Promise<any[]> => {
     const res = await api.get(`${API}/buses`);
-    return res.data;
+    return (res.data || []).map((bus: BusRecord) => cacheBusRecord(bus));
   },
   getBus: async (id: string): Promise<any> => {
+    const cached = busCache.get(String(id));
+    if (cached) {
+      return cached;
+    }
     const res = await api.get(`${API}/buses/${id}`);
-    return res.data;
+    return cacheBusRecord(res.data || { id });
   },
   addBus: async (bus: any): Promise<any> => {
     const res = await api.post(`${API}/buses`, bus);

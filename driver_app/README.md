@@ -84,6 +84,41 @@ driver_app/
 
 The API base URL is read from `API_BASE_URL` in `lib/config.dart` using Dart defines.
 
+## Launcher Icon (Android)
+
+The Android launcher icon is generated with `flutter_launcher_icons` using adaptive icon assets.
+
+- Foreground: `assets/icon/favicon.png`
+- Background: `#FFFFFF` (`@color/ic_launcher_background`)
+- Manifest references:
+   - `android:icon="@mipmap/ic_launcher"`
+   - `android:roundIcon="@mipmap/ic_launcher_round"`
+
+### Regenerate Icons
+
+From `driver_app/`:
+
+```sh
+..\flutter\bin\flutter.bat pub get
+..\flutter\bin\flutter.bat pub run flutter_launcher_icons
+```
+
+### Verify On Device/Emulator
+
+1. Uninstall the app from the device/emulator (to clear launcher icon cache).
+2. Reinstall and run:
+
+```sh
+..\flutter\bin\flutter.bat run
+```
+
+3. Check launcher icon on home screen:
+    - logo should appear visually larger
+    - centered with normal safe padding
+    - no tiny logo look inside the rounded square
+
+If the icon still looks too small, replace `assets/icon/favicon.png` with a tighter-cropped foreground PNG (less empty margin), then regenerate icons again.
+
 ## SIH Compliance
 - Accessibility, multilingual, privacy, and open data features included
 - Modular, maintainable codebase for easy upgrades

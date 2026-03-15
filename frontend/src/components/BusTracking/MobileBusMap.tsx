@@ -23,6 +23,7 @@ import endIconUrl from '../../assets/end-marker.png';
 
 const API = API_BASE_URL;
 const FALLBACK_CENTER: MapPoint = { lat: 28.6139, lng: 77.2090 };
+const UNKNOWN_BUS_LABEL = '-';
 
 interface MobileBusMapProps {
   busId: string;
@@ -104,13 +105,13 @@ const MobileBusMap: React.FC<MobileBusMapProps> = ({ busId, route, bus, defaultZ
   useEffect(() => {
     let cancelled = false;
     const resolveBusNumber = async (): Promise<void> => {
-      const inlineNumber = bus?.number?.toString().trim();
+      const inlineNumber = bus?.busNumber?.toString().trim() || bus?.number?.toString().trim();
       if (inlineNumber) {
         setResolvedBusNumber(inlineNumber);
         return;
       }
       if (!busId) {
-        setResolvedBusNumber('');
+        setResolvedBusNumber(UNKNOWN_BUS_LABEL);
         return;
       }
       try {
@@ -118,11 +119,11 @@ const MobileBusMap: React.FC<MobileBusMapProps> = ({ busId, route, bus, defaultZ
         if (cancelled) {
           return;
         }
-        const apiNumber = data?.number?.toString().trim();
-        setResolvedBusNumber(apiNumber || busId);
+        const apiNumber = data?.busNumber?.toString().trim() || data?.number?.toString().trim();
+        setResolvedBusNumber(apiNumber || UNKNOWN_BUS_LABEL);
       } catch {
         if (!cancelled) {
-          setResolvedBusNumber(busId);
+          setResolvedBusNumber(UNKNOWN_BUS_LABEL);
         }
       }
     };
@@ -132,7 +133,7 @@ const MobileBusMap: React.FC<MobileBusMapProps> = ({ busId, route, bus, defaultZ
     };
   }, [bus, busId]);
 
-  const displayBusLabel = resolvedBusNumber || bus?.number || busId;
+  const displayBusLabel = resolvedBusNumber || bus?.busNumber || bus?.number || UNKNOWN_BUS_LABEL;
 
   useEffect(() => {
     const timer = setTimeout(() => setInitialTimeout(false), 3000);

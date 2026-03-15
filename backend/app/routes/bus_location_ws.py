@@ -7,6 +7,29 @@ from datetime import datetime
 
 router = APIRouter()
 
+
+def _normalize_timestamp_millis(timestamp):
+    if timestamp is None:
+        return int(datetime.utcnow().timestamp() * 1000)
+
+    if isinstance(timestamp, (int, float)):
+        value = int(timestamp)
+        return value * 1000 if abs(value) < 100_000_000_000 else value
+
+    text = str(timestamp).strip()
+    if not text:
+        return int(datetime.utcnow().timestamp() * 1000)
+
+    if text.isdigit():
+        value = int(text)
+        return value * 1000 if abs(value) < 100_000_000_000 else value
+
+    try:
+        parsed = datetime.fromisoformat(text.replace('Z', '+00:00'))
+        return int(parsed.timestamp() * 1000)
+    except ValueError:
+        return int(datetime.utcnow().timestamp() * 1000)
+
 class ConnectionManager:
     def __init__(self):
         self.active_connections: Dict[str, List[WebSocket]] = {}
@@ -46,7 +69,7 @@ async def bus_location_ws(websocket: WebSocket, bus_id: str):
                 lon = data.get('longitude')
                 speed = data.get('speed')
                 driver_id = data.get('driver_id')
-                timestamp = data.get('timestamp') or datetime.utcnow().isoformat()
+                timestamp = _normalize_timestamp_millis(data.get('timestamp'))
                 if lat is None or lon is None or speed is None or driver_id is None:
                     print(f"[WS] Invalid data from {bus_id}: {data}")
                     continue  # skip invalid

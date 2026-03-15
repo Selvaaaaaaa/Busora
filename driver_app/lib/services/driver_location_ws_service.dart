@@ -22,7 +22,7 @@ class DriverLocationWebSocketService {
     required double longitude,
     required double speed,
     required String driverId,
-    String? timestamp,
+    int? timestamp,
   }) {
     if (_channel == null) return;
     final data = {

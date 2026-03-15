@@ -63,6 +63,7 @@ export interface Route {
 }
 export interface Bus {
   id: string;
+  busNumber: string;
   number: string;
   route: string;
   routeIds: string[]; // Multiple routes per bus

@@ -14,7 +14,7 @@ class LocationUpdateRequest(BaseModel):
     latitude: float
     longitude: float
     speed: float  # Now required
-    timestamp: Optional[str] = None
+    timestamp: Optional[int | str] = None
     driver_id: str
 
 
@@ -23,15 +23,38 @@ class BusLocationsUpsertRequest(BaseModel):
     latitude: float
     longitude: float
     speed: float
-    timestamp: Optional[str] = None
+    timestamp: Optional[int | str] = None
 
 
-def _build_location_data(latitude: float, longitude: float, speed: float, timestamp: Optional[str], driver_id: Optional[str] = None):
+def _normalize_timestamp_millis(timestamp: Optional[int | str]) -> int:
+    if timestamp is None:
+        return int(datetime.utcnow().timestamp() * 1000)
+
+    if isinstance(timestamp, (int, float)):
+        value = int(timestamp)
+        return value * 1000 if abs(value) < 100_000_000_000 else value
+
+    text = str(timestamp).strip()
+    if not text:
+        return int(datetime.utcnow().timestamp() * 1000)
+
+    if text.isdigit():
+        value = int(text)
+        return value * 1000 if abs(value) < 100_000_000_000 else value
+
+    try:
+        parsed = datetime.fromisoformat(text.replace('Z', '+00:00'))
+        return int(parsed.timestamp() * 1000)
+    except ValueError:
+        return int(datetime.utcnow().timestamp() * 1000)
+
+
+def _build_location_data(latitude: float, longitude: float, speed: float, timestamp: Optional[int | str], driver_id: Optional[str] = None):
     loc_data = {
         'latitude': latitude,
         'longitude': longitude,
         'speed': speed,
-        'timestamp': timestamp or datetime.utcnow().isoformat(),
+        'timestamp': _normalize_timestamp_millis(timestamp),
     }
     if driver_id:
         loc_data['driver_id'] = driver_id
@@ -80,7 +103,7 @@ async def update_bus_location(data: LocationUpdateRequest):
             "latitude": data.latitude,
             "longitude": data.longitude,
             "speed": data.speed,
-            "timestamp": datetime.utcnow().isoformat()
+            "timestamp": loc_data["timestamp"]
         }
     )
     return {"success": True, "bus_id": data.bus_id, "location": loc_data}

@@ -25,6 +25,7 @@ import endIconUrl from '../../assets/end-marker.png';
 
 const API = API_BASE_URL;
 const DEFAULT_CENTER: MapPoint = { lat: 28.6139, lng: 77.2090 };
+const UNKNOWN_BUS_LABEL = '-';
 
 function useThrottledEffect(callback: () => void | (() => void), deps: React.DependencyList, delay: number) {
   const lastRun = useRef(0);
@@ -108,13 +109,13 @@ const LiveBusMap: React.FC<LiveBusMapProps> = ({ busId, route, bus }) => {
     let cancelled = false;
 
     async function resolveBusNumber(): Promise<void> {
-      const inlineNumber = bus?.number?.toString().trim();
+      const inlineNumber = bus?.busNumber?.toString().trim() || bus?.number?.toString().trim();
       if (inlineNumber) {
         setResolvedBusNumber(inlineNumber);
         return;
       }
       if (!busId) {
-        setResolvedBusNumber('');
+        setResolvedBusNumber(UNKNOWN_BUS_LABEL);
         return;
       }
       try {
@@ -122,11 +123,11 @@ const LiveBusMap: React.FC<LiveBusMapProps> = ({ busId, route, bus }) => {
         if (cancelled) {
           return;
         }
-        const apiNumber = data?.number?.toString().trim();
-        setResolvedBusNumber(apiNumber || busId);
+        const apiNumber = data?.busNumber?.toString().trim() || data?.number?.toString().trim();
+        setResolvedBusNumber(apiNumber || UNKNOWN_BUS_LABEL);
       } catch {
         if (!cancelled) {
-          setResolvedBusNumber(busId);
+          setResolvedBusNumber(UNKNOWN_BUS_LABEL);
         }
       }
     }
@@ -169,7 +170,7 @@ const LiveBusMap: React.FC<LiveBusMapProps> = ({ busId, route, bus }) => {
     };
   }, [bus, busId]);
 
-  const displayBusLabel = resolvedBusNumber || bus?.number || busId;
+  const displayBusLabel = resolvedBusNumber || bus?.busNumber || bus?.number || UNKNOWN_BUS_LABEL;
 
   const cacheKey = `livebusmap_last_location_${busId}`;
   useEffect(() => {

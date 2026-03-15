@@ -56,7 +56,7 @@ class _MainScreenState extends State<MainScreen> {
     required double latitude,
     required double longitude,
     required double speed,
-    required String timestamp,
+    required int timestamp,
   }) async {
     final busId = await _resolveAssignedBusId(userId);
     if (busId == null) return false;
@@ -106,7 +106,7 @@ class _MainScreenState extends State<MainScreen> {
       _currentDriverId = userId;
       _currentBusId = assignedBus['id']?.toString();
       final safeSpeed = _safeSpeed(pos.speed);
-      final timestamp = DateTime.now().toIso8601String();
+      final timestamp = DateTime.now().toUtc().millisecondsSinceEpoch;
       final data = {
         'latitude': pos.latitude,
         'longitude': pos.longitude,
@@ -204,7 +204,7 @@ class _MainScreenState extends State<MainScreen> {
             longitude: data['longitude'],
             speed: data['speed'],
             driverId: data['driver_id'],
-            timestamp: data['timestamp'] as String?,
+            timestamp: data['timestamp'] as int?,
           );
         }
         _pendingLocations.clear();
@@ -218,7 +218,7 @@ class _MainScreenState extends State<MainScreen> {
           LocationService.getLocationStream(distanceFilterMeters: 10).listen(
         (pos) async {
           final safeSpeed = _safeSpeed(pos.speed);
-          final timestamp = DateTime.now().toIso8601String();
+          final timestamp = DateTime.now().toUtc().millisecondsSinceEpoch;
           final data = {
             'latitude': pos.latitude,
             'longitude': pos.longitude,

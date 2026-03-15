@@ -15,14 +15,45 @@ import {
   // ChevronDoubleDown, // Not available in lucide-react
   // ChevronDoubleUp,   // Not available in lucide-react
 } from 'lucide-react';
-import { busAPI, routeAPI, userAPI, reverseGeocodeAPI } from '../../lib/api';
+import { busAPI, routeAPI, userAPI, reverseGeocodeAPI, busLocationAPI } from '../../lib/api';
 import { Bus as BusType, Route, User } from '../../types';
 import LiveBusMap from './LiveBusMap';
 import MobileBusMap from './MobileBusMap';
 import EtaCard from './EtaCard';
 import { useEtaCardData } from './useEtaCardData';
 import { useBusLocationWebSocket } from '../../lib/useBusLocationWebSocket';
-import { WS_BASE_URL } from '../../config';
+import { BUS_ACTIVE_THRESHOLD_MS, WS_BASE_URL } from '../../config';
+
+type RealtimeLocation = {
+  bus_id?: string;
+  id?: string;
+  latitude?: number;
+  longitude?: number;
+  speed?: number;
+  timestamp?: number | string | null;
+  driver_id?: string;
+};
+
+function normalizeTimestampMs(timestamp: RealtimeLocation['timestamp']): number | null {
+  if (timestamp == null) return null;
+  if (typeof timestamp === 'number') {
+    return Math.abs(timestamp) < 100_000_000_000 ? timestamp * 1000 : timestamp;
+  }
+  const text = String(timestamp).trim();
+  if (!text) return null;
+  if (/^\d+$/.test(text)) {
+    const value = Number(text);
+    return Math.abs(value) < 100_000_000_000 ? value * 1000 : value;
+  }
+  const parsed = Date.parse(text);
+  return Number.isNaN(parsed) ? null : parsed;
+}
+
+function computeHeartbeatStatus(timestamp: RealtimeLocation['timestamp'], nowMs: number): 'active' | 'inactive' {
+  const normalized = normalizeTimestampMs(timestamp);
+  if (normalized == null) return 'inactive';
+  return nowMs - normalized <= BUS_ACTIVE_THRESHOLD_MS ? 'active' : 'inactive';
+}
 
 async function reverseGeocode(lat: number, lon: number) {
   if (!lat || !lon) return null;
@@ -84,6 +115,10 @@ function getDriverDisplayName(driver?: User | null, bus?: any): string {
   return bus?.driverName || bus?.driver_name || '';
 }
 
+function getBusDisplayLabel(bus?: { busNumber?: string; number?: string } | null): string {
+  return bus?.busNumber?.trim() || bus?.number?.trim() || '-';
+}
+
 const BusTrackingDashboard: React.FC = () => {
   const { t } = useTranslation();
   const TRACKING_DEBUG = import.meta.env.DEV || import.meta.env.VITE_TRACKING_DEBUG === 'true';
@@ -96,6 +131,8 @@ const BusTrackingDashboard: React.FC = () => {
   const [selectedBusId, setSelectedBusId] = useState<string>('');
   const [loading, setLoading] = useState(true);
   const [search, setSearch] = useState('');
+  const [realtimeLocationsByBusId, setRealtimeLocationsByBusId] = useState<Record<string, RealtimeLocation>>({});
+  const [heartbeatNowMs, setHeartbeatNowMs] = useState(() => Date.now());
 
 
   // Fetch buses and routes
@@ -113,24 +150,94 @@ const BusTrackingDashboard: React.FC = () => {
     }).finally(() => setLoading(false));
   }, []);
 
+  useEffect(() => {
+    let cancelled = false;
+
+    const fetchRealtimeLocations = async (): Promise<void> => {
+      try {
+        const locations = await busLocationAPI.getAllLocations();
+        if (cancelled) {
+          return;
+        }
+        const nextLocations = (locations || []).reduce((acc: Record<string, RealtimeLocation>, location: RealtimeLocation) => {
+          const key = String(location.bus_id || location.id || '');
+          if (key) {
+            acc[key] = location;
+          }
+          return acc;
+        }, {});
+        setRealtimeLocationsByBusId(nextLocations);
+      } catch {
+        if (!cancelled) {
+          setRealtimeLocationsByBusId({});
+        }
+      }
+    };
+
+    fetchRealtimeLocations();
+    const interval = setInterval(fetchRealtimeLocations, 10000);
+
+    return () => {
+      cancelled = true;
+      clearInterval(interval);
+    };
+  }, []);
+
+  useEffect(() => {
+    const interval = setInterval(() => setHeartbeatNowMs(Date.now()), 5000);
+    return () => clearInterval(interval);
+  }, []);
+
+  const trackedBuses = buses.map((bus) => {
+    const realtimeLocation = realtimeLocationsByBusId[String(bus.id)] || null;
+    const normalizedTimestamp = normalizeTimestampMs(realtimeLocation?.timestamp);
+    const computedStatus = computeHeartbeatStatus(realtimeLocation?.timestamp, heartbeatNowMs);
+    const ageSeconds = normalizedTimestamp == null
+      ? null
+      : Math.max(0, Math.floor((heartbeatNowMs - normalizedTimestamp) / 1000));
+
+    return {
+      ...bus,
+      status: computedStatus,
+      realtimeLocation,
+      heartbeatTimestamp: normalizedTimestamp,
+      heartbeatAgeSeconds: ageSeconds,
+    };
+  });
+
+  useEffect(() => {
+    if (!TRACKING_DEBUG) {
+      return;
+    }
+    trackedBuses.forEach((bus) => {
+      console.debug('[BusTracking] heartbeat status:', {
+        bus_id: bus.id,
+        timestamp: bus.heartbeatTimestamp,
+        ageSeconds: bus.heartbeatAgeSeconds,
+        computedStatus: bus.status,
+      });
+    });
+  }, [TRACKING_DEBUG, trackedBuses]);
+
 
 
   // Filtered buses: only those on selected route (if any)
-  const _filteredBuses = buses.filter(bus => {
+  const _filteredBuses = trackedBuses.filter(bus => {
+    const busDisplayLabel = getBusDisplayLabel(bus).toLowerCase();
     const statusMatch = selectedStatus === 'all' || bus.status === selectedStatus;
     const routeMatch = selectedRouteId === 'all' || (bus.routeIds && bus.routeIds.includes(selectedRouteId));
     const searchMatch =
       !search ||
-      (bus.busNumber && bus.busNumber.toLowerCase().includes(search.toLowerCase())) ||
+      busDisplayLabel.includes(search.toLowerCase()) ||
       (bus.route && bus.route.toLowerCase().includes(search.toLowerCase()));
     return statusMatch && routeMatch && searchMatch;
   });
 
   // Selected route and bus
-  const selectedRoute = routes.find(r => r.id === (selectedRouteId !== 'all' ? selectedRouteId : (buses.find(b => b.id === selectedBusId)?.routeIds?.[0] || ''))) || null;
+  const selectedRoute = routes.find(r => r.id === (selectedRouteId !== 'all' ? selectedRouteId : (_filteredBuses.find(b => b.id === selectedBusId)?.routeIds?.[0] || trackedBuses.find(b => b.id === selectedBusId)?.routeIds?.[0] || ''))) || null;
   // Only allow selecting a bus if a route is selected
-  const busesForSelectedRoute = selectedRouteId !== 'all' ? buses.filter(b => b.routeIds && b.routeIds.includes(selectedRouteId)) : [];
-  const selectedBus = buses.find(b => b.id === selectedBusId) || null;
+  const busesForSelectedRoute = selectedRouteId !== 'all' ? _filteredBuses.filter(b => b.routeIds && b.routeIds.includes(selectedRouteId)) : [];
+  const selectedBus = trackedBuses.find(b => b.id === selectedBusId) || null;
   // Find driver for selectedBus
   const selectedDriver = selectedBus && selectedBus.driverId ? drivers.find(d => d.id === selectedBus.driverId) : null;
 
@@ -149,10 +256,10 @@ const BusTrackingDashboard: React.FC = () => {
   }, [TRACKING_DEBUG, selectedBusId]);
 
   // Stats
-  const totalBuses = buses.length;
-  const activeBuses = buses.filter(b => b.status === 'active').length;
-  const avgDelay = buses.length ? `${Math.round(buses.reduce((acc, b) => acc + (b.status === 'delayed' ? 3 : 0), 0) / buses.length)} min` : '0 min';
-  const avgLoad = buses.length ? `${Math.round(buses.reduce((acc, b) => acc + (b.currentOccupancy / b.capacity) * 100, 0) / buses.length)}%` : '0%';
+  const totalBuses = trackedBuses.length;
+  const activeBuses = trackedBuses.filter(b => b.status === 'active').length;
+  const inactiveBuses = trackedBuses.filter(b => b.status === 'inactive').length;
+  const avgLoad = trackedBuses.length ? `${Math.round(trackedBuses.reduce((acc, b) => acc + (b.currentOccupancy / b.capacity) * 100, 0) / trackedBuses.length)}%` : '0%';
 
   // --- ETA Card Data for mobile ---
   const etaCardData = useEtaCardData(selectedBus, selectedRoute);
@@ -230,7 +337,7 @@ const BusTrackingDashboard: React.FC = () => {
                         const driverName = getDriverDisplayName(driver, bus);
                         return (
                           <option key={bus.id} value={bus.id}>
-                            {bus.busNumber} | {bus.status?.toUpperCase() || '-'}
+                            {getBusDisplayLabel(bus)} | {String(bus.status || 'inactive').toUpperCase()}
                             {driverName ? ` | Driver: ${driverName}` : ''}
                             {typeof bus.currentOccupancy === 'number' && typeof bus.capacity === 'number' ? ` | ${bus.currentOccupancy}/${bus.capacity}` : ''}
                           </option>
@@ -264,7 +371,7 @@ const BusTrackingDashboard: React.FC = () => {
         <section className="grid grid-cols-2 md:grid-cols-4 gap-4 p-6">
           <StatsCard icon={<Bus className="w-5 h-5 text-[#E2231A] flex-shrink-0" />} label={t('bus_tracking.total_buses', 'Total Buses')} value={totalBuses} />
           <StatsCard icon={<CheckCircle className="w-5 h-5 text-green-500 flex-shrink-0" />} label={t('bus_tracking.active_buses', 'Active Buses')} value={activeBuses} />
-          <StatsCard icon={<Clock className="w-5 h-5 text-orange-500 flex-shrink-0" />} label={t('bus_tracking.avg_delay', 'Avg Delay')} value={avgDelay} />
+          <StatsCard icon={<Clock className="w-5 h-5 text-orange-500 flex-shrink-0" />} label={t('bus_tracking.inactive_buses', 'Inactive Buses')} value={inactiveBuses} />
           <StatsCard icon={<Users className="w-5 h-5 text-[#E2231A] flex-shrink-0" />} label={t('bus_tracking.passenger_load', 'Passenger Load')} value={avgLoad} />
         </section>
         <main className="flex-1 flex flex-col md:flex-row gap-6 px-6 pb-6">
@@ -275,7 +382,7 @@ const BusTrackingDashboard: React.FC = () => {
               <div className="md:hidden w-full flex justify-center mb-4">
                 <EtaCard
                   eta={etaCardData.eta}
-                  busNumber={selectedBus?.busNumber || ''}
+                  busNumber={getBusDisplayLabel(selectedBus)}
                   busId={selectedBus?.id || selectedBusId}
                   nextStop={etaCardData.upcomingStop}
                   location={etaCardData.busAddress}
@@ -371,7 +478,6 @@ function StatusFilterDropdown({ value, onChange }: { value: string; onChange: (v
     >
       <option value="all">{t('bus_tracking.status_all', 'All Status')}</option>
       <option value="active" className="text-green-600">{t('bus_tracking.status_active', 'Active')}</option>
-      <option value="delayed" className="text-orange-600">{t('bus_tracking.status_delayed', 'Delayed')}</option>
       <option value="inactive" className="text-[#6B6B6B]">{t('bus_tracking.status_inactive', 'Inactive')}</option>
     </select>
   );
