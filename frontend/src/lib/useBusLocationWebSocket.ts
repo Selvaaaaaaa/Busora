@@ -4,7 +4,7 @@ export interface BusLocation {
   latitude: number;
   longitude: number;
   speed?: number;
-  timestamp?: string;
+  timestamp?: number | string | null;
 }
 
 interface UseBusLocationWebSocketOptions {

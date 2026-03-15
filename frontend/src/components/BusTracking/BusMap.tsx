@@ -12,6 +12,11 @@ import { uniquePoints } from './mapUtils';
 import busMarkerUrl from '../../assets/bus-marker.svg';
 
 const DEFAULT_CENTER: MapPoint = { lat: 28.6139, lng: 77.2090 };
+const UNKNOWN_BUS_LABEL = '-';
+
+function getBusDisplayLabel(bus?: Partial<Bus> & { busNumber?: string } | null): string {
+  return bus?.busNumber?.trim() || bus?.number?.trim() || UNKNOWN_BUS_LABEL;
+}
 
 interface BusMapProps {
   buses?: Bus[];
@@ -183,12 +188,12 @@ const BusMap: React.FC<BusMapProps> = ({ buses = [] }) => {
         {
           id: bus.id,
           position: { lat, lng },
-          title: (bus as any).busNumber || bus.number || bus.route || bus.id,
+          title: getBusDisplayLabel(bus as any),
           iconUrl: busMarkerUrl,
           iconSize: { width: 40, height: 40 },
           infoContent: (
             <div>
-              <strong>{t('bus_map.bus', 'Bus')}:</strong> {(bus as any).busNumber || bus.number || bus.route || bus.id}<br />
+              <strong>{t('bus_map.bus', 'Bus')}:</strong> {getBusDisplayLabel(bus as any)}<br />
               <strong>{t('bus_map.driver', 'Driver')}:</strong> {bus.driver?.name || (bus as any).driverName || t('bus_map.na', 'N/A')}<br />
               <strong>{t('bus_map.location', 'Location')}:</strong> {lat}, {lng}<br />
               <span className="text-xs text-[#A0A0A0]">{busAddresses[bus.id] || ''}</span>
@@ -199,7 +204,7 @@ const BusMap: React.FC<BusMapProps> = ({ buses = [] }) => {
               )}
               {usingFallback && (
                 <span className="text-red-500 font-semibold block mt-2">
-                  {t('bus_map.driver_not_sharing', 'Driver is not started sharing location yet')}
+                  {t('bus_map.ws_failed_fallback', 'Live connection failed. Showing last known location.')}
                 </span>
               )}
             </div>
@@ -213,7 +218,7 @@ const BusMap: React.FC<BusMapProps> = ({ buses = [] }) => {
   const center = fitPoints[0] || DEFAULT_CENTER;
 
   return (
-    <div className="map-container-wrapper w-full h-[600px] rounded-2xl overflow-hidden shadow-xl border border-dark-border relative">
+    <div className="map-container-wrapper relative w-full h-[56vh] min-h-[50vh] max-h-[70vh] overflow-hidden rounded-2xl border border-dark-border shadow-xl md:h-[600px] md:max-h-none">
       <MapView
         center={center}
         zoom={12}
@@ -223,7 +228,7 @@ const BusMap: React.FC<BusMapProps> = ({ buses = [] }) => {
         loadingOverlay={t('bus_map.loading', 'Loading map...')}
       />
       {buses.length === 0 && (
-        <div className="absolute inset-0 flex items-center justify-center bg-dark/80 text-[#A0A0A0] z-10">
+        <div className="absolute inset-0 z-10 flex items-center justify-center bg-dark/80 px-4 text-center text-[#A0A0A0]">
           {t('bus_map.no_bus_selected', 'No bus selected')}
         </div>
       )}

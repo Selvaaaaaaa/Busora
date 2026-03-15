@@ -24,6 +24,7 @@ import endIconUrl from '../../assets/end-marker.png';
 const API = API_BASE_URL;
 const FALLBACK_CENTER: MapPoint = { lat: 28.6139, lng: 77.2090 };
 const UNKNOWN_BUS_LABEL = '-';
+const FALLBACK_POLL_INTERVAL_MS = 3000;
 
 interface MobileBusMapProps {
   busId: string;
@@ -80,6 +81,7 @@ const MobileBusMap: React.FC<MobileBusMapProps> = ({ busId, route, bus, defaultZ
   const [avgSpeed, setAvgSpeed] = useState('N/A');
   const [routeCoords, setRouteCoords] = useState<MapPoint[]>([]);
   const [resolvedBusNumber, setResolvedBusNumber] = useState('');
+  const [fallbackFetchAttempted, setFallbackFetchAttempted] = useState(false);
 
   const busLocation = useBusLocationWebSocket(busId, WS_BASE_URL, {
     onError: () => setWsFailed(true),
@@ -96,9 +98,11 @@ const MobileBusMap: React.FC<MobileBusMapProps> = ({ busId, route, bus, defaultZ
     setEta('N/A');
     setAvgSpeed('N/A');
     setRouteCoords([]);
+    setFallbackFetchAttempted(false);
 
     if (TRACKING_DEBUG && busId) {
-      console.debug('[MobileBusMap] bus switched:', { busId });
+      const wsUrl = `${WS_BASE_URL.replace(/\/$/, '')}/ws/bus-location/${busId}`;
+      console.debug('[MobileBusMap] bus switched:', { busId, wsUrl });
     }
   }, [TRACKING_DEBUG, busId]);
 
@@ -326,13 +330,16 @@ const MobileBusMap: React.FC<MobileBusMapProps> = ({ busId, route, bus, defaultZ
   }, [route, routePoints]);
 
   useEffect(() => {
-    if (busLocation) {
+    if (!wsFailed) {
+      setFallbackFetchAttempted(false);
       return;
     }
 
     let cancelled = false;
+    let interval: ReturnType<typeof setInterval> | null = null;
     const fetchLocation = async (): Promise<void> => {
       try {
+        setFallbackFetchAttempted(true);
         if (TRACKING_DEBUG) {
           const fallbackUrl = `${API}/bus-locations-realtime/${encodeURIComponent(busId)}`;
           console.debug('[MobileBusMap] fallback request:', fallbackUrl);
@@ -358,13 +365,15 @@ const MobileBusMap: React.FC<MobileBusMapProps> = ({ busId, route, bus, defaultZ
     };
 
     fetchLocation();
-    const interval = setInterval(fetchLocation, 3000);
+    interval = setInterval(fetchLocation, FALLBACK_POLL_INTERVAL_MS);
 
     return () => {
       cancelled = true;
-      clearInterval(interval);
+      if (interval) {
+        clearInterval(interval);
+      }
     };
-  }, [busId, busLocation]);
+  }, [TRACKING_DEBUG, busId, wsFailed]);
 
   useThrottledEffect(() => {
     if (!effectiveLocation) {
@@ -513,8 +522,8 @@ const MobileBusMap: React.FC<MobileBusMapProps> = ({ busId, route, bus, defaultZ
   }), []);
 
   return (
-    <div className="w-full flex flex-col">
-      <div className="w-full h-[380px] sm:h-[420px] md:h-[480px] rounded-2xl overflow-hidden relative">
+    <div className="flex w-full flex-col gap-3">
+      <div className="relative w-full overflow-hidden rounded-2xl h-[56vh] min-h-[50vh] max-h-[70vh] md:h-[480px]">
         <MapView
           center={center}
           zoom={effectiveLocation ? 15 : defaultZoom}
@@ -528,42 +537,47 @@ const MobileBusMap: React.FC<MobileBusMapProps> = ({ busId, route, bus, defaultZ
           loadingOverlay={t('mobilebusmap.loading', 'Loading bus location...')}
         />
         {loading && (
-          <div className="absolute left-1/2 -translate-x-1/2 top-2 z-[1000] bg-dark-card border border-dark-border rounded-2xl px-5 py-2 text-[#A0A0A0] text-sm">
+          <div className="absolute left-1/2 top-2 z-[1000] w-[calc(100%-1rem)] max-w-sm -translate-x-1/2 rounded-2xl border border-dark-border bg-dark-card px-4 py-3 text-center text-sm text-[#A0A0A0] shadow-lg">
             {t('mobilebusmap.loading', 'Loading bus location...')}
           </div>
         )}
-        {wsFailed && !busLocation && !offlineLocation && !fallbackLocation && !loading && (
-          <div className="absolute left-1/2 -translate-x-1/2 top-2 z-[1000] bg-red-900/80 border border-red-600 rounded-2xl px-5 py-2 text-red-200 text-sm">
-            {t('mobilebusmap.ws_failed', 'Live connection failed. Showing last known data.')}
+        {wsFailed && fallbackLocation && !loading && (
+          <div className="absolute left-1/2 top-2 z-[1000] w-[calc(100%-1rem)] max-w-sm -translate-x-1/2 rounded-2xl border border-yellow-600 bg-yellow-900/80 px-4 py-3 text-center text-sm text-yellow-100 shadow-lg">
+            {t('mobilebusmap.ws_failed_fallback', 'Live connection failed. Showing last known location.')}
+          </div>
+        )}
+        {wsFailed && fallbackFetchAttempted && !busLocation && !offlineLocation && !fallbackLocation && !loading && (
+          <div className="absolute left-1/2 top-2 z-[1000] w-[calc(100%-1rem)] max-w-sm -translate-x-1/2 rounded-2xl border border-red-600 bg-red-900/80 px-4 py-3 text-center text-sm text-red-200 shadow-lg">
+            {t('mobilebusmap.ws_failed_no_data', 'Live connection failed. Waiting for location data.')}
           </div>
         )}
       </div>
-      <div className="mt-3 px-1">
-        <div className="bg-dark-card border border-dark-border rounded-2xl px-4 py-3 flex flex-wrap gap-x-6 gap-y-2 items-center text-sm">
+      <div className="px-0">
+        <div className="grid grid-cols-1 gap-3 rounded-2xl border border-dark-border bg-dark-card p-4 text-sm sm:grid-cols-2">
           {busAddress && (
-            <div className="flex items-center gap-1.5">
-              <span className="text-[#A0A0A0]">{t('mobilebusmap.location', 'Location')}:</span>
-              <span className="text-white font-medium truncate max-w-[200px]">{busAddress}</span>
+            <div className="flex min-w-0 flex-col gap-1 rounded-xl bg-dark-secondary/20 p-3">
+              <span className="text-xs uppercase tracking-wider text-[#A0A0A0]">{t('mobilebusmap.location', 'Location')}</span>
+              <span className="break-words text-sm font-medium text-white">{busAddress}</span>
             </div>
           )}
-          <div className="flex items-center gap-1.5">
-            <span className="text-[#A0A0A0]">{t('mobilebusmap.eta_label', 'ETA')}:</span>
-            <span className="text-white font-medium">{eta}</span>
+          <div className="flex min-w-0 flex-col gap-1 rounded-xl bg-dark-secondary/20 p-3">
+            <span className="text-xs uppercase tracking-wider text-[#A0A0A0]">{t('mobilebusmap.eta_label', 'ETA')}</span>
+            <span className="break-words text-sm font-medium text-white">{eta}</span>
           </div>
-          <div className="flex items-center gap-1.5">
-            <span className="text-[#A0A0A0]">{t('mobilebusmap.speed_label', 'Speed')}:</span>
-            <span className="text-white font-medium">{avgSpeed}</span>
+          <div className="flex min-w-0 flex-col gap-1 rounded-xl bg-dark-secondary/20 p-3">
+            <span className="text-xs uppercase tracking-wider text-[#A0A0A0]">{t('mobilebusmap.speed_label', 'Speed')}</span>
+            <span className="break-words text-sm font-medium text-white">{avgSpeed}</span>
           </div>
           {busStatus && (
-            <div className="flex items-center gap-1.5">
-              <span className="text-[#A0A0A0]">{t('mobilebusmap.status', 'Status')}:</span>
-              <span className={`font-semibold ${busStatus === 'reached_destination' ? 'text-green-400' : busStatus === 'en_route' ? 'text-blue-400' : busStatus === 'not_started' ? 'text-yellow-400' : 'text-white'}`}>{getStatusLabel(busStatus)}</span>
+            <div className="flex min-w-0 flex-col gap-1 rounded-xl bg-dark-secondary/20 p-3">
+              <span className="text-xs uppercase tracking-wider text-[#A0A0A0]">{t('mobilebusmap.status', 'Status')}</span>
+              <span className={`inline-flex w-fit rounded-full px-2.5 py-1 text-sm font-semibold ${busStatus === 'reached_destination' ? 'bg-green-500/10 text-green-400' : busStatus === 'en_route' ? 'bg-blue-500/10 text-blue-300' : busStatus === 'not_started' ? 'bg-yellow-500/10 text-yellow-300' : 'bg-white/10 text-white'}`}>{getStatusLabel(busStatus)}</span>
             </div>
           )}
           {upcomingStop && (
-            <div className="flex items-center gap-1.5">
-              <span className="text-[#A0A0A0]">{t('mobilebusmap.next_stop', 'Next Stop')}:</span>
-              <span className="text-white font-medium">{upcomingStop}</span>
+            <div className="flex min-w-0 flex-col gap-1 rounded-xl bg-dark-secondary/20 p-3 sm:col-span-2">
+              <span className="text-xs uppercase tracking-wider text-[#A0A0A0]">{t('mobilebusmap.next_stop', 'Next Stop')}</span>
+              <span className="break-words text-sm font-medium text-white">{upcomingStop}</span>
             </div>
           )}
         </div>

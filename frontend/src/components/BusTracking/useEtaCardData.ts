@@ -42,8 +42,7 @@ export function useEtaCardData(bus: any, route: any) {
     let cancelled = false;
     async function fetchLive() {
       try {
-        const all = await busLocationAPI.getAllLocations();
-        const found = all.find((b: any) => b.id === bus.id || b.bus_id === bus.id);
+        const found = await busLocationAPI.getLocation(bus.id);
         if (!cancelled) setLiveLocation(found || null);
       } catch {
         if (!cancelled) setLiveLocation(null);

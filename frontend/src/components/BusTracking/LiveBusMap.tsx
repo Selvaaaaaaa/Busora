@@ -26,6 +26,7 @@ import endIconUrl from '../../assets/end-marker.png';
 const API = API_BASE_URL;
 const DEFAULT_CENTER: MapPoint = { lat: 28.6139, lng: 77.2090 };
 const UNKNOWN_BUS_LABEL = '-';
+const FALLBACK_POLL_INTERVAL_MS = 3000;
 
 function useThrottledEffect(callback: () => void | (() => void), deps: React.DependencyList, delay: number) {
   const lastRun = useRef(0);
@@ -284,7 +285,7 @@ const LiveBusMap: React.FC<LiveBusMapProps> = ({ busId, route, bus }) => {
     };
 
     fetchFallback();
-    timer = setInterval(fetchFallback, 3000);
+    timer = setInterval(fetchFallback, FALLBACK_POLL_INTERVAL_MS);
     return () => {
       cancelled = true;
       if (timer) {
@@ -472,7 +473,7 @@ const LiveBusMap: React.FC<LiveBusMapProps> = ({ busId, route, bus }) => {
             <div className="text-yellow-500 font-semibold mt-2">{t('livebusmap.ws_failed_fallback', 'Live connection failed. Showing last known location.')}</div>
           )}
           {wsFailed && fallbackFetchAttempted && !location && !fallbackLocation && !offlineLocation && (
-            <div className="text-red-500 font-semibold mt-2">{t('livebusmap.driver_not_sharing', 'Driver is not sharing location yet.')}</div>
+            <div className="text-red-500 font-semibold mt-2">{t('livebusmap.ws_failed_no_data', 'Live connection failed. Waiting for location data.')}</div>
           )}
           {!location && !fallbackLocation && offlineLocation && (
             <div className="text-yellow-600 font-semibold mt-2">{t('livebusmap.offline_cache', 'Offline: Showing last known location')}</div>
@@ -564,7 +565,7 @@ const LiveBusMap: React.FC<LiveBusMapProps> = ({ busId, route, bus }) => {
   }), []);
 
   return (
-    <div className="w-full h-full flex flex-col items-center">
+    <div className="flex h-full w-full flex-col items-center gap-3 md:gap-4">
       <div style={{ width: '100%', height: '100%', position: 'relative' }}>
         <MapView
           center={mapCenter}
@@ -579,69 +580,69 @@ const LiveBusMap: React.FC<LiveBusMapProps> = ({ busId, route, bus }) => {
           loadingOverlay={t('livebusmap.loading', 'Loading map...')}
         />
       </div>
-      <div className="w-full flex flex-col items-center mt-4">
-        <div className="bg-dark-card rounded-2xl px-12 py-4 border border-dark-border min-w-[340px] max-w-2xl w-full flex flex-col items-center gap-3 transition-all duration-300">
-          <div className="flex flex-row items-center justify-between w-full mb-1">
+      <div className="mt-3 flex w-full flex-col items-center px-0 md:mt-4">
+        <div className="flex w-full min-w-0 max-w-2xl flex-col gap-4 rounded-2xl border border-dark-border bg-dark-card px-4 py-4 transition-all duration-300 md:min-w-[340px] md:px-12">
+          <div className="mb-1 flex w-full flex-col gap-3 md:flex-row md:items-center md:justify-between">
             <div className="flex items-center gap-2">
               <span className="inline-flex items-center justify-center bg-[#E2231A]/10 text-[#E2231A] rounded-full w-9 h-9 text-xl font-bold">
                 <svg xmlns='http://www.w3.org/2000/svg' className='w-5 h-5' fill='none' viewBox='0 0 24 24' stroke='currentColor'><path strokeLinecap='round' strokeLinejoin='round' strokeWidth={2} d='M12 8v4l3 3' /></svg>
               </span>
-              <span className="text-xl font-extrabold text-[#E2231A] tracking-tight">{eta}</span>
+              <span className="break-words text-xl font-extrabold tracking-tight text-[#E2231A]">{eta}</span>
             </div>
-            <div className="flex flex-col items-end">
+            <div className="flex min-w-0 flex-col items-start md:items-end">
               <span className="text-xs text-[#A0A0A0] font-semibold uppercase">Bus</span>
-              <span className="text-base font-bold text-[#E2231A]">{displayBusLabel}</span>
+              <span className="break-words text-base font-bold text-[#E2231A]">{displayBusLabel}</span>
             </div>
           </div>
-          <div className="w-full flex flex-row items-center justify-between gap-4">
-            <div className="flex flex-col items-start">
+          <div className="grid w-full grid-cols-1 gap-3 sm:grid-cols-2 md:flex md:flex-row md:items-start md:justify-between md:gap-4">
+            <div className="flex min-w-0 flex-col items-start rounded-xl bg-dark-secondary/20 p-3 md:bg-transparent md:p-0">
               <span className="text-[#A0A0A0] text-xs uppercase tracking-wider flex items-center gap-1">
                 <svg xmlns='http://www.w3.org/2000/svg' className='w-4 h-4 text-[#E2231A]' fill='none' viewBox='0 0 24 24' stroke='currentColor'><path strokeLinecap='round' strokeLinejoin='round' strokeWidth={2} d='M17 17l-5-5m0 0l-5-5m5 5V3' /></svg>
                 Next Stop
               </span>
-              <span className="text-base font-semibold text-white">{upcomingStop || '-'}</span>
+              <span className="break-words text-sm font-semibold text-white md:text-base">{upcomingStop || '-'}</span>
             </div>
-            <div className="flex flex-col items-start">
+            <div className="flex min-w-0 flex-col items-start rounded-xl bg-dark-secondary/20 p-3 md:bg-transparent md:p-0">
               <span className="text-[#A0A0A0] text-xs uppercase tracking-wider flex items-center gap-1">
                 <svg xmlns='http://www.w3.org/2000/svg' className='w-4 h-4 text-[#E2231A]' fill='none' viewBox='0 0 24 24' stroke='currentColor'><path strokeLinecap='round' strokeLinejoin='round' strokeWidth={2} d='M17.657 16.657A8 8 0 1112 4v4l4 2-4 2v4a8 8 0 005.657-1.343z' /></svg>
                 Location
               </span>
-              <span className="text-base font-semibold text-white">{busAddress || '-'}</span>
+              <span className="break-words text-sm font-semibold text-white md:text-base">{busAddress || '-'}</span>
             </div>
-            <div className="flex flex-col items-start">
+            <div className="flex min-w-0 flex-col items-start rounded-xl bg-dark-secondary/20 p-3 md:bg-transparent md:p-0">
               <span className="text-[#A0A0A0] text-xs uppercase tracking-wider flex items-center gap-1">
                 <svg xmlns='http://www.w3.org/2000/svg' className='w-4 h-4 text-[#E2231A]' fill='none' viewBox='0 0 24 24' stroke='currentColor'><path strokeLinecap='round' strokeLinejoin='round' strokeWidth={2} d='M13 16h-1v-4h-1m4 4h-1v-4h-1' /></svg>
                 Status
               </span>
-              <span className="text-base font-semibold text-white">
-                {busStatus === 'not_started' && <span className="text-orange-600 font-semibold">{getStatusLabel('not_started')}</span>}
-                {busStatus === 'just_started' && <span className="text-green-700 font-semibold">{getStatusLabel('just_started')}</span>}
-                {busStatus === 'en_route' && <span className="text-[#E2231A] font-semibold">{getStatusLabel('en_route')}</span>}
-                {busStatus === 'reached_destination' && <span className="text-green-700 font-semibold">{getStatusLabel('reached_destination')}</span>}
+              <span className="text-sm font-semibold text-white md:text-base">
+                {busStatus === 'not_started' && <span className="inline-flex rounded-full bg-orange-500/10 px-2.5 py-1 text-orange-400">{getStatusLabel('not_started')}</span>}
+                {busStatus === 'just_started' && <span className="inline-flex rounded-full bg-green-500/10 px-2.5 py-1 text-green-400">{getStatusLabel('just_started')}</span>}
+                {busStatus === 'en_route' && <span className="inline-flex rounded-full bg-[#E2231A]/10 px-2.5 py-1 text-[#ff6d66]">{getStatusLabel('en_route')}</span>}
+                {busStatus === 'reached_destination' && <span className="inline-flex rounded-full bg-green-500/10 px-2.5 py-1 text-green-400">{getStatusLabel('reached_destination')}</span>}
               </span>
             </div>
-            <div className="flex flex-col items-start">
+            <div className="flex min-w-0 flex-col items-start rounded-xl bg-dark-secondary/20 p-3 md:bg-transparent md:p-0">
               <span className="text-[#A0A0A0] text-xs uppercase tracking-wider flex items-center gap-1">
                 <svg xmlns='http://www.w3.org/2000/svg' className='w-4 h-4 text-[#E2231A]' fill='none' viewBox='0 0 24 24' stroke='currentColor'><path strokeLinecap='round' strokeLinejoin='round' strokeWidth={2} d='M5 13l4 4L19 7' /></svg>
                 Driver
               </span>
-              <span className="text-base font-semibold text-white">{driverName}</span>
+              <span className="break-words text-sm font-semibold text-white md:text-base">{driverName}</span>
             </div>
           </div>
-          <div className="w-full flex flex-row gap-8 items-center justify-center mt-2">
-            <div className="flex flex-col items-center">
+          <div className="grid w-full grid-cols-1 gap-3 sm:grid-cols-2 md:mt-2 md:flex md:flex-row md:items-center md:justify-center md:gap-8">
+            <div className="flex min-w-0 flex-col items-start rounded-xl bg-dark-secondary/20 p-3 text-left md:items-center md:bg-transparent md:p-0 md:text-center">
               <span className="text-[#A0A0A0] text-xs flex items-center gap-1">
                 <svg xmlns='http://www.w3.org/2000/svg' className='w-4 h-4 text-[#E2231A]' fill='none' viewBox='0 0 24 24' stroke='currentColor'><path strokeLinecap='round' strokeLinejoin='round' strokeWidth={2} d='M13 16h-1v-4h-1m4 4h-1v-4h-1' /></svg>
                 Avg Speed
               </span>
-              <span className="text-base font-semibold text-white">{avgSpeed}</span>
+              <span className="break-words text-sm font-semibold text-white md:text-base">{avgSpeed}</span>
             </div>
-            <div className="flex flex-col items-center">
+            <div className="flex min-w-0 flex-col items-start rounded-xl bg-dark-secondary/20 p-3 text-left md:items-center md:bg-transparent md:p-0 md:text-center">
               <span className="text-[#A0A0A0] text-xs flex items-center gap-1">
                 <svg xmlns='http://www.w3.org/2000/svg' className='w-4 h-4 text-[#E2231A]' fill='none' viewBox='0 0 24 24' stroke='currentColor'><path strokeLinecap='round' strokeLinejoin='round' strokeWidth={2} d='M12 11c0-1.104.896-2 2-2s2 .896 2 2-.896 2-2 2-2-.896-2-2z' /></svg>
                 Tracking
               </span>
-              <span className="text-base font-semibold text-white text-center">{busAddress || '-'}</span>
+              <span className="break-words text-sm font-semibold text-white md:text-base">{busAddress || '-'}</span>
             </div>
           </div>
         </div>
