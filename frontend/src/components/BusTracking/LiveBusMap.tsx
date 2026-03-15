@@ -205,15 +205,13 @@ const LiveBusMap: React.FC<LiveBusMapProps> = ({ busId, route, bus }) => {
     }
 
     let cancelled = false;
+    let timer: ReturnType<typeof setInterval> | null = null;
     const fetchFallback = async (): Promise<void> => {
       try {
-        const allLocations = await busLocationAPI.getAllLocations();
+        const busLoc = await busLocationAPI.getLocation(busId);
         if (cancelled) {
           return;
         }
-        const busLoc = allLocations.find(
-          (entry: any) => entry.id === busId || entry.bus_id === busId || entry.busNumber === busId
-        );
         if (busLoc?.latitude && busLoc?.longitude) {
           setFallbackLocation(busLoc);
         }
@@ -223,8 +221,12 @@ const LiveBusMap: React.FC<LiveBusMapProps> = ({ busId, route, bus }) => {
     };
 
     fetchFallback();
+    timer = setInterval(fetchFallback, 3000);
     return () => {
       cancelled = true;
+      if (timer) {
+        clearInterval(timer);
+      }
     };
   }, [busId, wsFailed]);
 

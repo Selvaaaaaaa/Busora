@@ -116,14 +116,35 @@ src/
    JWT_ALGORITHM=HS256
    ```
 
-### Frontend Environment Variables
+### Frontend Environment Variables (Local + Render)
 
-Create a `.env` file in the root directory:
+Vite supports mode-based env files. Use:
 
 ```env
-VITE_API_URL=http://localhost:8000/api
-VITE_FIREBASE_CONFIG=your-firebase-config
+# frontend/.env.local
+VITE_API_BASE_URL=http://127.0.0.1:8000/api
+VITE_WS_BASE_URL=ws://127.0.0.1:8000
 ```
+
+```env
+# frontend/.env.production
+VITE_API_BASE_URL=https://bustracking-oxby.onrender.com/api
+VITE_WS_BASE_URL=wss://bustracking-oxby.onrender.com
+```
+
+The app reads these values in `src/config.ts` via `import.meta.env`.
+
+Run commands:
+
+```bash
+# Local dev
+npm run dev
+
+# Production build
+npm run build
+```
+
+After changing any `.env*` file, restart the Vite dev server.
 
 ## 🎨 Design System
 

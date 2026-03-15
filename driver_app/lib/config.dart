@@ -1,7 +1,7 @@
 class AppConfig {
   static const String _rawApiBaseUrl = String.fromEnvironment(
     'API_BASE_URL',
-    defaultValue: 'http://127.0.0.1:8000/api',
+    defaultValue: 'https://bustracking-oxby.onrender.com/api',
   );
 
   static String get apiBaseUrl => _normalizeApiBaseUrl(_rawApiBaseUrl);

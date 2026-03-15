@@ -29,8 +29,19 @@ A modern Flutter app for bus drivers to securely log in, view assigned buses, an
    ```sh
    flutter pub get
    ```
-3. Configure backend URL in `lib/services/api_service.dart` if needed.
-4. Run the app:
+3. Run the app using `--dart-define` for backend URL selection.
+
+   Local backend (LAN / same Wi-Fi):
+   ```sh
+   flutter run --dart-define=API_BASE_URL=http://<YOUR_LAPTOP_IP>:8000/api
+   ```
+
+   Render backend:
+   ```sh
+   flutter run --dart-define=API_BASE_URL=https://bustracking-oxby.onrender.com/api
+   ```
+
+4. Default run (uses app default API base URL):
    ```sh
    flutter run
    ```
@@ -70,6 +81,8 @@ driver_app/
   - `/buses` (GET)
   - `/bus-locations-realtime/update` (POST)
   - `/drivers/status` (POST)
+
+The API base URL is read from `API_BASE_URL` in `lib/config.dart` using Dart defines.
 
 ## SIH Compliance
 - Accessibility, multilingual, privacy, and open data features included

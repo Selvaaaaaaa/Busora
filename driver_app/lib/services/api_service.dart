@@ -1,4 +1,5 @@
 import 'dart:convert';
+import 'dart:developer' as developer;
 import 'package:http/http.dart' as http;
 import 'session_service.dart';
 import '../config.dart';
@@ -65,14 +66,30 @@ class ApiService {
     };
     if (speed != null) body['speed'] = speed;
     if (timestamp != null) body['timestamp'] = timestamp;
-    return await http.post(
-      Uri.parse(AppConfig.apiUrl('/bus-locations-realtime/update')),
+    final url = AppConfig.apiUrl('/bus-locations-realtime/update');
+    developer.log(
+      '[GPS] Sending location update -> $url | bus_id=$busId driver_id=$driverId lat=$latitude lng=$longitude speed=${speed ?? 0}',
+      name: 'ApiService.updateLocation',
+    );
+    final response = await http.post(
+      Uri.parse(url),
       headers: {
         'Content-Type': 'application/json',
         if (token != null) 'Authorization': 'Bearer $token',
       },
       body: jsonEncode(body),
     );
+    developer.log(
+      '[GPS] Location update response <- ${response.statusCode} ${response.reasonPhrase ?? ''}',
+      name: 'ApiService.updateLocation',
+    );
+    if (response.statusCode < 200 || response.statusCode >= 300) {
+      developer.log(
+        '[GPS] Location update failed body <- ${response.body}',
+        name: 'ApiService.updateLocation',
+      );
+    }
+    return response;
   }
 
   // Example: Get assigned bus

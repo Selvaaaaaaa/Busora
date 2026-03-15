@@ -231,7 +231,11 @@ export const userDashboardAnalyticsAPI = {
 // Get all bus locations from realtime database
 export const busLocationAPI = {
   getAllLocations: async () => {
-    const res = await api.get(`${API}/bus-locations-realtime`);
+    const res = await api.get(`${API}/bus-locations`);
+    return res.data;
+  },
+  getLocation: async (busId: string) => {
+    const res = await api.get(`${API}/bus-locations/${encodeURIComponent(busId)}`);
     return res.data;
   },
 };

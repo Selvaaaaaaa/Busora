@@ -246,6 +246,77 @@ To point at a custom backend:
 flutter run --dart-define=API_BASE_URL=http://YOUR_IP:8000/api
 ```
 
+## Local + Render Environment Setup
+
+### Frontend (Vite)
+
+Create mode-specific env files in `frontend/`:
+
+```env
+# frontend/.env.local
+VITE_API_BASE_URL=http://127.0.0.1:8000/api
+VITE_WS_BASE_URL=ws://127.0.0.1:8000
+```
+
+```env
+# frontend/.env.production
+VITE_API_BASE_URL=https://bustracking-oxby.onrender.com/api
+VITE_WS_BASE_URL=wss://bustracking-oxby.onrender.com
+```
+
+Run commands:
+
+```bash
+# Start local portal
+cd frontend
+npm run dev
+
+# Build production portal (uses .env.production)
+npm run build
+```
+
+After changing any `.env*` file, restart the Vite dev server.
+
+### Driver App (Flutter)
+
+Use Dart define to switch API backend:
+
+```bash
+# Local backend on your laptop (phone + laptop must be on same network)
+flutter run --dart-define=API_BASE_URL=http://<YOUR_LAPTOP_IP>:8000/api
+
+# Render backend
+flutter run --dart-define=API_BASE_URL=https://bustracking-oxby.onrender.com/api
+```
+
+### Backend (FastAPI)
+
+Run locally:
+
+```bash
+cd backend
+uvicorn app.main:app --host 0.0.0.0 --port 8000 --reload
+```
+
+CORS must allow local Vite origins (already supported by default):
+
+- `http://localhost:5173`
+- `http://127.0.0.1:5173`
+
+### Local Testing (Portal + Backend + Driver)
+
+1. Start backend on port 8000.
+2. Start frontend with `npm run dev`.
+3. Run driver app with `--dart-define=API_BASE_URL=http://<YOUR_LAPTOP_IP>:8000/api`.
+4. Open portal tracking page and verify movement.
+
+### Production (Render)
+
+1. Use frontend production env values pointing to Render.
+2. Build frontend with `npm run build`.
+3. Run driver app with `--dart-define=API_BASE_URL=https://bustracking-oxby.onrender.com/api`.
+4. Verify tracking against Render API and WebSocket base.
+
 ### 5. Docker Compose (All-in-One)
 
 From the project root:
