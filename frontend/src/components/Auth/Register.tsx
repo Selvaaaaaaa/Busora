@@ -36,6 +36,7 @@ const Register: React.FC = () => {
   const [showTerms, setShowTerms] = useState(false);
   const [showPrivacy, setShowPrivacy] = useState(false);
   const [otpCooldown, setOtpCooldown] = useState(0);
+  const [isSendingOtp, setIsSendingOtp] = useState(false);
   const navigate = useNavigate();
   const { register, user } = useAuth();
   const { sendOtp, verifyOtp } = authAPI;
@@ -49,6 +50,12 @@ const Register: React.FC = () => {
   }, [otpCooldown]);
 
   const extractRetrySeconds = (err: any): number => {
+    const bodyRetryAfter = Number(err?.response?.data?.retry_after_seconds);
+    if (Number.isFinite(bodyRetryAfter) && bodyRetryAfter > 0) return bodyRetryAfter;
+
+    const nestedBodyRetryAfter = Number(err?.response?.data?.detail?.retry_after_seconds);
+    if (Number.isFinite(nestedBodyRetryAfter) && nestedBodyRetryAfter > 0) return nestedBodyRetryAfter;
+
     const retryAfterHeader = err?.response?.headers?.['retry-after'];
     const retryAfter = Number(retryAfterHeader);
     if (Number.isFinite(retryAfter) && retryAfter > 0) return retryAfter;
@@ -65,44 +72,39 @@ const Register: React.FC = () => {
     return 60;
   };
 
-  // Debounced Send OTP
-  // eslint-disable-next-line react-hooks/exhaustive-deps
-  const debouncedSendOtp = useCallback(
-    debounce(async (email: string) => {
-      if (!email) {
-        toast.error('Please enter your email first.');
-        return;
-      }
-      if (otpCooldown > 0) {
-        toast.error(`Please wait ${otpCooldown}s before requesting a new OTP.`);
-        return;
-      }
-      setIsLoading(true);
-      try {
-        await sendOtp(email, 'register');
-        setOtpSent(true);
-        setOtpCooldown(60);
-        toast.success('OTP sent to your email.');
-      } catch (err: any) {
-        if (err?.response?.status === 429) {
-          const seconds = extractRetrySeconds(err);
-          setOtpCooldown(seconds);
-        }
+  const handleSendOtp = async () => {
+    if (isLoading || isSendingOtp) return;
+    if (!formData.email) {
+      toast.error('Please enter your email first.');
+      return;
+    }
+    if (otpCooldown > 0) {
+      toast.error(`Please wait ${otpCooldown} seconds before trying again.`);
+      return;
+    }
+
+    setIsSendingOtp(true);
+    try {
+      await sendOtp(formData.email, 'register');
+      setOtpSent(true);
+      setOtpCooldown(60);
+      toast.success(otpSent ? 'OTP resent to your email.' : 'OTP sent to your email.');
+    } catch (err: any) {
+      if (err?.response?.status === 429) {
+        const seconds = extractRetrySeconds(err);
+        setOtpCooldown(seconds);
+        toast.error(`Please wait ${seconds} seconds before trying again.`);
+      } else {
         const backendDetail = err?.response?.data?.detail;
         const backendMsg =
           typeof backendDetail === 'string'
             ? backendDetail
             : backendDetail?.message;
         toast.error(backendMsg || 'Failed to send OTP. Try again.');
-      } finally {
-        setIsLoading(false);
       }
-    }, 500, { leading: true, trailing: false }),
-    [sendOtp, otpCooldown]
-  );
-
-  const handleSendOtp = () => {
-    if (!isLoading) debouncedSendOtp(formData.email);
+    } finally {
+      setIsSendingOtp(false);
+    }
   };
 
   // Debounced OTP verify
@@ -308,14 +310,14 @@ const Register: React.FC = () => {
                   type="button"
                   className="px-3 py-2.5 bg-[#E2231A] hover:bg-[#CC1F17] text-white rounded-lg text-xs font-semibold transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
                   onClick={handleSendOtp}
-                  disabled={isLoading || otpSent || otpCooldown > 0}
+                  disabled={isLoading || isSendingOtp || otpCooldown > 0}
                 >
-                  {otpSent
-                    ? t('register_otp_sent', 'OTP Sent')
+                  {isSendingOtp
+                    ? t('register_sending_otp', 'Sending...')
                     : otpCooldown > 0
                       ? `Retry in ${otpCooldown}s`
-                      : isLoading
-                        ? t('register_sending_otp', 'Sending...')
+                      : otpSent
+                        ? t('register_resend_otp', 'Resend OTP')
                         : t('register_send_otp', 'Send OTP')}
                 </button>
               </div>
