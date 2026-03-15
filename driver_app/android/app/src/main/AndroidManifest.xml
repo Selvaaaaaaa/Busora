@@ -16,7 +16,7 @@
         android:roundIcon="@mipmap/ic_launcher_round">
         <service
             android:name="id.flutter.flutter_background_service.BackgroundService"
-            android:exported="false"
+            android:exported="true"
             android:foregroundServiceType="location"
             android:stopWithTask="false" />
         <activity
