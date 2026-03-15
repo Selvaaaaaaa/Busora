@@ -32,9 +32,9 @@ flutter:
 flutter_launcher_icons:
   android: true
   ios: true
-  image_path: "assets/icon/app_icon.png"
-  image_path_android: "assets/icon/favicon.png"
-  adaptive_icon_foreground: "assets/icon/favicon.png"
+  image_path: "assets/icon/driver_logo.png"
+  image_path_android: "assets/icon/driver_logo.png"
+  adaptive_icon_foreground: "assets/icon/driver_logo.png"
   adaptive_icon_background: "#FFFFFF"
   min_sdk_android: 21
   remove_alpha_ios: true

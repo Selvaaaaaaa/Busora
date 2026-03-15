@@ -89,6 +89,7 @@ The API base URL is read from `API_BASE_URL` in `lib/config.dart` using Dart def
 The Android launcher icon is generated with `flutter_launcher_icons` using adaptive icon assets.
 
 - Foreground: `assets/icon/favicon.png`
+- Foreground: `assets/icon/driver_logo.png`
 - Background: `#FFFFFF` (`@color/ic_launcher_background`)
 - Manifest references:
    - `android:icon="@mipmap/ic_launcher"`
@@ -117,7 +118,7 @@ From `driver_app/`:
     - centered with normal safe padding
     - no tiny logo look inside the rounded square
 
-If the icon still looks too small, replace `assets/icon/favicon.png` with a tighter-cropped foreground PNG (less empty margin), then regenerate icons again.
+If the icon still looks too small, replace `assets/icon/driver_logo.png` with a tighter-cropped foreground PNG (less empty margin), then regenerate icons again.
 
 ## SIH Compliance
 - Accessibility, multilingual, privacy, and open data features included
