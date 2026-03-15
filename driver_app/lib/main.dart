@@ -19,16 +19,22 @@ import 'services/notification_service.dart';
 import 'services/localization_service.dart';
 import 'services/offline_service.dart';
 import 'services/session_service.dart';
+import 'services/battery_service.dart';   // ✅ ADD THIS
 import 'theme/app_theme.dart';
+
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   await DriverBackgroundService.initialize();
+  await BatteryService.initialize();       // ✅ ADD THIS
+  BatteryService.startMonitoring();        // ✅ ADD THIS
   runApp(const DriverApp());
 }
 
+
 class DriverApp extends StatelessWidget {
   const DriverApp({super.key});
+
 
   @override
   Widget build(BuildContext context) {
@@ -113,20 +119,21 @@ class DriverApp extends StatelessWidget {
   }
 }
 
+
 class _SessionGate extends StatelessWidget {
   const _SessionGate();
+
 
   Future<Map<String, String?>> _loadSession() async {
     final hasSession = await SessionService.hasActiveSession();
     if (!hasSession) {
-      return {
-        'userId': null,
-      };
+      return {'userId': null};
     }
     return {
       'userId': await SessionService.getUserId(),
     };
   }
+
 
   @override
   Widget build(BuildContext context) {
@@ -150,12 +157,14 @@ class _SessionGate extends StatelessWidget {
   }
 }
 
+
 class CounterPage extends StatefulWidget {
   const CounterPage({super.key});
 
   @override
   State<CounterPage> createState() => _CounterPageState();
 }
+
 
 class _CounterPageState extends State<CounterPage> {
   int _counter = 0;

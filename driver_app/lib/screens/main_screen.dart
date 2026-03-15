@@ -9,12 +9,15 @@ import '../services/app_settings_service.dart';
 import '../services/driver_background_service.dart';
 import '../services/location_service.dart';
 import '../services/session_service.dart';
+import '../services/battery_service.dart';  // ✅ NEW
+
 
 void _logout(BuildContext context) async {
   await DriverBackgroundService.stopTracking();
   await SessionService.clearSession();
   Navigator.pushReplacementNamed(context, '/login');
 }
+
 
 class MainScreen extends StatefulWidget {
   final String? userId;
@@ -24,17 +27,60 @@ class MainScreen extends StatefulWidget {
   State<MainScreen> createState() => _MainScreenState();
 }
 
+
 class _MainScreenState extends State<MainScreen> {
   bool _updating = false;
   bool _online = false;
   String? _status;
   String? _currentBusId;
+  int _batteryLevel = 100;          // ✅ NEW
+  Timer? _batteryTimer;             // ✅ NEW
+
 
   @override
   void initState() {
     super.initState();
     _restoreTrackingState();
+    _loadBattery();                 // ✅ NEW
+    // Refresh battery display every 60 seconds
+    _batteryTimer = Timer.periodic( // ✅ NEW
+      const Duration(seconds: 60),
+      (_) => _loadBattery(),
+    );
   }
+
+
+  // ✅ NEW
+  Future<void> _loadBattery() async {
+    final level = await BatteryService.getBatteryLevel();
+    if (!mounted) return;
+    setState(() => _batteryLevel = level);
+  }
+
+
+  // ✅ NEW — battery icon color helper
+  Color _batteryColor() {
+    if (_batteryLevel <= 15) return Colors.red;
+    if (_batteryLevel <= 20) return Colors.orange;
+    return Colors.green;
+  }
+
+
+  // ✅ NEW — battery icon helper
+  IconData _batteryIcon() {
+    if (_batteryLevel <= 15) return Icons.battery_alert;
+    if (_batteryLevel <= 20) return Icons.battery_2_bar;
+    if (_batteryLevel <= 50) return Icons.battery_4_bar;
+    return Icons.battery_full;
+  }
+
+
+  @override
+  void dispose() {
+    _batteryTimer?.cancel();        // ✅ NEW
+    super.dispose();
+  }
+
 
   Future<void> _restoreTrackingState() async {
     final savedConfig = await SessionService.getBackgroundTrackingConfig();
@@ -48,6 +94,7 @@ class _MainScreenState extends State<MainScreen> {
       }
     });
   }
+
 
   Future<void> _showPermissionDialog({
     required String title,
@@ -87,6 +134,7 @@ class _MainScreenState extends State<MainScreen> {
     );
   }
 
+
   Future<bool> _prepareBackgroundSharing() async {
     final permissionResult =
         await LocationService.ensureTrackingReady(requestAlways: true);
@@ -124,10 +172,12 @@ class _MainScreenState extends State<MainScreen> {
     return true;
   }
 
+
   double _safeSpeed(double speed) {
     if (!speed.isFinite || speed < 0) return 0.0;
     return speed;
   }
+
 
   Future<String?> _resolveAssignedBusId(String userId) async {
     if (_currentBusId != null && _currentBusId!.isNotEmpty) {
@@ -142,6 +192,7 @@ class _MainScreenState extends State<MainScreen> {
     }
     return null;
   }
+
 
   Future<bool> _syncLocationOverHttp({
     required String userId,
@@ -165,6 +216,7 @@ class _MainScreenState extends State<MainScreen> {
     return response.statusCode >= 200 && response.statusCode < 300;
   }
 
+
   Future<void> _sendLocation() async {
     if (!_online) {
       setState(() {
@@ -182,17 +234,13 @@ class _MainScreenState extends State<MainScreen> {
           onTimeout: () => throw Exception('Location timeout'));
       final userId = widget.userId;
       if (userId == null || userId.isEmpty) {
-        setState(() {
-          _status = 'User ID missing.';
-        });
+        setState(() { _status = 'User ID missing.'; });
         return;
       }
       final assignedBus = await ApiService.getAssignedBusForUser(userId)
           .timeout(const Duration(seconds: 10), onTimeout: () => null);
       if (assignedBus == null) {
-        setState(() {
-          _status = 'No bus assigned or request timed out.';
-        });
+        setState(() { _status = 'No bus assigned or request timed out.'; });
         return;
       }
       _currentBusId = assignedBus['id']?.toString();
@@ -213,45 +261,35 @@ class _MainScreenState extends State<MainScreen> {
     } on TimeoutException catch (_) {
       if (!mounted) return;
       setState(() {
-        _status =
-            'Error: Operation timed out. Please check your network or GPS.';
+        _status = 'Error: Operation timed out. Check your network or GPS.';
       });
     } catch (e) {
       if (!mounted) return;
-      setState(() {
-        _status = 'Error: $e';
-      });
+      setState(() { _status = 'Error: $e'; });
     }
   }
 
+
   void _startUpdates() async {
     if (!_online) {
-      setState(() {
-        _status = 'You are offline. Go online to start updates.';
-      });
+      setState(() { _status = 'You are offline. Go online to start updates.'; });
       return;
     }
     if (_updating) return;
 
     final userId = widget.userId;
     if (userId == null || userId.isEmpty) {
-      setState(() {
-        _status = 'User ID missing.';
-      });
+      setState(() { _status = 'User ID missing.'; });
       return;
     }
 
     final ready = await _prepareBackgroundSharing();
-    if (!ready) {
-      return;
-    }
+    if (!ready) return;
 
     try {
       final busId = await _resolveAssignedBusId(userId);
       if (busId == null) {
-        setState(() {
-          _status = 'No bus assigned or request timed out.';
-        });
+        setState(() { _status = 'No bus assigned or request timed out.'; });
         return;
       }
       final appSettings = context.read<AppSettingsService>();
@@ -267,15 +305,12 @@ class _MainScreenState extends State<MainScreen> {
         _status = 'Background sharing started.';
       });
     } on TimeoutException catch (_) {
-      setState(() {
-        _status = 'Error: Operation timed out. Please check your network.';
-      });
+      setState(() { _status = 'Error: Operation timed out. Check your network.'; });
     } catch (e) {
-      setState(() {
-        _status = 'Error: $e';
-      });
+      setState(() { _status = 'Error: $e'; });
     }
   }
+
 
   void _stopUpdates() async {
     await DriverBackgroundService.stopTracking();
@@ -287,12 +322,11 @@ class _MainScreenState extends State<MainScreen> {
     _currentBusId = null;
   }
 
+
   Future<void> _toggleOnline(bool value) async {
     final userId = widget.userId;
     if (userId == null || userId.isEmpty) {
-      setState(() {
-        _status = 'User ID missing.';
-      });
+      setState(() { _status = 'User ID missing.'; });
       return;
     }
     setState(() {
@@ -309,10 +343,6 @@ class _MainScreenState extends State<MainScreen> {
     if (!_online) _stopUpdates();
   }
 
-  @override
-  void dispose() {
-    super.dispose();
-  }
 
   @override
   Widget build(BuildContext context) {
@@ -324,6 +354,31 @@ class _MainScreenState extends State<MainScreen> {
             style: Theme.of(context).textTheme.headlineMedium),
         centerTitle: true,
         elevation: 0,
+        // ✅ NEW — battery indicator in AppBar
+        actions: [
+          Padding(
+            padding: const EdgeInsets.only(right: 12),
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Icon(
+                  _batteryIcon(),
+                  color: _batteryColor(),
+                  size: 20,
+                ),
+                const SizedBox(width: 4),
+                Text(
+                  '$_batteryLevel%',
+                  style: TextStyle(
+                    color: _batteryColor(),
+                    fontWeight: FontWeight.bold,
+                    fontSize: 13,
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ],
       ),
       body: PopScope(
         canPop: false,
@@ -493,7 +548,8 @@ class _MainScreenState extends State<MainScreen> {
                                     style: Theme.of(context)
                                         .textTheme
                                         .bodyLarge
-                                        ?.copyWith(fontWeight: FontWeight.w500))
+                                        ?.copyWith(
+                                            fontWeight: FontWeight.w500))
                                 : const SizedBox.shrink(),
                           ),
                           const SizedBox(height: 32),
@@ -523,6 +579,7 @@ class _MainScreenState extends State<MainScreen> {
   }
 }
 
+
 class _QuickAccessButton extends StatelessWidget {
   final IconData icon;
   final String label;
@@ -551,7 +608,8 @@ class _QuickAccessButton extends StatelessWidget {
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
               Icon(icon,
-                  size: iconSize, color: Theme.of(context).colorScheme.primary),
+                  size: iconSize,
+                  color: Theme.of(context).colorScheme.primary),
               const SizedBox(height: 8),
               Text(
                 label,
