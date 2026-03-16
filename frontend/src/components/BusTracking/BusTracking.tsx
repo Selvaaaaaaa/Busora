@@ -279,7 +279,9 @@ const BusTrackingDashboard: React.FC = () => {
 
   // Use reusable hook for live bus location
   const wsUrlBase = WS_BASE_URL;
-  const liveBusLocation = useBusLocationWebSocket(selectedBusId, wsUrlBase);
+  const liveBusLocation = useBusLocationWebSocket(selectedBusId, wsUrlBase, {
+    busNumber: getBusDisplayLabel(selectedBus),
+  });
 
   // --- Offline cache logic ---
   const CACHE_KEY = `bustracking_last_location_${selectedBusId}`;

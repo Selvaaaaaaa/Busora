@@ -9,6 +9,7 @@ export interface BusLocation {
 
 interface UseBusLocationWebSocketOptions {
   onError?: () => void;
+  busNumber?: string;
 }
 
 export function useBusLocationWebSocket(
@@ -16,71 +17,180 @@ export function useBusLocationWebSocket(
   wsUrlBase: string,
   options?: UseBusLocationWebSocketOptions
 ): BusLocation | null {
-  const TRACKING_DEBUG = import.meta.env.DEV || import.meta.env.VITE_TRACKING_DEBUG === 'true';
+  const TRACKING_DEBUG = import.meta.env.VITE_TRACKING_DEBUG === 'true';
   const [location, setLocation] = useState<BusLocation | null>(null);
   const wsRef = useRef<WebSocket | null>(null);
+  const reconnectTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const errorCalled = useRef(false);
   // Use a ref to track whether we ever received a message, so onclose
   // can read the latest value without a stale closure over `location`.
   const receivedMessage = useRef(false);
 
   useEffect(() => {
-    if (!busId) {
+    const normalizedBusId = String(busId || '').trim();
+    const normalizedBase = String(wsUrlBase || '').trim().replace(/\/$/, '');
+
+    if (!normalizedBusId || !normalizedBase) {
       setLocation(null);
+      if (wsRef.current) {
+        try {
+          wsRef.current.close(1000, 'No bus selected');
+        } catch {
+          // ignored
+        }
+        wsRef.current = null;
+      }
+      if (reconnectTimerRef.current) {
+        clearTimeout(reconnectTimerRef.current);
+        reconnectTimerRef.current = null;
+      }
       return;
     }
+
+    let disposed = false;
+    let reconnectAttempt = 0;
+    const maxReconnectDelayMs = 15_000;
+
+    const scheduleReconnect = (delayMs: number) => {
+      if (disposed) return;
+      if (reconnectTimerRef.current) {
+        clearTimeout(reconnectTimerRef.current);
+      }
+      reconnectTimerRef.current = setTimeout(() => {
+        reconnectTimerRef.current = null;
+        connect();
+      }, delayMs);
+    };
+
+    const connect = () => {
+      if (disposed) return;
+
+      const wsUrl = `${normalizedBase}/ws/bus-location/${encodeURIComponent(normalizedBusId)}`;
+
+      if (wsRef.current) {
+        try {
+          wsRef.current.close(1000, 'Switching connection');
+        } catch {
+          // ignored
+        }
+        wsRef.current = null;
+      }
+
+      if (TRACKING_DEBUG) {
+        console.debug('[useBusLocationWebSocket] connect:', {
+          busId: normalizedBusId,
+          busNumber: options?.busNumber || null,
+          wsUrl,
+          reconnectAttempt,
+        });
+      }
+
+      const socket = new WebSocket(wsUrl);
+      wsRef.current = socket;
+
+      socket.onopen = () => {
+        reconnectAttempt = 0;
+        if (TRACKING_DEBUG) {
+          console.debug('[useBusLocationWebSocket] open:', {
+            busId: normalizedBusId,
+            busNumber: options?.busNumber || null,
+            wsUrl,
+          });
+        }
+      };
+
+      socket.onmessage = (event) => {
+        try {
+          const data = JSON.parse(event.data);
+          if (typeof data.latitude === 'number' && typeof data.longitude === 'number') {
+            receivedMessage.current = true;
+            setLocation({
+              latitude: data.latitude,
+              longitude: data.longitude,
+              speed: data.speed,
+              timestamp: data.timestamp,
+            });
+          }
+        } catch {
+          // ignored
+        }
+      };
+
+      socket.onerror = () => {
+        if (TRACKING_DEBUG) {
+          console.debug('[useBusLocationWebSocket] error:', {
+            busId: normalizedBusId,
+            busNumber: options?.busNumber || null,
+            wsUrl,
+          });
+        }
+        if (!errorCalled.current && options?.onError) {
+          errorCalled.current = true;
+          options.onError();
+        }
+      };
+
+      socket.onclose = (event) => {
+        if (wsRef.current === socket) {
+          wsRef.current = null;
+        }
+
+        if (TRACKING_DEBUG) {
+          console.debug('[useBusLocationWebSocket] closed:', {
+            busId: normalizedBusId,
+            busNumber: options?.busNumber || null,
+            wsUrl,
+            code: event.code,
+            reason: event.reason,
+            receivedMessage: receivedMessage.current,
+          });
+        }
+
+        // Only fire onError if we never received a valid location message
+        if (!errorCalled.current && options?.onError && !receivedMessage.current) {
+          errorCalled.current = true;
+          options.onError();
+        }
+
+        if (disposed) return;
+
+        // Do not reconnect immediately; backoff even for policy-close (1008).
+        if (event.code === 1000) {
+          return;
+        }
+
+        const delayMs = event.code === 1008
+          ? Math.min(maxReconnectDelayMs, 2000 + reconnectAttempt * 1000)
+          : Math.min(maxReconnectDelayMs, 500 * Math.pow(2, reconnectAttempt));
+
+        reconnectAttempt += 1;
+        scheduleReconnect(delayMs);
+      };
+    };
+
     errorCalled.current = false;
     receivedMessage.current = false;
     setLocation(null);
 
-    // wsUrlBase is already ws(s):// — do NOT double-replace
-    const base = wsUrlBase.replace(/\/$/, '');
-    const url = `${base}/ws/bus-location/${busId}`;
+    connect();
 
-    if (TRACKING_DEBUG) {
-      console.debug('[useBusLocationWebSocket] connect:', { busId, url });
-    }
-
-    wsRef.current = new WebSocket(url);
-    wsRef.current.onmessage = (event) => {
-      try {
-        const data = JSON.parse(event.data);
-        if (typeof data.latitude === 'number' && typeof data.longitude === 'number') {
-          receivedMessage.current = true;
-          setLocation({
-            latitude: data.latitude,
-            longitude: data.longitude,
-            speed: data.speed,
-            timestamp: data.timestamp,
-          });
-        }
-      } catch { /* ignored */ }
-    };
-    wsRef.current.onerror = () => {
-      if (TRACKING_DEBUG) {
-        console.debug('[useBusLocationWebSocket] error:', { busId, url });
-      }
-      if (!errorCalled.current && options?.onError) {
-        errorCalled.current = true;
-        options.onError();
-      }
-    };
-    wsRef.current.onclose = () => {
-      if (TRACKING_DEBUG) {
-        console.debug('[useBusLocationWebSocket] closed:', { busId, url, receivedMessage: receivedMessage.current });
-      }
-      // Only fire onError if we never received a valid location message
-      if (!errorCalled.current && options?.onError && !receivedMessage.current) {
-        errorCalled.current = true;
-        options.onError();
-      }
-    };
     return () => {
-      wsRef.current?.close();
+      disposed = true;
+      if (reconnectTimerRef.current) {
+        clearTimeout(reconnectTimerRef.current);
+        reconnectTimerRef.current = null;
+      }
+      if (wsRef.current) {
+        try {
+          wsRef.current.close(1000, 'Bus changed or component unmounted');
+        } catch {
+          // ignored
+        }
+      }
       wsRef.current = null;
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [TRACKING_DEBUG, busId, wsUrlBase]);
+  }, [TRACKING_DEBUG, busId, wsUrlBase, options?.busNumber]);
 
   return location;
 }

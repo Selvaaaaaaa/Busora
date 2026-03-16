@@ -92,6 +92,10 @@ const MobileBusMap: React.FC<MobileBusMapProps> = ({
 
   const busLocation = useBusLocationWebSocket(busId, WS_BASE_URL, {
     onError: () => setWsFailed(true),
+    busNumber:
+      bus?.busNumber?.toString().trim() ||
+      bus?.number?.toString().trim() ||
+      UNKNOWN_BUS_LABEL,
   });
 
   useEffect(() => {

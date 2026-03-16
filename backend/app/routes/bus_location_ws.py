@@ -35,20 +35,63 @@ def _normalize_timestamp_millis(timestamp):
 
 def _resolve_bus_doc_id(bus_identifier: str) -> str | None:
     candidate = str(bus_identifier or '').strip()
+    normalized = candidate.lower()
+
     if not candidate:
+        logger.warning("[WS] resolve failed: empty bus identifier")
         return None
 
     direct_ref = firestore_db.collection('buses').document(candidate)
     if direct_ref.get().exists:
+        logger.info("[WS] resolve success via doc id: raw=%s doc_id=%s", bus_identifier, candidate)
         return candidate
 
-    for field in ('busNumber', 'number'):
-        matches = list(
-            firestore_db.collection('buses').where(field, '==', candidate).limit(1).stream()
-        )
-        if matches:
-            return matches[0].id
+    attempted_values = []
+    variant_candidates = [candidate]
+    if candidate.upper() != candidate:
+        variant_candidates.append(candidate.upper())
+    if candidate.lower() != candidate:
+        variant_candidates.append(candidate.lower())
 
+    for field in ('busNumber', 'number'):
+        for value in variant_candidates:
+            attempted_values.append((field, value))
+            matches = list(
+                firestore_db.collection('buses').where(field, '==', value).limit(1).stream()
+            )
+            if matches:
+                resolved = matches[0].id
+                logger.info(
+                    "[WS] resolve success via exact field match: raw=%s field=%s value=%s doc_id=%s",
+                    bus_identifier,
+                    field,
+                    value,
+                    resolved,
+                )
+                return resolved
+
+    # Fallback: case-insensitive scan for trimmed busNumber/number.
+    scanned = 0
+    for doc in firestore_db.collection('buses').stream():
+        scanned += 1
+        payload = doc.to_dict() or {}
+        bus_number = str(payload.get('busNumber') or '').strip().lower()
+        number = str(payload.get('number') or '').strip().lower()
+        if normalized and (bus_number == normalized or number == normalized):
+            logger.info(
+                "[WS] resolve success via normalized scan: raw=%s doc_id=%s scanned=%s",
+                bus_identifier,
+                doc.id,
+                scanned,
+            )
+            return doc.id
+
+    logger.warning(
+        "[WS] resolve failed: raw=%s attempted=%s scanned=%s",
+        bus_identifier,
+        attempted_values,
+        scanned,
+    )
     return None
 
 class ConnectionManager:
@@ -79,7 +122,7 @@ manager = ConnectionManager()
 async def bus_location_ws(websocket: WebSocket, bus_id: str):
     canonical_bus_id = _resolve_bus_doc_id(bus_id)
     if canonical_bus_id is None:
-        await websocket.close(code=1008)
+        await websocket.close(code=1008, reason="Bus not found")
         return
 
     if canonical_bus_id != bus_id:
