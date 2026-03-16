@@ -9,6 +9,7 @@ import '../services/app_settings_service.dart';
 import '../services/driver_background_service.dart';
 import '../services/location_service.dart';
 import '../services/session_service.dart';
+import '../services/battery_service.dart'; // ✅ NEW
 
 void _logout(BuildContext context) async {
   await DriverBackgroundService.stopTracking();
@@ -29,11 +30,48 @@ class _MainScreenState extends State<MainScreen> {
   bool _online = false;
   String? _status;
   String? _currentBusId;
+  int _batteryLevel = 100; // ✅ NEW
+  Timer? _batteryTimer; // ✅ NEW
 
   @override
   void initState() {
     super.initState();
     _restoreTrackingState();
+    _loadBattery(); // ✅ NEW
+    // Refresh battery display every 60 seconds
+    _batteryTimer = Timer.periodic(
+      // ✅ NEW
+      const Duration(seconds: 60),
+      (_) => _loadBattery(),
+    );
+  }
+
+  // ✅ NEW
+  Future<void> _loadBattery() async {
+    final level = await BatteryService.getBatteryLevel();
+    if (!mounted) return;
+    setState(() => _batteryLevel = level);
+  }
+
+  // ✅ NEW — battery icon color helper
+  Color _batteryColor() {
+    if (_batteryLevel <= 15) return Colors.red;
+    if (_batteryLevel <= 20) return Colors.orange;
+    return Colors.green;
+  }
+
+  // ✅ NEW — battery icon helper
+  IconData _batteryIcon() {
+    if (_batteryLevel <= 15) return Icons.battery_alert;
+    if (_batteryLevel <= 20) return Icons.battery_2_bar;
+    if (_batteryLevel <= 50) return Icons.battery_4_bar;
+    return Icons.battery_full;
+  }
+
+  @override
+  void dispose() {
+    _batteryTimer?.cancel(); // ✅ NEW
+    super.dispose();
   }
 
   Future<void> _restoreTrackingState() async {
@@ -213,8 +251,7 @@ class _MainScreenState extends State<MainScreen> {
     } on TimeoutException catch (_) {
       if (!mounted) return;
       setState(() {
-        _status =
-            'Error: Operation timed out. Please check your network or GPS.';
+        _status = 'Error: Operation timed out. Check your network or GPS.';
       });
     } catch (e) {
       if (!mounted) return;
@@ -242,9 +279,7 @@ class _MainScreenState extends State<MainScreen> {
     }
 
     final ready = await _prepareBackgroundSharing();
-    if (!ready) {
-      return;
-    }
+    if (!ready) return;
 
     try {
       final busId = await _resolveAssignedBusId(userId);
@@ -268,7 +303,7 @@ class _MainScreenState extends State<MainScreen> {
       });
     } on TimeoutException catch (_) {
       setState(() {
-        _status = 'Error: Operation timed out. Please check your network.';
+        _status = 'Error: Operation timed out. Check your network.';
       });
     } catch (e) {
       setState(() {
@@ -310,11 +345,6 @@ class _MainScreenState extends State<MainScreen> {
   }
 
   @override
-  void dispose() {
-    super.dispose();
-  }
-
-  @override
   Widget build(BuildContext context) {
     final media = MediaQuery.of(context);
     final horizontalPadding = media.size.width < 360 ? 16.0 : 24.0;
@@ -324,6 +354,31 @@ class _MainScreenState extends State<MainScreen> {
             style: Theme.of(context).textTheme.headlineMedium),
         centerTitle: true,
         elevation: 0,
+        // ✅ NEW — battery indicator in AppBar
+        actions: [
+          Padding(
+            padding: const EdgeInsets.only(right: 12),
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Icon(
+                  _batteryIcon(),
+                  color: _batteryColor(),
+                  size: 20,
+                ),
+                const SizedBox(width: 4),
+                Text(
+                  '$_batteryLevel%',
+                  style: TextStyle(
+                    color: _batteryColor(),
+                    fontWeight: FontWeight.bold,
+                    fontSize: 13,
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ],
       ),
       body: PopScope(
         canPop: false,
