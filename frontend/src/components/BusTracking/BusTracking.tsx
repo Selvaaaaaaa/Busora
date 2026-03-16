@@ -121,7 +121,7 @@ function getBusDisplayLabel(bus?: { busNumber?: string; number?: string } | null
 
 const BusTrackingDashboard: React.FC = () => {
   const { t } = useTranslation();
-  const TRACKING_DEBUG = import.meta.env.DEV || import.meta.env.VITE_TRACKING_DEBUG === 'true';
+  const TRACKING_DEBUG = import.meta.env.VITE_TRACKING_DEBUG === 'true';
   // State for buses, routes, filters, selection
   const [buses, setBuses] = useState<any[]>([]);
   const [routes, setRoutes] = useState<Route[]>([]);
@@ -131,6 +131,7 @@ const BusTrackingDashboard: React.FC = () => {
   const [selectedBusId, setSelectedBusId] = useState<string>('');
   const [loading, setLoading] = useState(true);
   const [search, setSearch] = useState('');
+  const [followSelectedBus, setFollowSelectedBus] = useState(true);
   const [realtimeLocationsByBusId, setRealtimeLocationsByBusId] = useState<Record<string, RealtimeLocation>>({});
   const [heartbeatNowMs, setHeartbeatNowMs] = useState(() => Date.now());
 
@@ -210,9 +211,14 @@ const BusTrackingDashboard: React.FC = () => {
       return;
     }
     trackedBuses.forEach((bus) => {
+      const realtimeEntry = bus.realtimeLocation || null;
       console.debug('[BusTracking] heartbeat status:', {
         bus_id: bus.id,
-        timestamp: bus.heartbeatTimestamp,
+        busNumber: getBusDisplayLabel(bus),
+        realtime_entry_bus_id: realtimeEntry?.bus_id,
+        realtime_entry_id: realtimeEntry?.id,
+        realtime_entry_timestamp: realtimeEntry?.timestamp ?? null,
+        normalized_timestamp: bus.heartbeatTimestamp,
         ageSeconds: bus.heartbeatAgeSeconds,
         computedStatus: bus.status,
       });
@@ -254,6 +260,12 @@ const BusTrackingDashboard: React.FC = () => {
       console.debug('[BusTracking] switched selectedBusId:', selectedBusId);
     }
   }, [TRACKING_DEBUG, selectedBusId]);
+
+  useEffect(() => {
+    if (selectedBusId) {
+      setFollowSelectedBus(true);
+    }
+  }, [selectedBusId]);
 
   // Stats
   const totalBuses = trackedBuses.length;
@@ -404,6 +416,16 @@ const BusTrackingDashboard: React.FC = () => {
               <div className="flex items-center gap-2 px-4 pb-3 pt-4 md:px-6 md:pb-2 md:pt-6">
                 <MapPin className="w-5 h-5 text-[#4285F4] flex-shrink-0" />
                 <span className="text-lg md:text-xl font-bold text-white tracking-tight">{t('bus_tracking.live_map', 'Live Map')}</span>
+                {selectedBusId && (
+                  <label className="ml-auto flex items-center gap-2 text-xs md:text-sm text-[#A0A0A0]">
+                    <input
+                      type="checkbox"
+                      checked={followSelectedBus}
+                      onChange={(event) => setFollowSelectedBus(event.target.checked)}
+                    />
+                    {t('bus_tracking.follow_bus', 'Follow bus')}
+                  </label>
+                )}
               </div>
               <div className="map-container-wrapper relative m-2 h-[56vh] min-h-[50vh] max-h-[70vh] overflow-hidden rounded-2xl border border-dark-border md:m-0 md:h-full md:max-h-none md:min-h-[500px] md:aspect-[16/9]">
                 {selectedRouteId === 'all' || !selectedBusId ? (
@@ -423,6 +445,7 @@ const BusTrackingDashboard: React.FC = () => {
                         busId={selectedBus?.id || selectedBusId}
                         route={selectedRoute || undefined}
                         bus={selectedBus || undefined}
+                        followSelectedBus={followSelectedBus}
                       />
                     </div>
                     {/* Mobile Map */}
@@ -433,6 +456,7 @@ const BusTrackingDashboard: React.FC = () => {
                         route={selectedRoute || undefined}
                         bus={selectedBus || undefined}
                         defaultZoom={12}
+                        followSelectedBus={followSelectedBus}
                       />
                     </div>
                   </>

@@ -31,6 +31,7 @@ interface MobileBusMapProps {
   route?: any;
   bus?: any;
   defaultZoom?: number;
+  followSelectedBus?: boolean;
 }
 
 function useThrottledEffect(callback: () => void | (() => void), deps: React.DependencyList, delay: number) {
@@ -67,9 +68,15 @@ function useThrottledEffect(callback: () => void | (() => void), deps: React.Dep
   }, deps);
 }
 
-const MobileBusMap: React.FC<MobileBusMapProps> = ({ busId, route, bus, defaultZoom = 12 }) => {
+const MobileBusMap: React.FC<MobileBusMapProps> = ({
+  busId,
+  route,
+  bus,
+  defaultZoom = 12,
+  followSelectedBus = true,
+}) => {
   const { t } = useTranslation();
-  const TRACKING_DEBUG = import.meta.env.DEV || import.meta.env.VITE_TRACKING_DEBUG === 'true';
+  const TRACKING_DEBUG = import.meta.env.VITE_TRACKING_DEBUG === 'true';
   const [wsFailed, setWsFailed] = useState(false);
   const [initialTimeout, setInitialTimeout] = useState(true);
   const [offlineLocation, setOfflineLocation] = useState<any>(null);
@@ -531,7 +538,7 @@ const MobileBusMap: React.FC<MobileBusMapProps> = ({ busId, route, bus, defaultZ
           polylinePath={routeCoords.length > 0 ? routeCoords : routePoints}
           polylineOptions={polylineOptions}
           fitPoints={fitPoints}
-          focusPosition={effectiveLocation ? { lat: effectiveLocation.latitude, lng: effectiveLocation.longitude } : null}
+          focusPosition={followSelectedBus && effectiveLocation ? { lat: effectiveLocation.latitude, lng: effectiveLocation.longitude } : null}
           focusThrottleMs={3000}
           containerStyle={{ width: '100%', height: '100%', borderRadius: '1.5rem', minHeight: 250 }}
           loadingOverlay={t('mobilebusmap.loading', 'Loading bus location...')}
@@ -574,6 +581,14 @@ const MobileBusMap: React.FC<MobileBusMapProps> = ({ busId, route, bus, defaultZ
               <span className={`inline-flex w-fit rounded-full px-2.5 py-1 text-sm font-semibold ${busStatus === 'reached_destination' ? 'bg-green-500/10 text-green-400' : busStatus === 'en_route' ? 'bg-blue-500/10 text-blue-300' : busStatus === 'not_started' ? 'bg-yellow-500/10 text-yellow-300' : 'bg-white/10 text-white'}`}>{getStatusLabel(busStatus)}</span>
             </div>
           )}
+          <div className="flex min-w-0 flex-col gap-1 rounded-xl bg-dark-secondary/20 p-3">
+            <span className="text-xs uppercase tracking-wider text-[#A0A0A0]">Tracking status</span>
+            <span className="inline-flex w-fit rounded-full px-2.5 py-1 text-sm font-semibold bg-white/10 text-white">{String(bus?.status || 'inactive').toUpperCase()}</span>
+          </div>
+          <div className="flex min-w-0 flex-col gap-1 rounded-xl bg-dark-secondary/20 p-3">
+            <span className="text-xs uppercase tracking-wider text-[#A0A0A0]">Last update</span>
+            <span className="break-words text-sm font-medium text-white">{effectiveLocation?.timestamp ? new Date(effectiveLocation.timestamp).toLocaleTimeString() : t('mobilebusmap.waiting_location', 'Waiting for location...')}</span>
+          </div>
           {upcomingStop && (
             <div className="flex min-w-0 flex-col gap-1 rounded-xl bg-dark-secondary/20 p-3 sm:col-span-2">
               <span className="text-xs uppercase tracking-wider text-[#A0A0A0]">{t('mobilebusmap.next_stop', 'Next Stop')}</span>

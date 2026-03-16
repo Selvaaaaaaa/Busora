@@ -25,6 +25,7 @@ import 'theme/app_theme.dart';
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   await DriverBackgroundService.initialize();
+  await DriverBackgroundService.restoreTrackingIfEnabled();
   await BatteryService.initialize(); // ✅ ADD THIS
   BatteryService.startMonitoring(); // ✅ ADD THIS
   runApp(const DriverApp());

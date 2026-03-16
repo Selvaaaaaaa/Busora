@@ -66,11 +66,17 @@ type LiveBusMapProps = {
   busId: string;
   route?: Route;
   bus?: Bus;
+  followSelectedBus?: boolean;
 };
 
-const LiveBusMap: React.FC<LiveBusMapProps> = ({ busId, route, bus }) => {
+const LiveBusMap: React.FC<LiveBusMapProps> = ({
+  busId,
+  route,
+  bus,
+  followSelectedBus = true,
+}) => {
   const { t } = useTranslation();
-  const TRACKING_DEBUG = import.meta.env.DEV || import.meta.env.VITE_TRACKING_DEBUG === 'true';
+  const TRACKING_DEBUG = import.meta.env.VITE_TRACKING_DEBUG === 'true';
   const [driverName, setDriverName] = useState('N/A');
   const [wsFailed, setWsFailed] = useState(false);
   const [fallbackLocation, setFallbackLocation] = useState<any>(null);
@@ -543,6 +549,11 @@ const LiveBusMap: React.FC<LiveBusMapProps> = ({ busId, route, bus }) => {
     ? { lat: effectiveLoc.latitude, lng: effectiveLoc.longitude }
     : startPoint || DEFAULT_CENTER;
 
+  const lastUpdateTimestamp = location?.timestamp ?? fallbackLocation?.timestamp ?? offlineLocation?.timestamp ?? null;
+  const lastUpdateLabel = lastUpdateTimestamp
+    ? new Date(lastUpdateTimestamp).toLocaleTimeString()
+    : t('livebusmap.waiting_location', 'Waiting for location...');
+
   const getStatusLabel = useCallback((status: string) => {
     switch (status) {
       case 'not_started':
@@ -574,7 +585,7 @@ const LiveBusMap: React.FC<LiveBusMapProps> = ({ busId, route, bus }) => {
           polylinePath={routeCoords.length > 0 ? routeCoords : routePoints}
           polylineOptions={polylineOptions}
           fitPoints={fitPoints}
-          focusPosition={effectiveLoc ? { lat: effectiveLoc.latitude, lng: effectiveLoc.longitude } : null}
+          focusPosition={followSelectedBus && effectiveLoc ? { lat: effectiveLoc.latitude, lng: effectiveLoc.longitude } : null}
           focusThrottleMs={3000}
           containerStyle={{ height: '100%', width: '100%', borderRadius: 16, boxShadow: '0 2px 16px #0001' }}
           loadingOverlay={t('livebusmap.loading', 'Loading map...')}
@@ -619,6 +630,7 @@ const LiveBusMap: React.FC<LiveBusMapProps> = ({ busId, route, bus }) => {
                 {busStatus === 'just_started' && <span className="inline-flex rounded-full bg-green-500/10 px-2.5 py-1 text-green-400">{getStatusLabel('just_started')}</span>}
                 {busStatus === 'en_route' && <span className="inline-flex rounded-full bg-[#E2231A]/10 px-2.5 py-1 text-[#ff6d66]">{getStatusLabel('en_route')}</span>}
                 {busStatus === 'reached_destination' && <span className="inline-flex rounded-full bg-green-500/10 px-2.5 py-1 text-green-400">{getStatusLabel('reached_destination')}</span>}
+                {!busStatus && <span className="inline-flex rounded-full bg-white/10 px-2.5 py-1 text-white">{t('livebusmap.waiting_location', 'Waiting for location...')}</span>}
               </span>
             </div>
             <div className="flex min-w-0 flex-col items-start rounded-xl bg-dark-secondary/20 p-3 md:bg-transparent md:p-0">
@@ -643,6 +655,14 @@ const LiveBusMap: React.FC<LiveBusMapProps> = ({ busId, route, bus }) => {
                 Tracking
               </span>
               <span className="break-words text-sm font-semibold text-white md:text-base">{busAddress || '-'}</span>
+            </div>
+            <div className="flex min-w-0 flex-col items-start rounded-xl bg-dark-secondary/20 p-3 text-left md:items-center md:bg-transparent md:p-0 md:text-center">
+              <span className="text-[#A0A0A0] text-xs flex items-center gap-1">Last update</span>
+              <span className="break-words text-sm font-semibold text-white md:text-base">{lastUpdateLabel}</span>
+            </div>
+            <div className="flex min-w-0 flex-col items-start rounded-xl bg-dark-secondary/20 p-3 text-left md:items-center md:bg-transparent md:p-0 md:text-center">
+              <span className="text-[#A0A0A0] text-xs flex items-center gap-1">Tracking status</span>
+              <span className="break-words text-sm font-semibold text-white md:text-base">{String(bus?.status || 'inactive').toUpperCase()}</span>
             </div>
           </div>
         </div>

@@ -75,16 +75,24 @@ class _MainScreenState extends State<MainScreen> {
   }
 
   Future<void> _restoreTrackingState() async {
+    final isOnline = await SessionService.isDriverOnline();
     final savedConfig = await SessionService.getBackgroundTrackingConfig();
     final running = await DriverBackgroundService.isRunning();
     if (!mounted) return;
     setState(() {
-      _updating = running || (savedConfig['enabled'] == true);
+      _online = isOnline;
+      _updating = isOnline && (running || (savedConfig['enabled'] == true));
       if (_updating) {
         _status = 'Background sharing is active.';
         _currentBusId = savedConfig['busId']?.toString();
+      } else {
+        _status = _online ? 'You are online.' : 'You are offline.';
       }
     });
+
+    if (!isOnline && (running || savedConfig['enabled'] == true)) {
+      await DriverBackgroundService.stopTracking();
+    }
   }
 
   Future<void> _showPermissionDialog({
@@ -261,7 +269,7 @@ class _MainScreenState extends State<MainScreen> {
     }
   }
 
-  void _startUpdates() async {
+  Future<void> _startUpdates() async {
     if (!_online) {
       setState(() {
         _status = 'You are offline. Go online to start updates.';
@@ -312,7 +320,7 @@ class _MainScreenState extends State<MainScreen> {
     }
   }
 
-  void _stopUpdates() async {
+  Future<void> _stopUpdates() async {
     await DriverBackgroundService.stopTracking();
     if (!mounted) return;
     setState(() {
@@ -335,13 +343,22 @@ class _MainScreenState extends State<MainScreen> {
     });
     final success =
         await ApiService.updateDriverStatus(userId: userId, online: value);
+    final effectiveOnline = value && success;
+    await SessionService.setDriverOnline(effectiveOnline);
     setState(() {
-      _online = value && success;
+      _online = effectiveOnline;
       _status = _online ? 'You are online.' : 'You are offline.';
       if (!success) _status = 'Failed to update status.';
       if (!_online) _updating = false;
     });
-    if (!_online) _stopUpdates();
+    if (!_online) {
+      await _stopUpdates();
+      return;
+    }
+
+    if (_online && !_updating) {
+      await _startUpdates();
+    }
   }
 
   @override

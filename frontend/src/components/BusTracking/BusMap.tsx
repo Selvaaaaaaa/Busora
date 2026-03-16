@@ -99,8 +99,7 @@ const BusMap: React.FC<BusMapProps> = ({ buses = [] }) => {
           const found = allLocations.find(
             (bus: any) =>
               String(bus.id) === String(id) ||
-              String(bus.bus_id) === String(id) ||
-              String(bus.busNumber) === String(id)
+              String(bus.bus_id) === String(id)
           );
           if (found?.latitude && found?.longitude) {
             nextFallbacks[id] = found;

@@ -20,6 +20,18 @@ class DriverBackgroundService {
   static final FlutterLocalNotificationsPlugin _notifications =
       FlutterLocalNotificationsPlugin();
 
+  static String _formatClockTime(DateTime utcTime) {
+    final local = utcTime.toLocal();
+    final hh = local.hour.toString().padLeft(2, '0');
+    final mm = local.minute.toString().padLeft(2, '0');
+    final ss = local.second.toString().padLeft(2, '0');
+    return '$hh:$mm:$ss';
+  }
+
+  static Future<void> _cancelTrackingNotification() async {
+    await _notifications.cancel(notificationId);
+  }
+
   static Future<void> initialize() async {
     const androidSettings =
         AndroidInitializationSettings('@mipmap/ic_launcher');
@@ -76,6 +88,48 @@ class DriverBackgroundService {
 
   static Future<bool> isRunning() => _service.isRunning();
 
+  static Future<void> restoreTrackingIfEnabled() async {
+    if (!await SessionService.hasActiveSession()) {
+      await SessionService.clearBackgroundTrackingConfig();
+      await _cancelTrackingNotification();
+      return;
+    }
+
+    if (!await SessionService.isDriverOnline()) {
+      await SessionService.clearBackgroundTrackingConfig();
+      await _cancelTrackingNotification();
+      return;
+    }
+
+    final savedConfig = await SessionService.getBackgroundTrackingConfig();
+    if (savedConfig['enabled'] != true) {
+      await _cancelTrackingNotification();
+      return;
+    }
+
+    final userId = savedConfig['userId']?.toString();
+    final busId = savedConfig['busId']?.toString();
+    final intervalSeconds = savedConfig['intervalSeconds'] as int? ?? 5;
+    if (userId == null || userId.isEmpty || busId == null || busId.isEmpty) {
+      await SessionService.clearBackgroundTrackingConfig();
+      await _cancelTrackingNotification();
+      return;
+    }
+
+    if (!await _service.isRunning()) {
+      await _service.startService();
+      await Future<void>.delayed(const Duration(milliseconds: 400));
+    }
+
+    final token = await SessionService.getToken();
+    _service.invoke('configureTracking', {
+      'userId': userId,
+      'busId': busId,
+      'token': token,
+      'intervalSeconds': intervalSeconds,
+    });
+  }
+
   static Future<void> startTracking({
     required String userId,
     required String busId,
@@ -106,7 +160,9 @@ class DriverBackgroundService {
     await SessionService.clearBackgroundTrackingConfig();
     if (await _service.isRunning()) {
       _service.invoke('stopTracking');
+      await Future<void>.delayed(const Duration(milliseconds: 300));
     }
+    await _cancelTrackingNotification();
   }
 
   @pragma('vm:entry-point')
@@ -137,14 +193,20 @@ class DriverBackgroundService {
       }
     }
 
-    Future<void> stopTrackingLoop({bool stopService = false}) async {
+    Future<void> stopTrackingLoop({
+      bool stopService = false,
+      bool showInactiveMessage = true,
+    }) async {
       await positionSubscription?.cancel();
       positionSubscription = null;
-      await updateForegroundNotification('Location sharing is inactive.');
+      if (showInactiveMessage) {
+        await updateForegroundNotification('Location sharing inactive.');
+      }
       service.invoke('trackingStatus', {
         'running': false,
       });
       if (stopService) {
+        await _cancelTrackingNotification();
         service.stopSelf();
       }
     }
@@ -152,6 +214,11 @@ class DriverBackgroundService {
     Future<void> sendPosition(Position position) async {
       if (currentUserId == null || currentBusId == null) {
         await updateForegroundNotification('Missing driver or bus assignment.');
+        return;
+      }
+
+      if (!await SessionService.isDriverOnline()) {
+        await stopTrackingLoop(stopService: true, showInactiveMessage: false);
         return;
       }
 
@@ -176,7 +243,14 @@ class DriverBackgroundService {
         );
 
         if (response.statusCode >= 200 && response.statusCode < 300) {
-          await updateForegroundNotification('Sharing location in background.');
+          final lastUpdate =
+              _formatClockTime(DateTime.fromMillisecondsSinceEpoch(
+            timestamp,
+            isUtc: true,
+          ));
+          await updateForegroundNotification(
+            'Location sharing active | Bus $currentBusId | Last: $lastUpdate',
+          );
           service.invoke('trackingStatus', {
             'running': true,
             'timestamp': timestamp,
@@ -214,7 +288,7 @@ class DriverBackgroundService {
     Future<void> startTrackingLoop() async {
       await positionSubscription?.cancel();
       await updateForegroundNotification(
-          'Starting background location sharing...');
+          'Location sharing active | Bus $currentBusId | Waiting GPS...');
 
       positionSubscription = LocationService.getLocationStream(
         intervalSeconds: intervalSeconds,
@@ -241,6 +315,13 @@ class DriverBackgroundService {
       currentBusId = event?['busId']?.toString();
       token = event?['token']?.toString();
       intervalSeconds = int.tryParse('${event?['intervalSeconds'] ?? 5}') ?? 5;
+      if (currentUserId == null ||
+          currentUserId!.isEmpty ||
+          currentBusId == null ||
+          currentBusId!.isEmpty) {
+        await stopTrackingLoop(stopService: true, showInactiveMessage: false);
+        return;
+      }
       await startTrackingLoop();
     });
 
@@ -249,14 +330,22 @@ class DriverBackgroundService {
     });
 
     final savedConfig = await SessionService.getBackgroundTrackingConfig();
-    if (savedConfig['enabled'] == true) {
+    final isOnline = await SessionService.isDriverOnline();
+    if (savedConfig['enabled'] == true && isOnline) {
       currentUserId = savedConfig['userId']?.toString();
       currentBusId = savedConfig['busId']?.toString();
       intervalSeconds = savedConfig['intervalSeconds'] as int? ?? 5;
       token = await SessionService.getToken();
-      await startTrackingLoop();
+      if (currentUserId != null &&
+          currentUserId!.isNotEmpty &&
+          currentBusId != null &&
+          currentBusId!.isNotEmpty) {
+        await startTrackingLoop();
+      } else {
+        await stopTrackingLoop(stopService: true, showInactiveMessage: false);
+      }
     } else {
-      await updateForegroundNotification('Location sharing is inactive.');
+      await stopTrackingLoop(stopService: true, showInactiveMessage: false);
     }
   }
 }

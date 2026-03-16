@@ -60,6 +60,25 @@ def _build_location_data(latitude: float, longitude: float, speed: float, timest
         loc_data['driver_id'] = driver_id
     return loc_data
 
+
+def _resolve_bus_doc_id(bus_identifier: str) -> Optional[str]:
+    candidate = str(bus_identifier or '').strip()
+    if not candidate:
+        return None
+
+    direct_ref = firestore_db.collection('buses').document(candidate)
+    if direct_ref.get().exists:
+        return candidate
+
+    for field in ('busNumber', 'number'):
+        matches = list(
+            firestore_db.collection('buses').where(field, '==', candidate).limit(1).stream()
+        )
+        if matches:
+            return matches[0].id
+
+    return None
+
 @router.post("/bus-locations-realtime/update")
 async def update_bus_location(data: LocationUpdateRequest):
     """
@@ -76,10 +95,19 @@ async def update_bus_location(data: LocationUpdateRequest):
         data.timestamp,
     )
 
-    bus_ref = firestore_db.collection('buses').document(data.bus_id)
-    bus_doc = bus_ref.get()
-    if not bus_doc.exists:
+    canonical_bus_id = _resolve_bus_doc_id(data.bus_id)
+    if canonical_bus_id is None:
         raise HTTPException(status_code=404, detail="Bus not found")
+
+    if canonical_bus_id != data.bus_id:
+        logger.warning(
+            "[BUS-LOCATION] canonicalized bus identifier raw=%s -> bus_id=%s",
+            data.bus_id,
+            canonical_bus_id,
+        )
+
+    bus_ref = firestore_db.collection('buses').document(canonical_bus_id)
+    bus_doc = bus_ref.get()
     bus = bus_doc.to_dict()
     assigned_driver = bus.get('driverId') or bus.get('driver_id')
     if not assigned_driver or assigned_driver != data.driver_id:
@@ -93,12 +121,12 @@ async def update_bus_location(data: LocationUpdateRequest):
         timestamp=data.timestamp,
         driver_id=data.driver_id,
     )
-    realtime_db.child('bus_locations').child(data.bus_id).set(loc_data)
-    logger.info("[BUS-LOCATION] stored update bus_id=%s", data.bus_id)
+    realtime_db.child('bus_locations').child(canonical_bus_id).set(loc_data)
+    logger.info("[BUS-LOCATION] stored update bus_id=%s", canonical_bus_id)
 
     # Broadcast to all websocket clients for this bus
     await manager.broadcast(
-        data.bus_id,
+        canonical_bus_id,
         {
             "latitude": data.latitude,
             "longitude": data.longitude,
@@ -106,7 +134,7 @@ async def update_bus_location(data: LocationUpdateRequest):
             "timestamp": loc_data["timestamp"]
         }
     )
-    return {"success": True, "bus_id": data.bus_id, "location": loc_data}
+    return {"success": True, "bus_id": canonical_bus_id, "location": loc_data}
 
 
 @router.post("/bus-location")
@@ -126,16 +154,27 @@ async def upsert_bus_location(data: BusLocationsUpsertRequest):
         data.speed,
         data.timestamp,
     )
+    canonical_bus_id = _resolve_bus_doc_id(data.bus_id)
+    if canonical_bus_id is None:
+        raise HTTPException(status_code=404, detail="Bus not found")
+
+    if canonical_bus_id != data.bus_id:
+        logger.warning(
+            "[BUS-LOCATION] canonicalized upsert identifier raw=%s -> bus_id=%s",
+            data.bus_id,
+            canonical_bus_id,
+        )
+
     loc_data = _build_location_data(
         latitude=data.latitude,
         longitude=data.longitude,
         speed=data.speed,
         timestamp=data.timestamp,
     )
-    realtime_db.child('bus_locations').child(data.bus_id).set(loc_data)
-    logger.info("[BUS-LOCATION] stored upsert bus_id=%s", data.bus_id)
+    realtime_db.child('bus_locations').child(canonical_bus_id).set(loc_data)
+    logger.info("[BUS-LOCATION] stored upsert bus_id=%s", canonical_bus_id)
     await manager.broadcast(
-        data.bus_id,
+        canonical_bus_id,
         {
             "latitude": data.latitude,
             "longitude": data.longitude,
@@ -143,7 +182,7 @@ async def upsert_bus_location(data: BusLocationsUpsertRequest):
             "timestamp": loc_data["timestamp"],
         }
     )
-    return {"success": True, "bus_id": data.bus_id, "location": loc_data}
+    return {"success": True, "bus_id": canonical_bus_id, "location": loc_data}
 
 
 @router.get("/bus-locations")

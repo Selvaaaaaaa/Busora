@@ -2,10 +2,12 @@
 from fastapi import APIRouter, WebSocket, WebSocketDisconnect
 from typing import Dict, List
 import json
-from app.firebase import realtime_db
+from app.firebase import realtime_db, firestore_db
 from datetime import datetime
+import logging
 
 router = APIRouter()
+logger = logging.getLogger(__name__)
 
 
 def _normalize_timestamp_millis(timestamp):
@@ -29,6 +31,25 @@ def _normalize_timestamp_millis(timestamp):
         return int(parsed.timestamp() * 1000)
     except ValueError:
         return int(datetime.utcnow().timestamp() * 1000)
+
+
+def _resolve_bus_doc_id(bus_identifier: str) -> str | None:
+    candidate = str(bus_identifier or '').strip()
+    if not candidate:
+        return None
+
+    direct_ref = firestore_db.collection('buses').document(candidate)
+    if direct_ref.get().exists:
+        return candidate
+
+    for field in ('busNumber', 'number'):
+        matches = list(
+            firestore_db.collection('buses').where(field, '==', candidate).limit(1).stream()
+        )
+        if matches:
+            return matches[0].id
+
+    return None
 
 class ConnectionManager:
     def __init__(self):
@@ -56,12 +77,24 @@ manager = ConnectionManager()
 
 @router.websocket("/ws/bus-location/{bus_id}")
 async def bus_location_ws(websocket: WebSocket, bus_id: str):
-    await manager.connect(bus_id, websocket)
-    print(f"[WS] Connected: bus_id={bus_id}")
+    canonical_bus_id = _resolve_bus_doc_id(bus_id)
+    if canonical_bus_id is None:
+        await websocket.close(code=1008)
+        return
+
+    if canonical_bus_id != bus_id:
+        logger.warning(
+            "[WS] canonicalized bus identifier raw=%s -> bus_id=%s",
+            bus_id,
+            canonical_bus_id,
+        )
+
+    await manager.connect(canonical_bus_id, websocket)
+    print(f"[WS] Connected: bus_id={canonical_bus_id}")
     try:
         while True:
             msg = await websocket.receive_text()
-            print(f"[WS] Received from {bus_id}: {msg}")
+            print(f"[WS] Received from {canonical_bus_id}: {msg}")
             try:
                 data = json.loads(msg)
                 # Validate required fields
@@ -71,7 +104,7 @@ async def bus_location_ws(websocket: WebSocket, bus_id: str):
                 driver_id = data.get('driver_id')
                 timestamp = _normalize_timestamp_millis(data.get('timestamp'))
                 if lat is None or lon is None or speed is None or driver_id is None:
-                    print(f"[WS] Invalid data from {bus_id}: {data}")
+                    print(f"[WS] Invalid data from {canonical_bus_id}: {data}")
                     continue  # skip invalid
                 # Update Firebase Realtime DB
                 loc_data = {
@@ -81,13 +114,13 @@ async def bus_location_ws(websocket: WebSocket, bus_id: str):
                     'speed': speed,
                     'timestamp': timestamp,
                 }
-                print(f"[WS] Updating Firebase for {bus_id}: {loc_data}")
-                realtime_db.child('bus_locations').child(bus_id).set(loc_data)
+                print(f"[WS] Updating Firebase for {canonical_bus_id}: {loc_data}")
+                realtime_db.child('bus_locations').child(canonical_bus_id).set(loc_data)
                 # Broadcast to all clients
-                await manager.broadcast(bus_id, loc_data)
+                await manager.broadcast(canonical_bus_id, loc_data)
             except Exception as e:
-                print(f"[WS] Error processing message for {bus_id}: {e}")
+                print(f"[WS] Error processing message for {canonical_bus_id}: {e}")
                 continue
     except WebSocketDisconnect:
-        print(f"[WS] Disconnected: bus_id={bus_id}")
-        manager.disconnect(bus_id, websocket)
+        print(f"[WS] Disconnected: bus_id={canonical_bus_id}")
+        manager.disconnect(canonical_bus_id, websocket)

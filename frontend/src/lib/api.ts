@@ -242,9 +242,7 @@ export const busLocationAPI = {
       const all = await busLocationAPI.getAllLocations();
       return (all || []).find((entry: any) =>
         String(entry?.bus_id) === String(busId) ||
-        String(entry?.id) === String(busId) ||
-        String(entry?.busId) === String(busId) ||
-        String(entry?.busNumber) === String(busId)
+        String(entry?.id) === String(busId)
       ) || null;
     }
   },
