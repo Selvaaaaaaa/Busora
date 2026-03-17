@@ -1,0 +1,11 @@
+Rename-Item : The process cannot access the file because it is being used by 
+another process.
+At line:1 char:246
++ ... og } else { Rename-Item -Path 'flutter_app' -NewName 'user_app' -Erro ...
++                 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : WriteError: (P:\CodeVerse\Pr...ora\flutter_app:S 
+   tring) [Rename-Item], IOException
+    + FullyQualifiedErrorId : RenameItemIOError,Microsoft.PowerShell.Commands. 
+   RenameItemCommand
+ 
+

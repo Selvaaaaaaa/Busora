@@ -1,0 +1,12 @@
+{
+  "@@locale": "en",
+  "appTitle": "Busora",
+  "dashboard": "Dashboard",
+  "tracking": "Tracking",
+  "notifications": "Notifications",
+  "fleet": "Fleet",
+  "admin": "Admin",
+  "login": "Login",
+  "register": "Register",
+  "resetPassword": "Reset Password"
+}

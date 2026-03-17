@@ -1,0 +1,12 @@
+{
+  "@@locale": "ta",
+  "appTitle": "புசோரா",
+  "dashboard": "டாஷ்போர்டு",
+  "tracking": "பஸ் கண்காணிப்பு",
+  "notifications": "அறிவிப்புகள்",
+  "fleet": "படை",
+  "admin": "நிர்வாகம்",
+  "login": "உள்நுழைவு",
+  "register": "பதிவு",
+  "resetPassword": "கடவுச்சொல்லை மாற்று"
+}

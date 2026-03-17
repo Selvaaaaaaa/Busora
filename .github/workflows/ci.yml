@@ -10,6 +10,10 @@ on:
         description: 'Force driver app build & release'
         type: boolean
         default: true
+      force_user_build:
+        description: 'Force user app build & release'
+        type: boolean
+        default: true
 
 jobs:
   # =======================
@@ -171,3 +175,172 @@ jobs:
             Automated release from CI.
             Commit: ${{ github.sha }}
           files: app-release.apk
+
+  # =======================
+  # User App (Flutter)
+  # =======================
+  user_app:
+    name: User App CI (Flutter)
+    runs-on: ubuntu-latest
+    outputs:
+      changed: ${{ steps.filter.outputs.user_app }}
+      app_dir: ${{ steps.detect.outputs.app_dir }}
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Detect app folder
+        id: detect
+        run: |
+          if [ -d user_app ]; then
+            echo "app_dir=user_app" >> "$GITHUB_OUTPUT"
+          elif [ -d flutter_app ]; then
+            echo "app_dir=flutter_app" >> "$GITHUB_OUTPUT"
+          else
+            echo "Neither user_app nor flutter_app directory exists"
+            exit 1
+          fi
+
+      - name: Check for user app changes
+        uses: dorny/paths-filter@v3
+        id: filter
+        with:
+          filters: |
+            user_app:
+              - 'user_app/**'
+              - 'flutter_app/**'
+
+      - name: Resolve API URL settings
+        id: env
+        if: steps.filter.outputs.user_app == 'true' || github.event_name == 'workflow_dispatch'
+        run: |
+          API_BASE_URL="${{ secrets.USER_APP_API_BASE_URL }}"
+          if [ -z "$API_BASE_URL" ]; then
+            API_BASE_URL="${{ secrets.API_BASE_URL }}"
+          fi
+          WS_BASE_URL="${{ secrets.USER_APP_WS_BASE_URL }}"
+
+          if [ -z "$API_BASE_URL" ]; then
+            API_BASE_URL="http://127.0.0.1:8000/api"
+            echo "No USER_APP_API_BASE_URL/API_BASE_URL secret found; falling back to $API_BASE_URL"
+          fi
+
+          echo "api_base_url=$API_BASE_URL" >> "$GITHUB_OUTPUT"
+          echo "ws_base_url=$WS_BASE_URL" >> "$GITHUB_OUTPUT"
+
+      - name: Setup Flutter
+        if: steps.filter.outputs.user_app == 'true' || github.event_name == 'workflow_dispatch'
+        uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+
+      - name: Setup Java (Temurin 21)
+        if: steps.filter.outputs.user_app == 'true' || github.event_name == 'workflow_dispatch'
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+          cache: gradle
+
+      - name: Install dependencies
+        if: steps.filter.outputs.user_app == 'true' || github.event_name == 'workflow_dispatch'
+        working-directory: ${{ steps.detect.outputs.app_dir }}
+        run: flutter pub get
+
+      - name: Static analysis
+        if: steps.filter.outputs.user_app == 'true' || github.event_name == 'workflow_dispatch'
+        working-directory: ${{ steps.detect.outputs.app_dir }}
+        run: flutter analyze
+
+      - name: Build APK (release)
+        if: steps.filter.outputs.user_app == 'true' || github.event_name == 'workflow_dispatch'
+        working-directory: ${{ steps.detect.outputs.app_dir }}
+        run: |
+          flutter build apk --release \
+            --dart-define=API_BASE_URL=${{ steps.env.outputs.api_base_url }} \
+            --dart-define=WS_BASE_URL=${{ steps.env.outputs.ws_base_url }}
+
+      - name: Build web (release)
+        if: steps.filter.outputs.user_app == 'true' || github.event_name == 'workflow_dispatch'
+        working-directory: ${{ steps.detect.outputs.app_dir }}
+        run: |
+          flutter build web --release \
+            --dart-define=API_BASE_URL=${{ steps.env.outputs.api_base_url }} \
+            --dart-define=WS_BASE_URL=${{ steps.env.outputs.ws_base_url }}
+
+      - name: Archive web bundle
+        if: steps.filter.outputs.user_app == 'true' || github.event_name == 'workflow_dispatch'
+        run: |
+          cd ${{ steps.detect.outputs.app_dir }}/build/web
+          zip -r ../../../user-app-web.zip .
+
+      - name: Upload user app APK artifact
+        if: steps.filter.outputs.user_app == 'true' || github.event_name == 'workflow_dispatch'
+        uses: actions/upload-artifact@v4
+        with:
+          name: user-app-release-apk
+          path: ${{ steps.detect.outputs.app_dir }}/build/app/outputs/flutter-apk/app-release.apk
+
+      - name: Upload user app web artifact
+        if: steps.filter.outputs.user_app == 'true' || github.event_name == 'workflow_dispatch'
+        uses: actions/upload-artifact@v4
+        with:
+          name: user-app-web-build
+          path: user-app-web.zip
+
+  # =======================
+  # Release User App
+  # =======================
+  release_user_app:
+    name: Release User App
+    needs: user_app
+    if: (github.event_name == 'push' && github.ref == 'refs/heads/main' && needs.user_app.outputs.changed == 'true') || github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Download user app APK artifact
+        uses: actions/download-artifact@v4
+        with:
+          name: user-app-release-apk
+
+      - name: Download user app web artifact
+        uses: actions/download-artifact@v4
+        with:
+          name: user-app-web-build
+
+      - name: Detect app folder
+        id: detect
+        run: |
+          if [ -d user_app ]; then
+            echo "app_dir=user_app" >> "$GITHUB_OUTPUT"
+          elif [ -d flutter_app ]; then
+            echo "app_dir=flutter_app" >> "$GITHUB_OUTPUT"
+          else
+            echo "Neither user_app nor flutter_app directory exists"
+            exit 1
+          fi
+
+      - name: Get version from pubspec
+        id: version
+        run: |
+          VERSION=$(grep '^version:' ${{ steps.detect.outputs.app_dir }}/pubspec.yaml | sed 's/version: //')
+          echo "version=$VERSION" >> "$GITHUB_OUTPUT"
+
+      - name: Create User App GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: user-app-v${{ steps.version.outputs.version }}-${{ github.run_number }}
+          name: User App v${{ steps.version.outputs.version }} (Build ${{ github.run_number }})
+          body: |
+            Automated user app release from CI.
+            Commit: ${{ github.sha }}
+            API base URL source: USER_APP_API_BASE_URL secret
+          files: |
+            app-release.apk
+            user-app-web.zip
