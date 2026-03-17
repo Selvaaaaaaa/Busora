@@ -41,8 +41,8 @@ dependencies:
   web_socket_channel: ^3.0.3
   shared_preferences: ^2.5.3
   flutter_secure_storage: ^9.2.4
-  google_maps_flutter: ^2.12.3
-  google_maps_flutter_web: ^0.5.14+2
+  flutter_map: ^8.2.2
+  latlong2: ^0.9.1
   google_fonts: ^6.3.2
   cookie_jar: ^4.0.8
   dio_cookie_manager: ^3.3.0

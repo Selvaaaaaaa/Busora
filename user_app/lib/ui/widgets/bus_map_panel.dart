@@ -1,8 +1,7 @@
-import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
-import 'package:google_maps_flutter/google_maps_flutter.dart';
+import 'package:flutter_map/flutter_map.dart';
+import 'package:latlong2/latlong.dart';
 
-import '../../config/app_config.dart';
 import '../../models/bus_location.dart';
 import 'section_card.dart';
 
@@ -20,7 +19,6 @@ class BusMapPanel extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final showFallback = kIsWeb && !AppConfig.enableWebGoogleMaps;
     final validLocations = locations
         .where(
           (location) =>
@@ -43,45 +41,6 @@ class BusMapPanel extends StatelessWidget {
       );
     }
 
-    if (showFallback) {
-      return SectionCard(
-        child: SizedBox(
-          height: height,
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: <Widget>[
-              Text(
-                'Map preview fallback',
-                style: Theme.of(context).textTheme.titleMedium,
-              ),
-              const SizedBox(height: 12),
-              Expanded(
-                child: ListView.separated(
-                  itemCount: validLocations.length,
-                  separatorBuilder: (_, index) => const Divider(height: 1),
-                  itemBuilder: (context, index) {
-                    final location = validLocations[index];
-                    return ListTile(
-                      leading: Icon(
-                        location.busId == selectedBusId
-                            ? Icons.location_on_rounded
-                            : Icons.location_searching_rounded,
-                      ),
-                      title: Text(location.busId),
-                      subtitle: Text(
-                        '${location.latitude.toStringAsFixed(5)}, ${location.longitude.toStringAsFixed(5)}',
-                      ),
-                      trailing: Text(location.isFresh ? 'Active' : 'Inactive'),
-                    );
-                  },
-                ),
-              ),
-            ],
-          ),
-        ),
-      );
-    }
-
     final highlighted = validLocations.firstWhere(
       (location) => location.busId == selectedBusId,
       orElse: () => validLocations.first,
@@ -91,28 +50,58 @@ class BusMapPanel extends StatelessWidget {
       padding: const EdgeInsets.all(8),
       child: SizedBox(
         height: height,
-        child: GoogleMap(
-          initialCameraPosition: CameraPosition(
-            target: LatLng(highlighted.latitude, highlighted.longitude),
-            zoom: 13,
+        child: FlutterMap(
+          options: MapOptions(
+            initialCenter: LatLng(highlighted.latitude, highlighted.longitude),
+            initialZoom: 13,
           ),
-          markers: validLocations
-              .map(
-                (location) => Marker(
-                  markerId: MarkerId(location.busId),
-                  position: LatLng(location.latitude, location.longitude),
-                  infoWindow: InfoWindow(
-                    title: location.busId,
-                    snippet: location.isFresh ? 'Active' : 'Inactive',
-                  ),
-                  icon: BitmapDescriptor.defaultMarkerWithHue(
-                    location.isFresh
-                        ? BitmapDescriptor.hueGreen
-                        : BitmapDescriptor.hueOrange,
-                  ),
-                ),
-              )
-              .toSet(),
+          children: <Widget>[
+            TileLayer(
+              urlTemplate: 'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
+              userAgentPackageName: 'com.busora.user_app',
+            ),
+            MarkerLayer(
+              markers: validLocations
+                  .map(
+                    (location) => Marker(
+                      width: 120,
+                      height: 48,
+                      point: LatLng(location.latitude, location.longitude),
+                      child: Column(
+                        mainAxisSize: MainAxisSize.min,
+                        children: <Widget>[
+                          Icon(
+                            Icons.location_on_rounded,
+                            size: 28,
+                            color: location.isFresh
+                                ? Colors.green.shade600
+                                : Colors.orange.shade700,
+                          ),
+                          Container(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 6,
+                              vertical: 2,
+                            ),
+                            decoration: BoxDecoration(
+                              color: Colors.black.withValues(alpha: 0.72),
+                              borderRadius: BorderRadius.circular(6),
+                            ),
+                            child: Text(
+                              location.busId,
+                              style: const TextStyle(
+                                color: Colors.white,
+                                fontSize: 10,
+                              ),
+                              overflow: TextOverflow.ellipsis,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  )
+                  .toList(growable: false),
+            ),
+          ],
         ),
       ),
     );

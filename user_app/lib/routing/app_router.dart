@@ -5,6 +5,7 @@ import '../state/app_providers.dart';
 import '../ui/screens/auth/login_screen.dart';
 import '../ui/screens/auth/register_screen.dart';
 import '../ui/screens/auth/reset_password_screen.dart';
+import '../ui/screens/account/account_screen.dart';
 import '../ui/screens/dashboard/admin_dashboard_screen.dart';
 import '../ui/screens/dashboard/dashboard_screen.dart';
 import '../ui/screens/dashboard/fleet_screen.dart';
@@ -70,6 +71,10 @@ final appRouterProvider = Provider<GoRouter>((Ref ref) {
           GoRoute(
             path: '/notifications',
             builder: (context, state) => const NotificationsScreen(),
+          ),
+          GoRoute(
+            path: '/account',
+            builder: (context, state) => const AccountScreen(),
           ),
           GoRoute(
             path: '/admin',

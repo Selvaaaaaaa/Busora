@@ -1,6 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../networking/dio_client.dart';
+import '../repositories/account_repository.dart';
 import '../networking/request_coordinator.dart';
 import '../repositories/admin_repository.dart';
 import '../repositories/auth_repository.dart';
@@ -10,6 +11,7 @@ import '../repositories/notification_repository.dart';
 import '../repositories/route_repository.dart';
 import '../repositories/token_storage.dart';
 import '../repositories/tracking_repository.dart';
+import 'account_controller.dart';
 import 'auth_controller.dart';
 import 'notifications_controller.dart';
 import 'tracking_controller.dart';
@@ -28,6 +30,13 @@ final apiClientProvider = Provider<ApiClient>((Ref ref) {
 
 final authRepositoryProvider = Provider<AuthRepository>((Ref ref) {
   return AuthRepository(
+    client: ref.watch(apiClientProvider),
+    storage: ref.watch(tokenStorageProvider),
+  );
+});
+
+final accountRepositoryProvider = Provider<AccountRepository>((Ref ref) {
+  return AccountRepository(
     client: ref.watch(apiClientProvider),
     storage: ref.watch(tokenStorageProvider),
   );
@@ -85,6 +94,16 @@ final trackingControllerProvider = ChangeNotifierProvider<TrackingController>((
     busRepository: ref.watch(busRepositoryProvider),
     routeRepository: ref.watch(routeRepositoryProvider),
     trackingRepository: ref.watch(trackingRepositoryProvider),
+  );
+  ref.onDispose(controller.dispose);
+  return controller;
+});
+
+final accountControllerProvider = ChangeNotifierProvider<AccountController>((
+  Ref ref,
+) {
+  final controller = AccountController(
+    repository: ref.watch(accountRepositoryProvider),
   );
   ref.onDispose(controller.dispose);
   return controller;

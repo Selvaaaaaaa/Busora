@@ -66,6 +66,11 @@ class TokenStorage {
     return User.fromJson(jsonDecode(jsonText) as Map<String, dynamic>);
   }
 
+  Future<void> writeUser(User user) async {
+    final prefs = await _prefs;
+    await prefs.setString(_userKey, jsonEncode(user.toJson()));
+  }
+
   Future<void> clear() async {
     if (kIsWeb) {
       final prefs = await _prefs;

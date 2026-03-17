@@ -29,6 +29,20 @@ class _NotificationsScreenState extends ConsumerState<NotificationsScreen> {
         .load(userType: user.role, userId: user.id);
   }
 
+  Future<void> _deleteNotification(String notificationId) async {
+    final user = ref.read(authControllerProvider).user;
+    if (user == null) {
+      return;
+    }
+    await ref
+        .read(notificationsControllerProvider)
+        .delete(
+          userType: user.role,
+          userId: user.id,
+          notificationId: notificationId,
+        );
+  }
+
   @override
   Widget build(BuildContext context) {
     final controller = ref.watch(notificationsControllerProvider);
@@ -47,6 +61,7 @@ class _NotificationsScreenState extends ConsumerState<NotificationsScreen> {
                 ).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w700),
               ),
               const Spacer(),
+              TextButton(onPressed: _load, child: const Text('Refresh')),
               TextButton(
                 onPressed: user == null
                     ? null
@@ -60,6 +75,14 @@ class _NotificationsScreenState extends ConsumerState<NotificationsScreen> {
           const SizedBox(height: 12),
           if (controller.loading)
             const Center(child: CircularProgressIndicator())
+          else if (controller.error != null)
+            Padding(
+              padding: const EdgeInsets.symmetric(vertical: 24),
+              child: Text(
+                controller.error!,
+                style: TextStyle(color: Theme.of(context).colorScheme.error),
+              ),
+            )
           else if (controller.notifications.isEmpty)
             const Padding(
               padding: EdgeInsets.symmetric(vertical: 24),
@@ -86,6 +109,9 @@ class _NotificationsScreenState extends ConsumerState<NotificationsScreen> {
                             userId: user.id,
                             notificationId: notification.id,
                           ),
+                onLongPress: user == null
+                    ? null
+                    : () => _deleteNotification(notification.id),
               ),
         ],
       ),

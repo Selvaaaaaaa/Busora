@@ -7,7 +7,7 @@ Flutter rebuild of the Busora React frontend for Android, iOS, and Flutter Web. 
 - Riverpod for app state and controllers
 - Dio with interceptors for auth and metrics
 - `web_socket_channel` for live bus updates
-- `google_maps_flutter` on mobile and optional web support via `google_maps_flutter_web`
+- `flutter_map` + OpenStreetMap tiles for mobile and web map rendering
 - `shared_preferences` plus `flutter_secure_storage` for persisted session data
 - `go_router` for navigation
 - `flutter_localizations` and `intl` for localization scaffolding
@@ -49,20 +49,9 @@ Optional runtime flags:
 --dart-define=WS_BASE_URL=ws://127.0.0.1:8000
 --dart-define=TRACKING_DEBUG=true
 --dart-define=BUS_ACTIVE_THRESHOLD_MS=60000
---dart-define=ENABLE_WEB_GOOGLE_MAPS=true
 ```
 
-## Google Maps setup (mobile)
-
-Set a Google Maps API key for Android and iOS.
-
-- Android:
-	- Build uses `MAPS_API_KEY` from Gradle property or environment variable.
-	- Example (PowerShell): `$env:MAPS_API_KEY="your_key"`
-- iOS:
-	- Set `MAPS_API_KEY` in `ios/Flutter/Debug.xcconfig` and `ios/Flutter/Release.xcconfig`.
-
-Without a valid key, native map tiles may fail to render.
+Map provider is OpenStreetMap via `flutter_map`; no Google Maps API key is required.
 
 ## Notes
 

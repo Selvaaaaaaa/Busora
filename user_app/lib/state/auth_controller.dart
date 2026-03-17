@@ -90,6 +90,11 @@ class AuthController extends ChangeNotifier {
     notifyListeners();
   }
 
+  void setUser(User user) {
+    _user = user;
+    notifyListeners();
+  }
+
   Future<void> _runAuthAction(Future<AuthSession> Function() action) async {
     _loading = true;
     _errorMessage = null;

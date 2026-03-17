@@ -78,6 +78,39 @@ def mark_notification_read(
     notif_ref.update({"isRead": True})
     return {"success": True}
 
+
+@router.post("/list")
+def list_notifications(
+    user_type: str = Body(..., embed=True),
+    user_id: str = Body(..., embed=True)
+):
+    """
+    List notifications for a user.
+    Args:
+        user_type (str): User type.
+        user_id (str): User ID.
+    Returns:
+        dict: Notifications array sorted by newest first.
+    """
+    notifs_ref = realtime_db.child(f'notifications/{user_type}/{user_id}')
+    notifs = notifs_ref.get() or {}
+
+    if isinstance(notifs, dict):
+        items = list(notifs.values())
+    elif isinstance(notifs, list):
+        items = [entry for entry in notifs if isinstance(entry, dict)]
+    else:
+        items = []
+
+    def sort_key(entry: dict):
+        created = entry.get('createdAt') or ''
+        if isinstance(created, str):
+            return created
+        return ''
+
+    items.sort(key=sort_key, reverse=True)
+    return {"success": True, "notifications": items}
+
 @router.post("/mark-all-read")
 def mark_all_notifications_read(
     user_type: str = Body(..., embed=True),

@@ -19,11 +19,6 @@ class AppConfig {
     defaultValue: 60000,
   );
 
-  static const bool enableWebGoogleMaps = bool.fromEnvironment(
-    'ENABLE_WEB_GOOGLE_MAPS',
-    defaultValue: false,
-  );
-
   static String get normalizedApiBaseUrl =>
       apiBaseUrl.replaceAll(RegExp(r'/+$'), '');
 

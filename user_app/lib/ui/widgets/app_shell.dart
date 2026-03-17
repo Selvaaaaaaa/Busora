@@ -36,6 +36,11 @@ class AppShell extends ConsumerWidget {
         icon: Icons.notifications_active_rounded,
         route: '/notifications',
       ),
+      const _NavItem(
+        label: 'Account',
+        icon: Icons.manage_accounts_rounded,
+        route: '/account',
+      ),
       if (isAdmin)
         const _NavItem(
           label: 'Admin',
