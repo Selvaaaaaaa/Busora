@@ -1,6 +1,6 @@
 // BusTrackingDashboard.tsx
 // New dashboard layout as per requirements
-import React, { useState, useEffect } from 'react';
+import React, { useCallback, useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { motion } from 'framer-motion';
 import {
@@ -119,6 +119,27 @@ function getBusDisplayLabel(bus?: { busNumber?: string; number?: string } | null
   return bus?.busNumber?.trim() || bus?.number?.trim() || '-';
 }
 
+function useIsMobile(breakpointPx = 768): boolean {
+  const [isMobile, setIsMobile] = useState(() => {
+    if (typeof window === 'undefined') {
+      return false;
+    }
+    return window.innerWidth < breakpointPx;
+  });
+
+  useEffect(() => {
+    if (typeof window === 'undefined') {
+      return;
+    }
+    const onResize = () => setIsMobile(window.innerWidth < breakpointPx);
+    window.addEventListener('resize', onResize);
+    onResize();
+    return () => window.removeEventListener('resize', onResize);
+  }, [breakpointPx]);
+
+  return isMobile;
+}
+
 const BusTrackingDashboard: React.FC = () => {
   const { t } = useTranslation();
   const TRACKING_DEBUG = import.meta.env.VITE_TRACKING_DEBUG === 'true';
@@ -134,29 +155,60 @@ const BusTrackingDashboard: React.FC = () => {
   const [followSelectedBus, setFollowSelectedBus] = useState(true);
   const [realtimeLocationsByBusId, setRealtimeLocationsByBusId] = useState<Record<string, RealtimeLocation>>({});
   const [heartbeatNowMs, setHeartbeatNowMs] = useState(() => Date.now());
+  const isMobile = useIsMobile();
+  const selectedBusForWs = buses.find((bus) => String(bus.id) === String(selectedBusId));
+  const liveBusLocation = useBusLocationWebSocket(selectedBusId, WS_BASE_URL, {
+    busNumber: getBusDisplayLabel(selectedBusForWs),
+  });
+
+  const fetchDashboardData = useCallback(async (forceRefresh = false) => {
+    setLoading(true);
+    try {
+      const [busList, routeList, driverList] = await Promise.all([
+        busAPI.getBuses({ forceRefresh, maxResults: 50 }),
+        routeAPI.getRoutes({ forceRefresh, maxResults: 50 }),
+        userAPI.getDrivers(),
+      ]);
+      setBuses(busList);
+      setRoutes(routeList);
+      setDrivers(driverList);
+    } finally {
+      setLoading(false);
+    }
+  }, []);
 
 
   // Fetch buses and routes
   useEffect(() => {
-    setLoading(true);
-    Promise.all([
-      busAPI.getBuses(),
-      routeAPI.getRoutes(),
-      userAPI.getDrivers(),
-    ]).then(([busList, routeList, driverList]) => {
-      setBuses(busList);
-      setRoutes(routeList);
-      setDrivers(driverList);
-      // No auto-select
-    }).finally(() => setLoading(false));
-  }, []);
+    fetchDashboardData(false);
+  }, [fetchDashboardData]);
 
   useEffect(() => {
     let cancelled = false;
+    let timer: ReturnType<typeof setTimeout> | null = null;
+    let failureCount = 0;
+    const baseDelayMs = 30000;
+    const maxDelayMs = 60000;
+    const websocketHasSelectedBusLocation = Boolean(selectedBusId && liveBusLocation?.latitude && liveBusLocation?.longitude);
+
+    const candidateBusIds = websocketHasSelectedBusLocation
+      ? []
+      : buses
+        .map((bus) => String(bus.id || '').trim())
+        .filter(Boolean)
+        .slice(0, 50);
 
     const fetchRealtimeLocations = async (): Promise<void> => {
+      if (candidateBusIds.length === 0) {
+        timer = setTimeout(fetchRealtimeLocations, baseDelayMs);
+        return;
+      }
+
       try {
-        const locations = await busLocationAPI.getAllLocations();
+        const locations = await busLocationAPI.getAllLocations({
+          maxResults: candidateBusIds.length,
+          busIds: candidateBusIds,
+        });
         if (cancelled) {
           return;
         }
@@ -167,22 +219,45 @@ const BusTrackingDashboard: React.FC = () => {
           }
           return acc;
         }, {});
-        setRealtimeLocationsByBusId(nextLocations);
+        setRealtimeLocationsByBusId((prev) => ({ ...prev, ...nextLocations }));
+        failureCount = 0;
       } catch {
+        failureCount += 1;
+      } finally {
         if (!cancelled) {
-          setRealtimeLocationsByBusId({});
+          const jitter = Math.floor(Math.random() * 500);
+          const nextDelay = Math.min(maxDelayMs, baseDelayMs * Math.pow(2, Math.min(failureCount, 3))) + jitter;
+          timer = setTimeout(fetchRealtimeLocations, nextDelay);
         }
       }
     };
 
     fetchRealtimeLocations();
-    const interval = setInterval(fetchRealtimeLocations, 10000);
 
     return () => {
       cancelled = true;
-      clearInterval(interval);
+      if (timer) {
+        clearTimeout(timer);
+      }
     };
-  }, []);
+  }, [buses, liveBusLocation?.latitude, liveBusLocation?.longitude, selectedBusId]);
+
+  useEffect(() => {
+    if (!selectedBusId || !liveBusLocation?.latitude || !liveBusLocation?.longitude) {
+      return;
+    }
+    setRealtimeLocationsByBusId((prev) => ({
+      ...prev,
+      [String(selectedBusId)]: {
+        bus_id: String(selectedBusId),
+        id: String(selectedBusId),
+        latitude: liveBusLocation.latitude,
+        longitude: liveBusLocation.longitude,
+        speed: liveBusLocation.speed,
+        timestamp: liveBusLocation.timestamp,
+      },
+    }));
+  }, [liveBusLocation?.latitude, liveBusLocation?.longitude, liveBusLocation?.speed, liveBusLocation?.timestamp, selectedBusId]);
 
   useEffect(() => {
     const interval = setInterval(() => setHeartbeatNowMs(Date.now()), 5000);
@@ -277,12 +352,6 @@ const BusTrackingDashboard: React.FC = () => {
   const etaCardData = useEtaCardData(selectedBus, selectedRoute);
 
 
-  // Use reusable hook for live bus location
-  const wsUrlBase = WS_BASE_URL;
-  const liveBusLocation = useBusLocationWebSocket(selectedBusId, wsUrlBase, {
-    busNumber: getBusDisplayLabel(selectedBus),
-  });
-
   // --- Offline cache logic ---
   const CACHE_KEY = `bustracking_last_location_${selectedBusId}`;
   // Save to cache whenever liveBusLocation updates (and online)
@@ -365,16 +434,7 @@ const BusTrackingDashboard: React.FC = () => {
             </div>
             <button
               className="flex min-h-[44px] w-full items-center justify-center rounded-xl bg-[#E2231A] px-4 py-3 text-sm text-white transition-colors hover:bg-[#CC1F17] md:w-auto"
-              onClick={() => {
-                setLoading(true);
-                Promise.all([
-                  busAPI.getBuses(),
-                  routeAPI.getRoutes(),
-                ]).then(([busList, routeList]) => {
-                  setBuses(busList);
-                  setRoutes(routeList);
-                }).finally(() => setLoading(false));
-              }}
+              onClick={() => fetchDashboardData(true)}
               disabled={loading}
             >
               <RefreshCw className={`w-4 h-4 mr-2 ${loading ? 'animate-spin' : ''}`} />
@@ -440,27 +500,28 @@ const BusTrackingDashboard: React.FC = () => {
                   </div>
                 ) : (
                   <>
-                    {/* Desktop Map */}
-                    <div className="hidden md:block h-full w-full">
-                      <LiveBusMap
-                        key={`live-${selectedBus?.id || selectedBusId}`}
-                        busId={selectedBus?.id || selectedBusId}
-                        route={selectedRoute || undefined}
-                        bus={selectedBus || undefined}
-                        followSelectedBus={followSelectedBus}
-                      />
-                    </div>
-                    {/* Mobile Map */}
-                    <div className="block md:hidden h-full w-full">
-                      <MobileBusMap
-                        key={`mobile-${selectedBus?.id || selectedBusId}`}
-                        busId={selectedBus?.id || selectedBusId}
-                        route={selectedRoute || undefined}
-                        bus={selectedBus || undefined}
-                        defaultZoom={12}
-                        followSelectedBus={followSelectedBus}
-                      />
-                    </div>
+                    {isMobile ? (
+                      <div className="h-full w-full">
+                        <MobileBusMap
+                          key={`mobile-${selectedBus?.id || selectedBusId}`}
+                          busId={selectedBus?.id || selectedBusId}
+                          route={selectedRoute || undefined}
+                          bus={selectedBus || undefined}
+                          defaultZoom={12}
+                          followSelectedBus={followSelectedBus}
+                        />
+                      </div>
+                    ) : (
+                      <div className="h-full w-full">
+                        <LiveBusMap
+                          key={`live-${selectedBus?.id || selectedBusId}`}
+                          busId={selectedBus?.id || selectedBusId}
+                          route={selectedRoute || undefined}
+                          bus={selectedBus || undefined}
+                          followSelectedBus={followSelectedBus}
+                        />
+                      </div>
+                    )}
                   </>
                 )}
               </div>

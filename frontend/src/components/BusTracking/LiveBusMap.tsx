@@ -266,7 +266,10 @@ const LiveBusMap: React.FC<LiveBusMapProps> = ({
     }
 
     let cancelled = false;
-    let timer: ReturnType<typeof setInterval> | null = null;
+    let timer: ReturnType<typeof setTimeout> | null = null;
+    let failures = 0;
+    const baseDelayMs = FALLBACK_POLL_INTERVAL_MS;
+    const maxDelayMs = 30000;
     const fetchFallback = async (): Promise<void> => {
       try {
         setFallbackFetchAttempted(true);
@@ -289,17 +292,24 @@ const LiveBusMap: React.FC<LiveBusMapProps> = ({
         if (busLoc?.latitude && busLoc?.longitude) {
           setFallbackLocation(busLoc);
         }
+        failures = 0;
       } catch {
         // Ignore fallback failures.
+        failures += 1;
+      } finally {
+        if (!cancelled) {
+          const jitter = Math.floor(Math.random() * 300);
+          const delay = Math.min(maxDelayMs, baseDelayMs * Math.pow(2, Math.min(failures, 3))) + jitter;
+          timer = setTimeout(fetchFallback, delay);
+        }
       }
     };
 
     fetchFallback();
-    timer = setInterval(fetchFallback, FALLBACK_POLL_INTERVAL_MS);
     return () => {
       cancelled = true;
       if (timer) {
-        clearInterval(timer);
+        clearTimeout(timer);
       }
     };
   }, [busId, wsFailed]);

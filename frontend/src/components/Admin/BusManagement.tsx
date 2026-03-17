@@ -27,7 +27,7 @@ const BusManagement: React.FC = () => {
   useEffect(() => {
     fetchBuses();
     userAPI.getDrivers().then(setDrivers);
-    routeAPI.getRoutes().then(setRoutes);
+    routeAPI.getRoutes({ maxResults: 100 }).then(setRoutes);
   }, []);
 
 
@@ -197,7 +197,7 @@ const BusManagement: React.FC = () => {
         speed_limit: '',
       });
       // Refresh routes list
-      const updatedRoutes = await routeAPI.getRoutes();
+      const updatedRoutes = await routeAPI.getRoutes({ forceRefresh: true, maxResults: 100 });
       setRoutes(updatedRoutes);
     } catch {
       alert('Failed to add route.');

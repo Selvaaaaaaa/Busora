@@ -1,4 +1,4 @@
-from fastapi import APIRouter, HTTPException, Body, Depends
+from fastapi import APIRouter, HTTPException, Body, Depends, Query
 from app.firebase import realtime_db, firestore_db
 from pydantic import BaseModel
 from typing import Optional
@@ -186,11 +186,11 @@ async def upsert_bus_location(data: BusLocationsUpsertRequest):
 
 
 @router.get("/bus-locations")
-def get_bus_locations():
+def get_bus_locations(limit: int = Query(default=100, ge=1, le=500), offset: int = Query(default=0, ge=0)):
     """Return last-known location for all buses."""
     locations_data = realtime_db.child('bus_locations').get() or {}
     buses = []
-    for bus_id, loc in locations_data.items():
+    for bus_id, loc in sorted(locations_data.items(), key=lambda item: item[0]):
         buses.append(
             {
                 "bus_id": bus_id,
@@ -202,7 +202,7 @@ def get_bus_locations():
                 "id": bus_id,
             }
         )
-    return buses
+    return buses[offset:offset + limit]
 
 
 @router.get("/bus-locations/{bus_id}")

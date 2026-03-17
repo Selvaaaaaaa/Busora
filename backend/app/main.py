@@ -168,6 +168,16 @@ app.include_router(sms_webhook.router, prefix="/api", tags=["sms-webhook"])
 # ---------------------------------------------------------------------
 # Utility: Dashboard analytics
 # ---------------------------------------------------------------------
+def _count_query(query) -> int:
+    try:
+        snapshot = query.count().get()
+        if snapshot:
+            return int(snapshot[0][0].value)
+    except Exception:
+        pass
+    return sum(1 for _ in query.stream())
+
+
 def get_dashboard_analytics(user_id: str) -> Dict[str, Any]:
     user_ref = firestore_db.collection("users").document(user_id)
     user_doc = user_ref.get()
@@ -179,19 +189,14 @@ def get_dashboard_analytics(user_id: str) -> Dict[str, Any]:
     level = user_data.get("level", 1)
 
     achievements_ref = firestore_db.collection("achievements")
-    achievements = [a for a in achievements_ref.stream()]
-    total_achievements = len(achievements)
+    total_achievements = _count_query(achievements_ref)
 
     user_achievements_ref = user_ref.collection("achievements")
-    user_achievements = [
-        a for a in user_achievements_ref.stream() if a.to_dict().get("isCompleted")
-    ]
-    completed_achievements = len(user_achievements)
+    completed_achievements = _count_query(user_achievements_ref.where("isCompleted", "==", True))
 
     buses_ref = firestore_db.collection("buses")
-    buses = [b for b in buses_ref.stream()]
-    total_buses = len(buses)
-    active_buses = len([b for b in buses if b.to_dict().get("status") == "active"])
+    total_buses = _count_query(buses_ref)
+    active_buses = _count_query(buses_ref.where("status", "==", "active"))
 
     return {
         "points": points,

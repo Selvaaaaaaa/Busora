@@ -347,7 +347,10 @@ const MobileBusMap: React.FC<MobileBusMapProps> = ({
     }
 
     let cancelled = false;
-    let interval: ReturnType<typeof setInterval> | null = null;
+    let timer: ReturnType<typeof setTimeout> | null = null;
+    let failures = 0;
+    const baseDelayMs = FALLBACK_POLL_INTERVAL_MS;
+    const maxDelayMs = 30000;
     const fetchLocation = async (): Promise<void> => {
       try {
         setFallbackFetchAttempted(true);
@@ -370,18 +373,25 @@ const MobileBusMap: React.FC<MobileBusMapProps> = ({
         if (busLoc?.latitude && busLoc?.longitude) {
           setFallbackLocation(busLoc);
         }
+        failures = 0;
       } catch {
         // Ignore fallback polling failures.
+        failures += 1;
+      } finally {
+        if (!cancelled) {
+          const jitter = Math.floor(Math.random() * 300);
+          const delay = Math.min(maxDelayMs, baseDelayMs * Math.pow(2, Math.min(failures, 3))) + jitter;
+          timer = setTimeout(fetchLocation, delay);
+        }
       }
     };
 
     fetchLocation();
-    interval = setInterval(fetchLocation, FALLBACK_POLL_INTERVAL_MS);
 
     return () => {
       cancelled = true;
-      if (interval) {
-        clearInterval(interval);
+      if (timer) {
+        clearTimeout(timer);
       }
     };
   }, [TRACKING_DEBUG, busId, wsFailed]);

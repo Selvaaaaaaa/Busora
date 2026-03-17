@@ -1,6 +1,8 @@
-from fastapi import APIRouter, HTTPException
+from fastapi import APIRouter, HTTPException, Query
 from pydantic import BaseModel, Field
 from typing import List, Optional
+import time
+import logging
 
 import math
 import requests
@@ -34,6 +36,28 @@ def geocode_stops(stop_names):
 from app.firebase import firestore_db  # Firestore client
 
 router = APIRouter()
+logger = logging.getLogger(__name__)
+
+ROUTES_CACHE_TTL_SECONDS = 120
+ROUTES_DEFAULT_LIMIT = 50
+ROUTES_MAX_LIMIT = 200
+_routes_cache: dict[str, object] = {
+    "payload": {},
+    "expires_at": 0.0,
+    "limit": None,
+    "cursor": None,
+}
+_routes_cache_stats = {
+    "hits": 0,
+    "misses": 0,
+}
+
+
+def _invalidate_routes_cache() -> None:
+    _routes_cache["payload"] = {}
+    _routes_cache["expires_at"] = 0.0
+    _routes_cache["limit"] = None
+    _routes_cache["cursor"] = None
 
 # --------------------------
 # Pydantic Route Model
@@ -63,15 +87,56 @@ def haversine(lat1, lon1, lat2, lon2):
 # GET all routes
 # --------------------------
 @router.get("/routes")
-def get_routes():
-    routes_ref = firestore_db.collection('routes')
+def get_routes(
+    limit: int = Query(default=ROUTES_DEFAULT_LIMIT, ge=1, le=ROUTES_MAX_LIMIT),
+    cursor: Optional[str] = Query(default=None),
+):
+    started = time.perf_counter()
+    now = time.time()
+    cached_payload = _routes_cache.get("payload", {})
+    cached_limit = _routes_cache.get("limit")
+    cached_cursor = _routes_cache.get("cursor")
+    cached_expiry = float(_routes_cache.get("expires_at", 0.0) or 0.0)
+
+    if cached_payload and cached_limit == limit and cached_cursor == cursor and now < cached_expiry:
+        _routes_cache_stats["hits"] += 1
+        total = _routes_cache_stats["hits"] + _routes_cache_stats["misses"]
+        hit_rate = (_routes_cache_stats["hits"] / total) if total else 0.0
+        logger.info("[ROUTES] cache_hit limit=%s cursor=%s size=%s hit_rate=%.2f duration_ms=%.2f", limit, cursor, cached_payload.get("count_returned", 0), hit_rate, (time.perf_counter() - started) * 1000)
+        return cached_payload
+
+    _routes_cache_stats["misses"] += 1
+    routes_ref = firestore_db.collection('routes').order_by('__name__')
+    if cursor:
+        cursor_doc = firestore_db.collection('routes').document(cursor).get()
+        if cursor_doc.exists:
+            routes_ref = routes_ref.start_after(cursor_doc)
+    routes_ref = routes_ref.limit(limit + 1)
     routes_docs = list(routes_ref.stream())
     routes = []
-    for doc in routes_docs:
+    for doc in routes_docs[:limit]:
         d = doc.to_dict()
         d['id'] = doc.id
         routes.append(d)
-    return routes
+
+    has_more = len(routes_docs) > limit
+    next_cursor = routes[-1]['id'] if has_more and routes else None
+    payload = {
+        "items": routes,
+        "count_returned": len(routes),
+        "limit_applied": limit,
+        "next_cursor": next_cursor,
+    }
+
+    _routes_cache["payload"] = payload
+    _routes_cache["limit"] = limit
+    _routes_cache["cursor"] = cursor
+    _routes_cache["expires_at"] = now + ROUTES_CACHE_TTL_SECONDS
+    total = _routes_cache_stats["hits"] + _routes_cache_stats["misses"]
+    hit_rate = (_routes_cache_stats["hits"] / total) if total else 0.0
+    logger.info("[ROUTES] cache_miss limit=%s cursor=%s fetched=%s next_cursor=%s hit_rate=%.2f duration_ms=%.2f", limit, cursor, len(routes), next_cursor, hit_rate, (time.perf_counter() - started) * 1000)
+
+    return payload
 
 # --------------------------
 # POST create new route
@@ -109,6 +174,7 @@ def add_route(route: Route):
     try:
         doc_ref = firestore_db.collection('routes').document()
         doc_ref.set(route_data)
+        _invalidate_routes_cache()
     except Exception as e:
         raise HTTPException(status_code=500, detail=f"Firestore error: {str(e)}")
 
@@ -142,6 +208,7 @@ def update_route(route_id: str, route: dict):
         route['total_distance_km'] = distance
 
     doc_ref.update(route)
+    _invalidate_routes_cache()
     return {"id": route_id, **route}
 
 # --------------------------
@@ -153,4 +220,5 @@ def delete_route(route_id: str):
     if not doc_ref.get().exists:
         raise HTTPException(status_code=404, detail="Route not found")
     doc_ref.delete()
+    _invalidate_routes_cache()
     return {"success": True}

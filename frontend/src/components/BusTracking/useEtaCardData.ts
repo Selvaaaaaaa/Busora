@@ -1,6 +1,6 @@
 
 import { useEffect, useState } from 'react';
-import api, { reverseGeocodeAPI, busLocationAPI } from '../../lib/api';
+import api, { reverseGeocodeAPI } from '../../lib/api';
 
 const API = import.meta.env.VITE_API_BASE_URL;
 
@@ -11,7 +11,7 @@ export function useEtaCardData(bus: any, route: any) {
   const [busAddress, setBusAddress] = useState('');
   const [busStatus, setBusStatus] = useState('');
   const [upcomingStop, setUpcomingStop] = useState('');
-  const [liveLocation, setLiveLocation] = useState<any>(null);
+  const liveLocation = bus?.realtimeLocation || null;
 
   const formatStopLabel = (stop: unknown): string => {
     if (typeof stop === 'string') return stop;
@@ -32,26 +32,6 @@ export function useEtaCardData(bus: any, route: any) {
     }
     return '';
   };
-
-  // Fetch live location for selected bus
-  useEffect(() => {
-    if (!bus || !bus.id) {
-      setLiveLocation(null);
-      return;
-    }
-    let cancelled = false;
-    async function fetchLive() {
-      try {
-        const found = await busLocationAPI.getLocation(bus.id);
-        if (!cancelled) setLiveLocation(found || null);
-      } catch {
-        if (!cancelled) setLiveLocation(null);
-      }
-    }
-    fetchLive();
-    const interval = setInterval(fetchLive, 10000);
-    return () => { cancelled = true; clearInterval(interval); };
-  }, [bus]);
 
   // Fetch ETA and avg speed using live location
   useEffect(() => {

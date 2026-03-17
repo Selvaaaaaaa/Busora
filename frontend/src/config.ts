@@ -18,8 +18,8 @@ export const BUS_ACTIVE_THRESHOLD_MS = (() => {
 	return Number.isFinite(parsed) && parsed > 0 ? parsed : 60_000;
 })();
 
-// Use regional RTDB URL by default to avoid cross-region warning when env var is missing.
-export const FIREBASE_DATABASE_URL = FIREBASE_DB_URL?.trim() || 'https://bustracking-46da8-default-rtdb.asia-southeast1.firebasedatabase.app/';
+// Keep RTDB URL env-driven so project switches don't accidentally keep old Firebase URLs.
+export const FIREBASE_DATABASE_URL = FIREBASE_DB_URL?.trim() || '';
 export const GOOGLE_MAPS_API_KEY = GOOGLE_MAPS_KEY?.trim() || '';
 export const GOOGLE_MAP_ID = GOOGLE_MAP_ID_VALUE?.trim() || '';
 

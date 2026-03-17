@@ -136,6 +136,109 @@ api.interceptors.response.use(
   }
 );
 
+const API_METRICS_ENABLED = import.meta.env.VITE_TRACKING_DEBUG === 'true';
+const DEBUG_METRICS_INTERVAL_MS = 30000;
+
+type ApiMetricsStore = {
+  counters: Record<string, number>;
+  timingsMs: Record<string, number>;
+};
+
+function getApiMetricsStore(): ApiMetricsStore {
+  const root = window as any;
+  if (!root.__busoraApiMetrics) {
+    root.__busoraApiMetrics = { counters: {}, timingsMs: {} };
+  }
+  return root.__busoraApiMetrics as ApiMetricsStore;
+}
+
+function metricInc(name: string, amount = 1): void {
+  const store = getApiMetricsStore();
+  store.counters[name] = (store.counters[name] || 0) + amount;
+}
+
+function metricTiming(name: string, ms: number): void {
+  const store = getApiMetricsStore();
+  store.timingsMs[name] = ms;
+}
+
+function maybeLogMetricsSnapshot(): void {
+  if (!API_METRICS_ENABLED) return;
+  const store = getApiMetricsStore();
+  const requestCount = store.counters['api.requests.total'] || 0;
+  if (requestCount > 0 && requestCount % 25 === 0) {
+    console.debug('[API metrics]', store);
+  }
+}
+
+if (typeof window !== 'undefined' && API_METRICS_ENABLED) {
+  const root = window as any;
+  if (!root.__busoraMetricsTimerStarted) {
+    root.__busoraMetricsTimerStarted = true;
+    window.setInterval(() => {
+      console.debug('[API metrics periodic]', getApiMetricsStore());
+    }, DEBUG_METRICS_INTERVAL_MS);
+  }
+}
+
+function sleep(ms: number): Promise<void> {
+  return new Promise((resolve) => setTimeout(resolve, ms));
+}
+
+async function withBackoff<T>(operation: () => Promise<T>, tag: string, maxAttempts = 4): Promise<T> {
+  let attempt = 0;
+  while (attempt < maxAttempts) {
+    attempt += 1;
+    metricInc('api.requests.total');
+    metricInc(`api.requests.${tag}`);
+    maybeLogMetricsSnapshot();
+
+    const started = performance.now();
+    try {
+      const result = await operation();
+      metricTiming(`api.timing.${tag}`, performance.now() - started);
+      return result;
+    } catch (error: any) {
+      metricTiming(`api.timing.${tag}`, performance.now() - started);
+      const status = error?.response?.status;
+      const retriable = [429, 500, 502, 503, 504].includes(Number(status));
+      if (!retriable || attempt >= maxAttempts) {
+        throw error;
+      }
+
+      const retryAfterHeader = Number(error?.response?.headers?.['retry-after']);
+      const retryAfterMs = Number.isFinite(retryAfterHeader) && retryAfterHeader > 0
+        ? retryAfterHeader * 1000
+        : 0;
+      const baseDelay = Math.min(8000, 500 * Math.pow(2, attempt - 1));
+      const jitter = Math.floor(Math.random() * 200);
+      const delayMs = Math.max(baseDelay + jitter, retryAfterMs);
+
+      metricInc('api.retries.total');
+      metricInc(`api.retries.${tag}`);
+      if (API_METRICS_ENABLED) {
+        console.debug('[API retry backoff]', { tag, attempt, status, delayMs });
+      }
+      await sleep(delayMs);
+    }
+  }
+
+  throw new Error('Unreachable retry state');
+}
+
+function extractListItems<T = any>(data: unknown): T[] {
+  if (Array.isArray(data)) {
+    return data as T[];
+  }
+  if (data && typeof data === 'object') {
+    const maybeItems = (data as any).items;
+    if (Array.isArray(maybeItems)) {
+      return maybeItems as T[];
+    }
+  }
+  return [];
+}
+
 
 export const userSettingsAPI = {
   sendDeleteAccountOtp: async (userId: string) => {
@@ -229,22 +332,96 @@ export const userDashboardAnalyticsAPI = {
   },
 };
 // Get all bus locations from realtime database
+let busLocationsCache: { ts: number; limit: number; key: string; data: any[] } | null = null;
+const busLocationsInflight = new Map<string, Promise<any[]>>();
+const singleBusInflight = new Map<string, Promise<any | null>>();
+const BUS_LOCATIONS_TTL_MS = 4000;
+const BUS_LOCATIONS_MIN_INTERVAL_MS = 1500;
+let lastBusLocationsFetchMs = 0;
+
 export const busLocationAPI = {
-  getAllLocations: async () => {
-    const res = await api.get(`${API}/bus-locations-realtime`);
-    return res.data;
+  getAllLocations: async (options?: { forceRefresh?: boolean; maxResults?: number; busIds?: string[] }) => {
+    const forceRefresh = Boolean(options?.forceRefresh);
+    const maxResults = Math.max(1, Math.min(200, Number(options?.maxResults || 50)));
+    const normalizedBusIds = (options?.busIds || []).map((id) => String(id || '').trim()).filter(Boolean).sort();
+    const busIdsParam = normalizedBusIds.join(',');
+    const requestKey = `${maxResults}|${busIdsParam}`;
+    const now = Date.now();
+
+    if (!forceRefresh && busLocationsCache && busLocationsCache.limit === maxResults && busLocationsCache.key === requestKey) {
+      if ((now - busLocationsCache.ts) < BUS_LOCATIONS_TTL_MS) {
+        metricInc('bus_locations.cache.hit');
+        return busLocationsCache.data;
+      }
+      if ((now - lastBusLocationsFetchMs) < BUS_LOCATIONS_MIN_INTERVAL_MS) {
+        metricInc('bus_locations.rate_limited.return_cache');
+        return busLocationsCache.data;
+      }
+    }
+
+    const inflightKey = `all_${requestKey}`;
+    if (busLocationsInflight.has(inflightKey)) {
+      metricInc('bus_locations.inflight.shared');
+      return busLocationsInflight.get(inflightKey)!;
+    }
+
+    metricInc('bus_locations.cache.miss');
+    lastBusLocationsFetchMs = now;
+    const request = withBackoff(
+      async () => {
+        const res = await api.get(`${API}/bus-locations-realtime`, {
+          params: {
+            limit: maxResults,
+            bus_ids: busIdsParam || undefined,
+          }
+        });
+        const data = extractListItems<any>(res.data);
+        busLocationsCache = { ts: Date.now(), limit: maxResults, key: requestKey, data };
+        return data;
+      },
+      'bus_locations.get_all',
+      4
+    ).finally(() => {
+      busLocationsInflight.delete(inflightKey);
+    });
+
+    busLocationsInflight.set(inflightKey, request);
+    return request;
   },
   getLocation: async (busId: string) => {
-    try {
-      const res = await api.get(`${API}/bus-locations-realtime/${encodeURIComponent(busId)}`);
-      return res.data;
-    } catch {
-      const all = await busLocationAPI.getAllLocations();
-      return (all || []).find((entry: any) =>
-        String(entry?.bus_id) === String(busId) ||
-        String(entry?.id) === String(busId)
-      ) || null;
+    const normalizedBusId = String(busId || '').trim();
+    if (!normalizedBusId) {
+      return null;
     }
+
+    if (singleBusInflight.has(normalizedBusId)) {
+      metricInc('bus_locations.single.inflight.shared');
+      return singleBusInflight.get(normalizedBusId)!;
+    }
+
+    const request = withBackoff(
+      async () => {
+        const res = await api.get(`${API}/bus-locations-realtime/${encodeURIComponent(normalizedBusId)}`);
+        return res.data;
+      },
+      'bus_locations.get_one',
+      3
+    ).catch(async (error: any) => {
+      if (error?.response?.status === 404 && busLocationsCache?.data) {
+        metricInc('bus_locations.single.fallback.cache_scan');
+        const fromCache = busLocationsCache.data.find((entry: any) =>
+          String(entry?.bus_id) === normalizedBusId ||
+          String(entry?.id) === normalizedBusId
+        );
+        return fromCache || null;
+      }
+      throw error;
+    }).finally(() => {
+      singleBusInflight.delete(normalizedBusId);
+    });
+
+    singleBusInflight.set(normalizedBusId, request);
+    return request;
   },
 };
 
@@ -257,20 +434,79 @@ export const userAPI = {
 };
 
 export const routeAPI = {
-  getRoutes: async (): Promise<any[]> => {
-    const res = await api.get(`${API}/routes`);
-    return res.data;
+  getRoutes: async (options?: { forceRefresh?: boolean; maxResults?: number }): Promise<any[]> => {
+    const cacheKey = 'busora_routes_cache_v1';
+    const cacheTtlMs = 60 * 1000;
+    const forceRefresh = Boolean(options?.forceRefresh);
+    const maxResults = Math.max(1, Math.min(200, Number(options?.maxResults || 50)));
+    const inflightKey = `${cacheKey}_${maxResults}`;
+    const inflightStore = (window as any).__busoraRoutesInflight || ((window as any).__busoraRoutesInflight = {});
+
+    if (!forceRefresh) {
+      try {
+        const raw = localStorage.getItem(`${cacheKey}_${maxResults}`);
+        if (raw) {
+          const parsed = JSON.parse(raw) as { ts?: number; data?: any[] };
+          if (Array.isArray(parsed?.data) && typeof parsed?.ts === 'number' && (Date.now() - parsed.ts) < cacheTtlMs) {
+            metricInc('routes.cache.hit');
+            return parsed.data;
+          }
+        }
+      } catch {
+        // Ignore malformed cache payloads.
+      }
+    }
+
+    if (inflightStore[inflightKey]) {
+      metricInc('routes.inflight.shared');
+      return inflightStore[inflightKey];
+    }
+
+    metricInc('routes.cache.miss');
+    inflightStore[inflightKey] = withBackoff(
+      async () => {
+        const res = await api.get(`${API}/routes`, { params: { limit: maxResults } });
+        const data = extractListItems<any>(res.data);
+        try {
+          localStorage.setItem(`${cacheKey}_${maxResults}`, JSON.stringify({ ts: Date.now(), data }));
+        } catch {
+          // Ignore storage write failures.
+        }
+        return data;
+      },
+      'routes.get_all',
+      3
+    ).finally(() => {
+      delete inflightStore[inflightKey];
+    });
+
+    return inflightStore[inflightKey];
   },
   addRoute: async (route: any): Promise<any> => {
     const res = await api.post(`${API}/routes`, route);
+    Object.keys(localStorage).forEach((key) => {
+      if (key.startsWith('busora_routes_cache_v1_')) {
+        localStorage.removeItem(key);
+      }
+    });
     return res.data;
   },
   deleteRoute: async (routeId: string): Promise<any> => {
     const res = await api.delete(`${API}/routes/${routeId}`);
+    Object.keys(localStorage).forEach((key) => {
+      if (key.startsWith('busora_routes_cache_v1_')) {
+        localStorage.removeItem(key);
+      }
+    });
     return res.data;
   },
   updateRoute: async (routeId: string, route: any): Promise<any> => {
     const res = await api.patch(`${API}/routes/${routeId}`, route);
+    Object.keys(localStorage).forEach((key) => {
+      if (key.startsWith('busora_routes_cache_v1_')) {
+        localStorage.removeItem(key);
+      }
+    });
     return res.data;
   },
 };
@@ -350,6 +586,9 @@ type BusRecord = {
 };
 
 const busCache = new Map<string, any>();
+const busesListCache = new Map<string, { ts: number; data: any[] }>();
+const busesListInflight = new Map<string, Promise<any[]>>();
+const BUSES_LIST_TTL_MS = 20 * 1000;
 
 function normalizeBusRecord<T extends BusRecord>(bus: T): T & { busNumber: string; number: string } {
   const busNumber = [bus?.busNumber, bus?.number]
@@ -373,9 +612,48 @@ function cacheBusRecord<T extends BusRecord>(bus: T): T & { busNumber: string; n
 
 // Bus API
 export const busAPI = {
-  getBuses: async (): Promise<any[]> => {
-    const res = await api.get(`${API}/buses`);
-    return (res.data || []).map((bus: BusRecord) => cacheBusRecord(bus));
+  getBuses: async (options?: { forceRefresh?: boolean; maxResults?: number; status?: string; routeId?: string }): Promise<any[]> => {
+    const forceRefresh = Boolean(options?.forceRefresh);
+    const maxResults = Math.max(1, Math.min(200, Number(options?.maxResults || 50)));
+    const status = options?.status?.trim() || '';
+    const routeId = options?.routeId?.trim() || '';
+    const cacheKey = `${maxResults}|${status}|${routeId}`;
+
+    if (!forceRefresh) {
+      const cached = busesListCache.get(cacheKey);
+      if (cached && Date.now() - cached.ts < BUSES_LIST_TTL_MS) {
+        metricInc('buses.cache.hit');
+        return cached.data;
+      }
+    }
+
+    if (busesListInflight.has(cacheKey)) {
+      metricInc('buses.inflight.shared');
+      return busesListInflight.get(cacheKey)!;
+    }
+
+    metricInc('buses.cache.miss');
+    const request = withBackoff(
+      async () => {
+        const res = await api.get(`${API}/buses`, {
+          params: {
+            limit: maxResults,
+            status: status || undefined,
+            route_id: routeId || undefined,
+          },
+        });
+        const buses = extractListItems<BusRecord>(res.data).map((bus: BusRecord) => cacheBusRecord(bus));
+        busesListCache.set(cacheKey, { ts: Date.now(), data: buses });
+        return buses;
+      },
+      'buses.get_all',
+      3,
+    ).finally(() => {
+      busesListInflight.delete(cacheKey);
+    });
+
+    busesListInflight.set(cacheKey, request);
+    return request;
   },
   getBus: async (id: string): Promise<any> => {
     const cached = busCache.get(String(id));
@@ -387,18 +665,25 @@ export const busAPI = {
   },
   addBus: async (bus: any): Promise<any> => {
     const res = await api.post(`${API}/buses`, bus);
+    busesListCache.clear();
     return res.data;
   },
   updateBus: async (id: string, bus: any): Promise<any> => {
     const res = await api.patch(`${API}/buses/${id}`, bus);
+    busesListCache.clear();
+    busCache.delete(String(id));
     return res.data;
   },
   deleteBus: async (id: string): Promise<any> => {
     const res = await api.delete(`${API}/buses/${id}`);
+    busesListCache.clear();
+    busCache.delete(String(id));
     return res.data;
   },
   assignDriver: async (busId: string, driverId: string): Promise<any> => {
     const res = await api.post(`${API}/buses/${busId}/assign-driver`, null, { params: { driver_id: driverId } });
+    busesListCache.clear();
+    busCache.delete(String(busId));
     return res.data;
   },
   assignRoute: async (busId: string, routeId: string): Promise<any> => {
@@ -407,10 +692,14 @@ export const busAPI = {
   },
   assignRoutes: async (busId: string, routeIds: string[]): Promise<any> => {
     const res = await api.post(`${API}/buses/${busId}/assign-routes`, { route_ids: routeIds });
+    busesListCache.clear();
+    busCache.delete(String(busId));
     return res.data;
   },
   changeStatus: async (busId: string, status: string): Promise<any> => {
     const res = await api.post(`${API}/buses/${busId}/change-status`, null, { params: { status } });
+    busesListCache.clear();
+    busCache.delete(String(busId));
     return res.data;
   },
 };

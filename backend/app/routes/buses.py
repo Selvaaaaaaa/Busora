@@ -1,10 +1,32 @@
 from fastapi import Body
-from fastapi import APIRouter, HTTPException
+from fastapi import APIRouter, HTTPException, Query
 from app.firebase import firestore_db
 from typing import List, Optional
 from app.utils.notifications import push_notification
+import logging
+import time
 
 router = APIRouter()
+logger = logging.getLogger(__name__)
+
+BUSES_DEFAULT_LIMIT = 50
+BUSES_MAX_LIMIT = 200
+BUSES_CACHE_TTL_SECONDS = 30
+_buses_cache: dict[str, object] = {
+    "payload": {},
+    "expires_at": 0.0,
+    "key": None,
+}
+_buses_cache_stats = {
+    "hits": 0,
+    "misses": 0,
+}
+
+
+def _invalidate_buses_cache() -> None:
+    _buses_cache["payload"] = {}
+    _buses_cache["expires_at"] = 0.0
+    _buses_cache["key"] = None
 
 @router.get("/buses/{bus_id}")
 def get_bus_by_id(bus_id: str):
@@ -24,20 +46,66 @@ def get_bus_by_id(bus_id: str):
     return bus
 
 @router.get("/buses")
-def get_buses():
+def get_buses(
+    limit: int = Query(default=BUSES_DEFAULT_LIMIT, ge=1, le=BUSES_MAX_LIMIT),
+    cursor: Optional[str] = Query(default=None),
+    status: Optional[str] = Query(default=None),
+    route_id: Optional[str] = Query(default=None),
+):
     """
     Retrieve all buses from the database.
     Returns:
         list: List of bus dicts.
     """
+    started = time.perf_counter()
+    cache_key = f"limit={limit}|cursor={cursor or ''}|status={status or ''}|route_id={route_id or ''}"
+    now = time.time()
+    cached_payload = _buses_cache.get("payload", {})
+    cached_key = _buses_cache.get("key")
+    cached_expiry = float(_buses_cache.get("expires_at", 0.0) or 0.0)
+
+    if cached_payload and cached_key == cache_key and now < cached_expiry:
+        _buses_cache_stats["hits"] += 1
+        total = _buses_cache_stats["hits"] + _buses_cache_stats["misses"]
+        hit_rate = (_buses_cache_stats["hits"] / total) if total else 0.0
+        logger.info("[BUSES] cache_hit key=%s count=%s hit_rate=%.2f duration_ms=%.2f", cache_key, cached_payload.get("count_returned", 0), hit_rate, (time.perf_counter() - started) * 1000)
+        return cached_payload
+
+    _buses_cache_stats["misses"] += 1
     buses_ref = firestore_db.collection('buses')
-    buses_docs = list(buses_ref.stream())
+    if status:
+        buses_ref = buses_ref.where('status', '==', status)
+    if route_id:
+        buses_ref = buses_ref.where('routeIds', 'array_contains', route_id)
+    if cursor:
+        buses_ref = buses_ref.order_by('__name__')
+        cursor_doc = firestore_db.collection('buses').document(cursor).get()
+        if cursor_doc.exists:
+            buses_ref = buses_ref.start_after(cursor_doc)
+    buses_docs = list(buses_ref.limit(limit + 1).stream())
     buses = []
-    for doc in buses_docs:
+    for doc in buses_docs[:limit]:
         d = doc.to_dict()
         d['id'] = doc.id
         buses.append(d)
-    return buses
+
+    has_more = len(buses_docs) > limit
+    next_cursor = buses[-1]['id'] if has_more and buses else None
+    payload = {
+        "items": buses,
+        "count_returned": len(buses),
+        "limit_applied": limit,
+        "next_cursor": next_cursor,
+    }
+
+    _buses_cache["payload"] = payload
+    _buses_cache["expires_at"] = now + BUSES_CACHE_TTL_SECONDS
+    _buses_cache["key"] = cache_key
+
+    total = _buses_cache_stats["hits"] + _buses_cache_stats["misses"]
+    hit_rate = (_buses_cache_stats["hits"] / total) if total else 0.0
+    logger.info("[BUSES] cache_miss key=%s fetched=%s next_cursor=%s hit_rate=%.2f duration_ms=%.2f", cache_key, len(buses), next_cursor, hit_rate, (time.perf_counter() - started) * 1000)
+    return payload
 
 @router.post("/buses")
 def add_bus(bus: dict):
@@ -50,6 +118,7 @@ def add_bus(bus: dict):
     """
     doc_ref = firestore_db.collection('buses').document()
     doc_ref.set(bus)
+    _invalidate_buses_cache()
     # Notify admin
     push_notification(
         title="New Bus Added",
@@ -72,6 +141,7 @@ def delete_bus(bus_id: str):
     if not doc_ref.get().exists:
         raise HTTPException(status_code=404, detail="Bus not found")
     doc_ref.delete()
+    _invalidate_buses_cache()
     # Notify admin
     push_notification(
         title="Bus Deleted",
@@ -95,6 +165,7 @@ def update_bus(bus_id: str, bus: dict):
     if not doc_ref.get().exists:
         raise HTTPException(status_code=404, detail="Bus not found")
     doc_ref.update(bus)
+    _invalidate_buses_cache()
     # Notify admin if bus status is changed
     if 'status' in bus:
         push_notification(
@@ -127,6 +198,7 @@ def assign_driver(bus_id: str, driver_id: str):
     if not doc_ref.get().exists:
         raise HTTPException(status_code=404, detail="Bus not found")
     doc_ref.update({"driverId": driver_id})
+    _invalidate_buses_cache()
     # Notify driver
     push_notification(
         title="Bus Assignment",
@@ -155,6 +227,7 @@ def assign_routes(bus_id: str, route_ids: List[str] = Body(..., embed=True)):
     new_route_ids = set(route_ids)
     updated_route_ids = list(current_route_ids.union(new_route_ids))
     doc_ref.update({"routeIds": updated_route_ids})
+    _invalidate_buses_cache()
     # Notify admin
     push_notification(
         title="Bus Routes Assigned",
@@ -178,4 +251,5 @@ def change_status(bus_id: str, status: str):
     if not doc_ref.get().exists:
         raise HTTPException(status_code=404, detail="Bus not found")
     doc_ref.update({"status": status})
+    _invalidate_buses_cache()
     return {"success": True}
