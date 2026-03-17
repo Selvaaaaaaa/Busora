@@ -491,10 +491,10 @@ const MobileBusMap: React.FC<MobileBusMapProps> = ({
       }
     });
 
-    if (effectiveLocation && busStatus !== 'reached_destination' && busStatus !== 'not_started') {
+    if (busLocation && busStatus !== 'reached_destination' && busStatus !== 'not_started') {
       nextMarkers.push({
         id: 'mobile-live-bus',
-        position: { lat: effectiveLocation.latitude, lng: effectiveLocation.longitude },
+        position: { lat: busLocation.latitude, lng: busLocation.longitude },
         title: `${t('mobilebusmap.bus', 'Bus')} ${displayBusLabel}`,
         iconUrl: busMarkerUrl,
         iconSize: { width: 40, height: 40 },
@@ -516,7 +516,7 @@ const MobileBusMap: React.FC<MobileBusMapProps> = ({
             )}
             <div><b>{t('mobilebusmap.current_status', 'Current Status')}:</b> {getStatusLabel(busStatus)}</div>
             <div><b>{t('mobilebusmap.destination', 'Destination')}:</b> {endPoint ? `${endPoint.lat}, ${endPoint.lng}` : '-'}</div>
-            <div className="mt-2 text-xs text-[#6B6B6B]">Lat: {effectiveLocation.latitude}, Lng: {effectiveLocation.longitude}</div>
+            <div className="mt-2 text-xs text-[#6B6B6B]">Lat: {busLocation.latitude}, Lng: {busLocation.longitude}</div>
             {!busLocation && offlineLocation && (
               <div className="text-yellow-600 font-semibold mt-2">{t('mobilebusmap.offline_cache', 'Offline: Showing last known location')}</div>
             )}
@@ -528,15 +528,15 @@ const MobileBusMap: React.FC<MobileBusMapProps> = ({
     return nextMarkers;
   }, [bus, busLocation, busStatus, displayBusLabel, effectiveLocation, endPoint, getStatusLabel, offlineLocation, route, startPoint, t]);
 
-  const center = effectiveLocation
-    ? { lat: effectiveLocation.latitude, lng: effectiveLocation.longitude }
+  const center = busLocation
+    ? { lat: busLocation.latitude, lng: busLocation.longitude }
     : routePoints[0] || FALLBACK_CENTER;
   const fitPoints = useMemo(
     () => uniquePoints([...(routeCoords.length > 0 ? routeCoords : routePoints), ...markers.map((marker) => marker.position)]),
     [markers, routeCoords, routePoints]
   );
 
-  const polylineOptions = useMemo<google.maps.PolylineOptions>(() => ({
+  const polylineOptions = useMemo(() => ({
     strokeColor: '#E2231A',
     strokeOpacity: 0.85,
     strokeWeight: 4,
@@ -552,7 +552,7 @@ const MobileBusMap: React.FC<MobileBusMapProps> = ({
           polylinePath={routeCoords.length > 0 ? routeCoords : routePoints}
           polylineOptions={polylineOptions}
           fitPoints={fitPoints}
-          focusPosition={followSelectedBus && effectiveLocation ? { lat: effectiveLocation.latitude, lng: effectiveLocation.longitude } : null}
+          focusPosition={followSelectedBus && busLocation ? { lat: busLocation.latitude, lng: busLocation.longitude } : null}
           focusThrottleMs={3000}
           containerStyle={{ width: '100%', height: '100%', borderRadius: '1.5rem', minHeight: 250 }}
           loadingOverlay={t('mobilebusmap.loading', 'Loading bus location...')}

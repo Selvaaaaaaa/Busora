@@ -4,8 +4,7 @@ const API = import.meta.env.VITE_API_BASE_URL as string | undefined;
 const WS = import.meta.env.VITE_WS_BASE_URL as string | undefined;
 const ACTIVE_THRESHOLD = import.meta.env.VITE_BUS_ACTIVE_THRESHOLD_MS as string | undefined;
 const FIREBASE_DB_URL = import.meta.env.VITE_FIREBASE_DATABASE_URL as string | undefined;
-const GOOGLE_MAPS_KEY = import.meta.env.VITE_GOOGLE_MAPS_API_KEY as string | undefined;
-const GOOGLE_MAP_ID_VALUE = import.meta.env.VITE_GOOGLE_MAP_ID as string | undefined;
+
 
 export const API_BASE_URL = API ? API.trim().replace(/\/$/, '') : '';
 export const WS_BASE_URL = WS?.trim()
@@ -20,8 +19,7 @@ export const BUS_ACTIVE_THRESHOLD_MS = (() => {
 
 // Keep RTDB URL env-driven so project switches don't accidentally keep old Firebase URLs.
 export const FIREBASE_DATABASE_URL = FIREBASE_DB_URL?.trim() || '';
-export const GOOGLE_MAPS_API_KEY = GOOGLE_MAPS_KEY?.trim() || '';
-export const GOOGLE_MAP_ID = GOOGLE_MAP_ID_VALUE?.trim() || '';
+
 
 export const ADMIN_EMAIL = "selvaa71017@gmail.com";
 export const EMAIL_SUBJECT_WELCOME = "Welcome to Busora Public Transport!";

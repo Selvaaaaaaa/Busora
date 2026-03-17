@@ -459,11 +459,11 @@ const LiveBusMap: React.FC<LiveBusMapProps> = ({
   }, [route?.stops, t]);
 
   const busMarker = useMemo<MapMarker[]>(() => {
-    if (!effectiveLoc || busStatus === 'reached_destination' || busStatus === 'not_started') {
+    if (!location || busStatus === 'reached_destination' || busStatus === 'not_started') {
       return [];
     }
 
-    const coords = { lat: effectiveLoc.latitude, lng: effectiveLoc.longitude };
+    const coords = { lat: location.latitude, lng: location.longitude };
 
     return [{
       id: 'live-bus',
@@ -559,8 +559,8 @@ const LiveBusMap: React.FC<LiveBusMapProps> = ({
     [markers, routeCoords, routePoints]
   );
 
-  const mapCenter = effectiveLoc
-    ? { lat: effectiveLoc.latitude, lng: effectiveLoc.longitude }
+  const mapCenter = location
+    ? { lat: location.latitude, lng: location.longitude }
     : startPoint || DEFAULT_CENTER;
 
   const lastUpdateTimestamp = location?.timestamp ?? fallbackLocation?.timestamp ?? offlineLocation?.timestamp ?? null;
@@ -583,7 +583,7 @@ const LiveBusMap: React.FC<LiveBusMapProps> = ({
     }
   }, [t]);
 
-  const polylineOptions = useMemo<google.maps.PolylineOptions>(() => ({
+  const polylineOptions = useMemo(() => ({
     strokeColor: '#E2231A',
     strokeOpacity: 0.85,
     strokeWeight: 4,
@@ -599,7 +599,7 @@ const LiveBusMap: React.FC<LiveBusMapProps> = ({
           polylinePath={routeCoords.length > 0 ? routeCoords : routePoints}
           polylineOptions={polylineOptions}
           fitPoints={fitPoints}
-          focusPosition={followSelectedBus && effectiveLoc ? { lat: effectiveLoc.latitude, lng: effectiveLoc.longitude } : null}
+          focusPosition={followSelectedBus && location ? { lat: location.latitude, lng: location.longitude } : null}
           focusThrottleMs={3000}
           containerStyle={{ height: '100%', width: '100%', borderRadius: 16, boxShadow: '0 2px 16px #0001' }}
           loadingOverlay={t('livebusmap.loading', 'Loading map...')}
