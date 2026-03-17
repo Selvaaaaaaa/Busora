@@ -5,6 +5,15 @@ import 'session_service.dart';
 import '../config.dart';
 
 class ApiService {
+  static List<dynamic> _extractList(dynamic decoded) {
+    if (decoded is List) return decoded;
+    if (decoded is Map<String, dynamic>) {
+      final items = decoded['items'];
+      if (items is List) return items;
+    }
+    return const [];
+  }
+
   // Update driver online/offline status
   static Future<bool> updateDriverStatus(
       {required String userId, required bool online}) async {
@@ -29,7 +38,8 @@ class ApiService {
       headers: {'Authorization': 'Bearer $token'},
     );
     if (response.statusCode == 200) {
-      final buses = jsonDecode(response.body) as List<dynamic>;
+      final decoded = jsonDecode(response.body);
+      final buses = _extractList(decoded);
       final assigned = buses.firstWhere(
         (bus) => bus['driverId'] == userId,
         orElse: () => null,

@@ -4,6 +4,15 @@ import 'session_service.dart';
 import '../config.dart';
 
 class DriverService {
+  static List<dynamic> _extractList(dynamic decoded) {
+    if (decoded is List) return decoded;
+    if (decoded is Map<String, dynamic>) {
+      final items = decoded['items'];
+      if (items is List) return items;
+    }
+    return const [];
+  }
+
   static Future<List<Map<String, dynamic>>> getActivityLog(
       String userId) async {
     final token = await SessionService.getToken();
@@ -90,7 +99,8 @@ class DriverService {
       headers: {'Authorization': 'Bearer $token'},
     );
     if (response.statusCode == 200) {
-      final buses = json.decode(response.body) as List<dynamic>;
+      final decoded = json.decode(response.body);
+      final buses = _extractList(decoded);
       final assigned = buses.firstWhere(
         (bus) => bus['driverId'] == userId,
         orElse: () => null,
