@@ -1,5 +1,8 @@
-# Launch Screen Assets
+﻿# Launch Screen Assets
 
-You can customize the launch screen with your own desired assets by replacing the image files in this directory.
+Replace image files in this folder to customize the iOS launch screen.
 
-You can also do it by opening your Flutter project's Xcode project with `open ios/Runner.xcworkspace`, selecting `Runner/Assets.xcassets` in the Project Navigator and dropping in the desired images.
+You can also update them through Xcode:
+1. Open ios/Runner.xcworkspace
+2. Select Runner/Assets.xcassets
+3. Replace LaunchImage assets

@@ -216,16 +216,14 @@ jobs:
         id: env
         if: steps.filter.outputs.user_app == 'true' || github.event_name == 'workflow_dispatch'
         run: |
-          API_BASE_URL="${{ secrets.USER_APP_API_BASE_URL }}"
-          if [ -z "$API_BASE_URL" ]; then
-            API_BASE_URL="${{ secrets.API_BASE_URL }}"
-          fi
-          WS_BASE_URL="${{ secrets.USER_APP_WS_BASE_URL }}"
+          API_BASE_URL="${{ secrets.API_BASE_URL }}"
 
           if [ -z "$API_BASE_URL" ]; then
             API_BASE_URL="http://127.0.0.1:8000/api"
-            echo "No USER_APP_API_BASE_URL/API_BASE_URL secret found; falling back to $API_BASE_URL"
+            echo "No API_BASE_URL secret found; falling back to $API_BASE_URL"
           fi
+
+          WS_BASE_URL="$(printf '%s' "$API_BASE_URL" | sed -E 's#^http://#ws://#; s#^https://#wss://#')"
 
           echo "api_base_url=$API_BASE_URL" >> "$GITHUB_OUTPUT"
           echo "ws_base_url=$WS_BASE_URL" >> "$GITHUB_OUTPUT"
@@ -340,7 +338,7 @@ jobs:
           body: |
             Automated user app release from CI.
             Commit: ${{ github.sha }}
-            API base URL source: USER_APP_API_BASE_URL secret
+            API base URL source: API_BASE_URL secret
           files: |
             app-release.apk
             user-app-web.zip
