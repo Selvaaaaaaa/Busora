@@ -239,7 +239,8 @@ const AdminUsers: React.FC = () => {
                             ))}
                           </select>
                         </td>
-                        <t{user.role === 'driver' ? (
+                        <td className="px-4 py-3 align-middle">
+                          {user.role === 'driver' ? (
                             <button
                               className={`inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-semibold border ${user.driverVerified ? 'bg-emerald-900/40 text-emerald-400 border-emerald-700/40' : 'bg-amber-900/40 text-amber-400 border-amber-700/40'}`}
                               onClick={() => handleVerifyDriver(user.id, !user.driverVerified)}
@@ -253,7 +254,6 @@ const AdminUsers: React.FC = () => {
                           )}
                         </td>
                         <td className="px-4 py-3 align-middle">
-                          d className="px-4 py-3 align-middle">
                           <div className="flex gap-2">
                             <button
                               className={`px-3 py-1.5 rounded-lg bg-red-600/20 text-red-400 border border-red-600/30 hover:bg-red-600/30 font-medium flex items-center gap-1 text-xs transition-colors ${actionLoading === user.id ? 'opacity-50' : ''}`}
