@@ -1,14 +1,14 @@
 import React, { useEffect, useState } from 'react';
 import api from '../../lib/api';
 import { User } from '../../types';
-import { Loader2, Trash2, Ban, ShieldCheck } from 'lucide-react';
+import { Loader2, Trash2, UserCheck, UserX, Ban, ShieldCheck } from 'lucide-react';
 
 const API = import.meta.env.VITE_API_BASE_URL;
 
 const roleOptions = [
   { value: 'user', label: 'User' },
-  { value: 'officer', label: 'Officer' },
   { value: 'admin', label: 'Admin' },
+  { value: 'driver', label: 'Driver' },
 ];
 
 const AdminUsers: React.FC = () => {
@@ -118,6 +118,18 @@ const AdminUsers: React.FC = () => {
     }
   };
 
+  const handleVerifyDriver = async (id: string, verified: boolean) => {
+    setActionLoading(id);
+    try {
+      await api.patch(`${API}/users/${id}/verify-driver`, null, { params: { verified } });
+      setUsers(users => users.map(u => u.id === id ? { ...u, driverVerified: verified } : u));
+    } catch {
+      alert('Failed to update driver verification.');
+    } finally {
+      setActionLoading(null);
+    }
+  };
+
   return (
     <div className="min-h-screen bg-dark p-4 sm:p-8 relative">
       {/* Role change confirmation modal */}
@@ -198,6 +210,7 @@ const AdminUsers: React.FC = () => {
                     <tr className="bg-dark text-left">
                       <th className="px-4 py-3 text-xs text-[#A0A0A0] uppercase tracking-wider font-medium">Name</th>
                       <th className="px-4 py-3 text-xs text-[#A0A0A0] uppercase tracking-wider font-medium">Email</th>
+                      <th className="px-4 py-3 text-xs text-[#A0A0A0] uppercase tracking-wider font-medium">Driver Verified</th>
                       <th className="px-4 py-3 text-xs text-[#A0A0A0] uppercase tracking-wider font-medium">Role</th>
                       <th className="px-4 py-3 text-xs text-[#A0A0A0] uppercase tracking-wider font-medium">Actions</th>
                     </tr>
@@ -226,7 +239,21 @@ const AdminUsers: React.FC = () => {
                             ))}
                           </select>
                         </td>
+                        <t{user.role === 'driver' ? (
+                            <button
+                              className={`inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-semibold border ${user.driverVerified ? 'bg-emerald-900/40 text-emerald-400 border-emerald-700/40' : 'bg-amber-900/40 text-amber-400 border-amber-700/40'}`}
+                              onClick={() => handleVerifyDriver(user.id, !user.driverVerified)}
+                              disabled={actionLoading === user.id}
+                            >
+                              {user.driverVerified ? <UserCheck className="w-3.5 h-3.5 flex-shrink-0" /> : <UserX className="w-3.5 h-3.5 flex-shrink-0" />}
+                              {user.driverVerified ? 'Verified' : 'Not Verified'}
+                            </button>
+                          ) : (
+                            <span className="text-[#6B6B6B] text-xs">N/A</span>
+                          )}
+                        </td>
                         <td className="px-4 py-3 align-middle">
+                          d className="px-4 py-3 align-middle">
                           <div className="flex gap-2">
                             <button
                               className={`px-3 py-1.5 rounded-lg bg-red-600/20 text-red-400 border border-red-600/30 hover:bg-red-600/30 font-medium flex items-center gap-1 text-xs transition-colors ${actionLoading === user.id ? 'opacity-50' : ''}`}
@@ -259,6 +286,18 @@ const AdminUsers: React.FC = () => {
                     <span className="flex items-center justify-center w-10 h-10 rounded-full text-sm font-bold bg-dark-secondary text-white select-none">
                       {user.firstName?.[0]?.toUpperCase()}{user.lastName?.[0]?.toUpperCase()}
                     </span>
+                    {user.role === 'driver' ? (
+                      <button
+                        className={`inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-semibold border ${user.driverVerified ? 'bg-emerald-900/40 text-emerald-400 border-emerald-700/40' : 'bg-amber-900/40 text-amber-400 border-amber-700/40'}`}
+                        onClick={() => handleVerifyDriver(user.id, !user.driverVerified)}
+                        disabled={actionLoading === user.id}
+                      >
+                        {user.driverVerified ? <UserCheck className="w-3.5 h-3.5 flex-shrink-0" /> : <UserX className="w-3.5 h-3.5 flex-shrink-0" />}
+                        {user.driverVerified ? 'Verified' : 'Not Verified'}
+                      </button>
+                    ) : (
+                      <span className="text-[#6B6B6B] text-xs">N/A</span>
+                    )}
                     <span className="font-bold text-lg text-white">{user.firstName} {user.lastName}</span>
                   </div>
                   <span className="px-2.5 py-0.5 rounded-full bg-dark-secondary text-white text-xs font-medium flex items-center w-fit">{user.email}</span>
