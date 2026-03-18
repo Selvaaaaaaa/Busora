@@ -486,13 +486,6 @@ class _MainScreenState extends State<MainScreen> {
                                     size: itemWidth,
                                   ),
                                   _QuickAccessButton(
-                                    icon: Icons.warning,
-                                    label: 'SOS',
-                                    onTap: () =>
-                                        Navigator.pushNamed(context, '/sos'),
-                                    size: itemWidth,
-                                  ),
-                                  _QuickAccessButton(
                                     icon: Icons.report,
                                     label: 'Incident',
                                     onTap: () => Navigator.pushNamed(
