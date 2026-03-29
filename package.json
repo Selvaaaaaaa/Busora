@@ -1,5 +1,27 @@
 {
+  "name": "@selvaaaaaaa/busora",
+  "version": "1.0.0",
+  "description": "This Is A Real-Time Bus Tracking System.",
+  "keywords": [
+    "BusTracking"
+  ],
+  "homepage": "https://github.com/Selvaaaaaaa/Bus#readme",
+  "bugs": {
+    "url": "https://github.com/Selvaaaaaaa/Bus/issues"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/Selvaaaaaaa/Bus.git"
+  },
+  "license": "ISC",
+  "author": "Selvaa",
+  "type": "commonjs",
+  "main": "index.js",
+  "scripts": {
+    "test": "echo \"Error: no test specified\" && exit 1"
+  },
   "dependencies": {
     "firebase": "^12.9.0"
-  }
+  },
+  "devDependencies": {}
 }
