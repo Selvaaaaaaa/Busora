@@ -1,0 +1,14 @@
+name: Daily render ping
+
+on:
+  schedule:
+    - cron: '30 18 * * *'  # Runs daily at 12:00 AM IST (India)
+  workflow_dispatch:
+
+jobs:
+  curl-website:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Run cURL on Website
+        run: curl -I https://bustracking-oxby.onrender.com
