@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 
 import { useTranslation } from 'react-i18next';
 
@@ -563,25 +563,6 @@ const LiveBusMap: React.FC<LiveBusMapProps> = ({
     ? { lat: location.latitude, lng: location.longitude }
     : startPoint || DEFAULT_CENTER;
 
-  const lastUpdateTimestamp = location?.timestamp ?? fallbackLocation?.timestamp ?? offlineLocation?.timestamp ?? null;
-  const lastUpdateLabel = lastUpdateTimestamp
-    ? new Date(lastUpdateTimestamp).toLocaleTimeString()
-    : t('livebusmap.waiting_location', 'Waiting for location...');
-
-  const getStatusLabel = useCallback((status: string) => {
-    switch (status) {
-      case 'not_started':
-        return t('livebusmap.not_started', 'Not started');
-      case 'just_started':
-        return t('livebusmap.just_started', 'Just started');
-      case 'en_route':
-        return t('livebusmap.en_route', 'En route');
-      case 'reached_destination':
-        return t('livebusmap.reached', 'Reached');
-      default:
-        return '-';
-    }
-  }, [t]);
 
   const polylineOptions = useMemo(() => ({
     strokeColor: '#E2231A',
@@ -590,97 +571,19 @@ const LiveBusMap: React.FC<LiveBusMapProps> = ({
   }), []);
 
   return (
-    <div className="flex h-full w-full flex-col items-center gap-3 md:gap-4">
-      <div style={{ width: '100%', height: '100%', position: 'relative' }}>
-        <MapView
-          center={mapCenter}
-          zoom={location ? 13 : 11}
-          markers={markers}
-          polylinePath={routeCoords.length > 0 ? routeCoords : routePoints}
-          polylineOptions={polylineOptions}
-          fitPoints={fitPoints}
-          focusPosition={followSelectedBus && location ? { lat: location.latitude, lng: location.longitude } : null}
-          focusThrottleMs={3000}
-          containerStyle={{ height: '100%', width: '100%', borderRadius: 16, boxShadow: '0 2px 16px #0001' }}
-          loadingOverlay={t('livebusmap.loading', 'Loading map...')}
-        />
-      </div>
-      <div className="mt-3 flex w-full flex-col items-center px-0 md:mt-4">
-        <div className="flex w-full min-w-0 max-w-2xl flex-col gap-4 rounded-2xl border border-dark-border bg-dark-card px-4 py-4 transition-all duration-300 md:min-w-[340px] md:px-12">
-          <div className="mb-1 flex w-full flex-col gap-3 md:flex-row md:items-center md:justify-between">
-            <div className="flex items-center gap-2">
-              <span className="inline-flex items-center justify-center bg-[#E2231A]/10 text-[#E2231A] rounded-full w-9 h-9 text-xl font-bold">
-                <svg xmlns='http://www.w3.org/2000/svg' className='w-5 h-5' fill='none' viewBox='0 0 24 24' stroke='currentColor'><path strokeLinecap='round' strokeLinejoin='round' strokeWidth={2} d='M12 8v4l3 3' /></svg>
-              </span>
-              <span className="break-words text-xl font-extrabold tracking-tight text-[#E2231A]">{eta}</span>
-            </div>
-            <div className="flex min-w-0 flex-col items-start md:items-end">
-              <span className="text-xs text-[#A0A0A0] font-semibold uppercase">Bus</span>
-              <span className="break-words text-base font-bold text-[#E2231A]">{displayBusLabel}</span>
-            </div>
-          </div>
-          <div className="grid w-full grid-cols-1 gap-3 sm:grid-cols-2 md:flex md:flex-row md:items-start md:justify-between md:gap-4">
-            <div className="flex min-w-0 flex-col items-start rounded-xl bg-dark-secondary/20 p-3 md:bg-transparent md:p-0">
-              <span className="text-[#A0A0A0] text-xs uppercase tracking-wider flex items-center gap-1">
-                <svg xmlns='http://www.w3.org/2000/svg' className='w-4 h-4 text-[#E2231A]' fill='none' viewBox='0 0 24 24' stroke='currentColor'><path strokeLinecap='round' strokeLinejoin='round' strokeWidth={2} d='M17 17l-5-5m0 0l-5-5m5 5V3' /></svg>
-                Next Stop
-              </span>
-              <span className="break-words text-sm font-semibold text-white md:text-base">{upcomingStop || '-'}</span>
-            </div>
-            <div className="flex min-w-0 flex-col items-start rounded-xl bg-dark-secondary/20 p-3 md:bg-transparent md:p-0">
-              <span className="text-[#A0A0A0] text-xs uppercase tracking-wider flex items-center gap-1">
-                <svg xmlns='http://www.w3.org/2000/svg' className='w-4 h-4 text-[#E2231A]' fill='none' viewBox='0 0 24 24' stroke='currentColor'><path strokeLinecap='round' strokeLinejoin='round' strokeWidth={2} d='M17.657 16.657A8 8 0 1112 4v4l4 2-4 2v4a8 8 0 005.657-1.343z' /></svg>
-                Location
-              </span>
-              <span className="break-words text-sm font-semibold text-white md:text-base">{busAddress || '-'}</span>
-            </div>
-            <div className="flex min-w-0 flex-col items-start rounded-xl bg-dark-secondary/20 p-3 md:bg-transparent md:p-0">
-              <span className="text-[#A0A0A0] text-xs uppercase tracking-wider flex items-center gap-1">
-                <svg xmlns='http://www.w3.org/2000/svg' className='w-4 h-4 text-[#E2231A]' fill='none' viewBox='0 0 24 24' stroke='currentColor'><path strokeLinecap='round' strokeLinejoin='round' strokeWidth={2} d='M13 16h-1v-4h-1m4 4h-1v-4h-1' /></svg>
-                Status
-              </span>
-              <span className="text-sm font-semibold text-white md:text-base">
-                {busStatus === 'not_started' && <span className="inline-flex rounded-full bg-orange-500/10 px-2.5 py-1 text-orange-400">{getStatusLabel('not_started')}</span>}
-                {busStatus === 'just_started' && <span className="inline-flex rounded-full bg-green-500/10 px-2.5 py-1 text-green-400">{getStatusLabel('just_started')}</span>}
-                {busStatus === 'en_route' && <span className="inline-flex rounded-full bg-[#E2231A]/10 px-2.5 py-1 text-[#ff6d66]">{getStatusLabel('en_route')}</span>}
-                {busStatus === 'reached_destination' && <span className="inline-flex rounded-full bg-green-500/10 px-2.5 py-1 text-green-400">{getStatusLabel('reached_destination')}</span>}
-                {!busStatus && <span className="inline-flex rounded-full bg-white/10 px-2.5 py-1 text-white">{t('livebusmap.waiting_location', 'Waiting for location...')}</span>}
-              </span>
-            </div>
-            <div className="flex min-w-0 flex-col items-start rounded-xl bg-dark-secondary/20 p-3 md:bg-transparent md:p-0">
-              <span className="text-[#A0A0A0] text-xs uppercase tracking-wider flex items-center gap-1">
-                <svg xmlns='http://www.w3.org/2000/svg' className='w-4 h-4 text-[#E2231A]' fill='none' viewBox='0 0 24 24' stroke='currentColor'><path strokeLinecap='round' strokeLinejoin='round' strokeWidth={2} d='M5 13l4 4L19 7' /></svg>
-                Driver
-              </span>
-              <span className="break-words text-sm font-semibold text-white md:text-base">{driverName}</span>
-            </div>
-          </div>
-          <div className="grid w-full grid-cols-1 gap-3 sm:grid-cols-2 md:mt-2 md:flex md:flex-row md:items-center md:justify-center md:gap-8">
-            <div className="flex min-w-0 flex-col items-start rounded-xl bg-dark-secondary/20 p-3 text-left md:items-center md:bg-transparent md:p-0 md:text-center">
-              <span className="text-[#A0A0A0] text-xs flex items-center gap-1">
-                <svg xmlns='http://www.w3.org/2000/svg' className='w-4 h-4 text-[#E2231A]' fill='none' viewBox='0 0 24 24' stroke='currentColor'><path strokeLinecap='round' strokeLinejoin='round' strokeWidth={2} d='M13 16h-1v-4h-1m4 4h-1v-4h-1' /></svg>
-                Avg Speed
-              </span>
-              <span className="break-words text-sm font-semibold text-white md:text-base">{avgSpeed}</span>
-            </div>
-            <div className="flex min-w-0 flex-col items-start rounded-xl bg-dark-secondary/20 p-3 text-left md:items-center md:bg-transparent md:p-0 md:text-center">
-              <span className="text-[#A0A0A0] text-xs flex items-center gap-1">
-                <svg xmlns='http://www.w3.org/2000/svg' className='w-4 h-4 text-[#E2231A]' fill='none' viewBox='0 0 24 24' stroke='currentColor'><path strokeLinecap='round' strokeLinejoin='round' strokeWidth={2} d='M12 11c0-1.104.896-2 2-2s2 .896 2 2-.896 2-2 2-2-.896-2-2z' /></svg>
-                Tracking
-              </span>
-              <span className="break-words text-sm font-semibold text-white md:text-base">{busAddress || '-'}</span>
-            </div>
-            <div className="flex min-w-0 flex-col items-start rounded-xl bg-dark-secondary/20 p-3 text-left md:items-center md:bg-transparent md:p-0 md:text-center">
-              <span className="text-[#A0A0A0] text-xs flex items-center gap-1">Last update</span>
-              <span className="break-words text-sm font-semibold text-white md:text-base">{lastUpdateLabel}</span>
-            </div>
-            <div className="flex min-w-0 flex-col items-start rounded-xl bg-dark-secondary/20 p-3 text-left md:items-center md:bg-transparent md:p-0 md:text-center">
-              <span className="text-[#A0A0A0] text-xs flex items-center gap-1">Tracking status</span>
-              <span className="break-words text-sm font-semibold text-white md:text-base">{String(bus?.status || 'inactive').toUpperCase()}</span>
-            </div>
-          </div>
-        </div>
-      </div>
+    <div className="h-full w-full" style={{ position: 'relative' }}>
+      <MapView
+        center={mapCenter}
+        zoom={location ? 13 : 11}
+        markers={markers}
+        polylinePath={routeCoords.length > 0 ? routeCoords : routePoints}
+        polylineOptions={polylineOptions}
+        fitPoints={fitPoints}
+        focusPosition={followSelectedBus && location ? { lat: location.latitude, lng: location.longitude } : null}
+        focusThrottleMs={3000}
+        containerStyle={{ height: '100%', width: '100%', borderRadius: 0, boxShadow: 'none' }}
+        loadingOverlay={t('livebusmap.loading', 'Loading map...')}
+      />
     </div>
   );
 };

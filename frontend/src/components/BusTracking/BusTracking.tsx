@@ -1,28 +1,16 @@
-// BusTrackingDashboard.tsx
-// New dashboard layout as per requirements
+// BusTracking.tsx — Improved dashboard matching the screenshot layout
 import React, { useCallback, useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { motion } from 'framer-motion';
-import {
-  MapPin,
-  Bus,
-  Clock,
-  Users,
-  Navigation,
-  RefreshCw,
-  Search,
-  CheckCircle,
-  // ChevronDoubleDown, // Not available in lucide-react
-  // ChevronDoubleUp,   // Not available in lucide-react
-} from 'lucide-react';
+import { MapPin, Navigation } from 'lucide-react';
 import { busAPI, routeAPI, userAPI, reverseGeocodeAPI, busLocationAPI } from '../../lib/api';
-import { Bus as BusType, Route, User } from '../../types';
+import { Route, User } from '../../types';
 import LiveBusMap from './LiveBusMap';
 import MobileBusMap from './MobileBusMap';
-import EtaCard from './EtaCard';
 import { useEtaCardData } from './useEtaCardData';
 import { useBusLocationWebSocket } from '../../lib/useBusLocationWebSocket';
 import { BUS_ACTIVE_THRESHOLD_MS, WS_BASE_URL } from '../../config';
+
+// ─── Types ───────────────────────────────────────────────────────────────────
 
 type RealtimeLocation = {
   bus_id?: string;
@@ -33,6 +21,8 @@ type RealtimeLocation = {
   timestamp?: number | string | null;
   driver_id?: string;
 };
+
+// ─── Utilities ───────────────────────────────────────────────────────────────
 
 function normalizeTimestampMs(timestamp: RealtimeLocation['timestamp']): number | null {
   if (timestamp == null) return null;
@@ -55,7 +45,7 @@ function computeHeartbeatStatus(timestamp: RealtimeLocation['timestamp'], nowMs:
   return nowMs - normalized <= BUS_ACTIVE_THRESHOLD_MS ? 'active' : 'inactive';
 }
 
-async function reverseGeocode(lat: number, lon: number) {
+async function reverseGeocode(lat: number, lon: number): Promise<string | null> {
   if (!lat || !lon) return null;
   try {
     const data = await reverseGeocodeAPI.getAddress(lat, lon);
@@ -66,18 +56,17 @@ async function reverseGeocode(lat: number, lon: number) {
         data.address.town ||
         data.address.city ||
         data.address.village ||
-        "";
-      let district = data.address.county || data.address.state_district || "";
-      const state = data.address.state || "";
-      const country = data.address.country || "";
+        '';
+      let district = data.address.county || data.address.state_district || '';
+      const state = data.address.state || '';
+      const country = data.address.country || '';
       if (name && district && name.toLowerCase() === district.toLowerCase()) {
-        district = "";
+        district = '';
       }
-      return [name, district, state, country].filter(Boolean).join(", ");
+      return [name, district, state, country].filter(Boolean).join(', ');
     }
     return data.display_name;
-  } catch (err) {
-    console.error("Reverse geocode error:", err);
+  } catch {
     return null;
   }
 }
@@ -121,45 +110,42 @@ function getBusDisplayLabel(bus?: { busNumber?: string; number?: string } | null
 
 function useIsMobile(breakpointPx = 768): boolean {
   const [isMobile, setIsMobile] = useState(() => {
-    if (typeof window === 'undefined') {
-      return false;
-    }
+    if (typeof window === 'undefined') return false;
     return window.innerWidth < breakpointPx;
   });
-
   useEffect(() => {
-    if (typeof window === 'undefined') {
-      return;
-    }
+    if (typeof window === 'undefined') return;
     const onResize = () => setIsMobile(window.innerWidth < breakpointPx);
     window.addEventListener('resize', onResize);
     onResize();
     return () => window.removeEventListener('resize', onResize);
   }, [breakpointPx]);
-
   return isMobile;
 }
+
+// ─── Main Component ───────────────────────────────────────────────────────────
 
 const BusTrackingDashboard: React.FC = () => {
   const { t } = useTranslation();
   const TRACKING_DEBUG = import.meta.env.VITE_TRACKING_DEBUG === 'true';
-  // State for buses, routes, filters, selection
+
   const [buses, setBuses] = useState<any[]>([]);
   const [routes, setRoutes] = useState<Route[]>([]);
   const [drivers, setDrivers] = useState<User[]>([]);
-  const [selectedStatus, setSelectedStatus] = useState<string>('all');
   const [selectedRouteId, setSelectedRouteId] = useState<string>('all');
   const [selectedBusId, setSelectedBusId] = useState<string>('');
   const [loading, setLoading] = useState(true);
-  const [search, setSearch] = useState('');
   const [followSelectedBus, setFollowSelectedBus] = useState(true);
   const [realtimeLocationsByBusId, setRealtimeLocationsByBusId] = useState<Record<string, RealtimeLocation>>({});
   const [heartbeatNowMs, setHeartbeatNowMs] = useState(() => Date.now());
   const isMobile = useIsMobile();
+
   const selectedBusForWs = buses.find((bus) => String(bus.id) === String(selectedBusId));
   const liveBusLocation = useBusLocationWebSocket(selectedBusId, WS_BASE_URL, {
     busNumber: getBusDisplayLabel(selectedBusForWs),
   });
+
+  // ── Data Fetching ──────────────────────────────────────────────────────────
 
   const fetchDashboardData = useCallback(async (forceRefresh = false) => {
     setLoading(true);
@@ -177,11 +163,9 @@ const BusTrackingDashboard: React.FC = () => {
     }
   }, []);
 
+  useEffect(() => { fetchDashboardData(false); }, [fetchDashboardData]);
 
-  // Fetch buses and routes
-  useEffect(() => {
-    fetchDashboardData(false);
-  }, [fetchDashboardData]);
+  // ── Realtime locations polling ─────────────────────────────────────────────
 
   useEffect(() => {
     let cancelled = false;
@@ -190,33 +174,21 @@ const BusTrackingDashboard: React.FC = () => {
     const baseDelayMs = 30000;
     const maxDelayMs = 60000;
     const websocketHasSelectedBusLocation = Boolean(selectedBusId && liveBusLocation?.latitude && liveBusLocation?.longitude);
-
     const candidateBusIds = websocketHasSelectedBusLocation
       ? []
-      : buses
-        .map((bus) => String(bus.id || '').trim())
-        .filter(Boolean)
-        .slice(0, 50);
+      : buses.map((bus) => String(bus.id || '').trim()).filter(Boolean).slice(0, 50);
 
     const fetchRealtimeLocations = async (): Promise<void> => {
       if (candidateBusIds.length === 0) {
         timer = setTimeout(fetchRealtimeLocations, baseDelayMs);
         return;
       }
-
       try {
-        const locations = await busLocationAPI.getAllLocations({
-          maxResults: candidateBusIds.length,
-          busIds: candidateBusIds,
-        });
-        if (cancelled) {
-          return;
-        }
+        const locations = await busLocationAPI.getAllLocations({ maxResults: candidateBusIds.length, busIds: candidateBusIds });
+        if (cancelled) return;
         const nextLocations = (locations || []).reduce((acc: Record<string, RealtimeLocation>, location: RealtimeLocation) => {
           const key = String(location.bus_id || location.id || '');
-          if (key) {
-            acc[key] = location;
-          }
+          if (key) acc[key] = location;
           return acc;
         }, {});
         setRealtimeLocationsByBusId((prev) => ({ ...prev, ...nextLocations }));
@@ -233,19 +205,14 @@ const BusTrackingDashboard: React.FC = () => {
     };
 
     fetchRealtimeLocations();
-
     return () => {
       cancelled = true;
-      if (timer) {
-        clearTimeout(timer);
-      }
+      if (timer) clearTimeout(timer);
     };
   }, [buses, liveBusLocation?.latitude, liveBusLocation?.longitude, selectedBusId]);
 
   useEffect(() => {
-    if (!selectedBusId || !liveBusLocation?.latitude || !liveBusLocation?.longitude) {
-      return;
-    }
+    if (!selectedBusId || !liveBusLocation?.latitude || !liveBusLocation?.longitude) return;
     setRealtimeLocationsByBusId((prev) => ({
       ...prev,
       [String(selectedBusId)]: {
@@ -264,6 +231,8 @@ const BusTrackingDashboard: React.FC = () => {
     return () => clearInterval(interval);
   }, []);
 
+  // ── Computed data ──────────────────────────────────────────────────────────
+
   const trackedBuses = buses.map((bus) => {
     const realtimeLocation = realtimeLocationsByBusId[String(bus.id)] || null;
     const normalizedTimestamp = normalizeTimestampMs(realtimeLocation?.timestamp);
@@ -271,27 +240,30 @@ const BusTrackingDashboard: React.FC = () => {
     const ageSeconds = normalizedTimestamp == null
       ? null
       : Math.max(0, Math.floor((heartbeatNowMs - normalizedTimestamp) / 1000));
-
-    return {
-      ...bus,
-      status: computedStatus,
-      realtimeLocation,
-      heartbeatTimestamp: normalizedTimestamp,
-      heartbeatAgeSeconds: ageSeconds,
-    };
+    return { ...bus, status: computedStatus, realtimeLocation, heartbeatTimestamp: normalizedTimestamp, heartbeatAgeSeconds: ageSeconds };
   });
 
+  const busesForSelectedRoute = selectedRouteId !== 'all'
+    ? trackedBuses.filter((b) => b.routeIds && b.routeIds.includes(selectedRouteId))
+    : [];
+
+  const selectedRoute = routes.find((r) => {
+    if (selectedRouteId !== 'all') return r.id === selectedRouteId;
+    const busRouteId = trackedBuses.find((b) => b.id === selectedBusId)?.routeIds?.[0];
+    return r.id === busRouteId;
+  }) || null;
+
+  const selectedBus = trackedBuses.find((b) => b.id === selectedBusId) || null;
+  const selectedDriver = selectedBus?.driverId ? drivers.find((d) => d.id === selectedBus.driverId) : null;
+
+  // Debug logging
   useEffect(() => {
-    if (!TRACKING_DEBUG) {
-      return;
-    }
+    if (!TRACKING_DEBUG) return;
     trackedBuses.forEach((bus) => {
       const realtimeEntry = bus.realtimeLocation || null;
       console.debug('[BusTracking] heartbeat status:', {
         bus_id: bus.id,
         busNumber: getBusDisplayLabel(bus),
-        realtime_entry_bus_id: realtimeEntry?.bus_id,
-        realtime_entry_id: realtimeEntry?.id,
         realtime_entry_timestamp: realtimeEntry?.timestamp ?? null,
         normalized_timestamp: bus.heartbeatTimestamp,
         ageSeconds: bus.heartbeatAgeSeconds,
@@ -300,69 +272,38 @@ const BusTrackingDashboard: React.FC = () => {
     });
   }, [TRACKING_DEBUG, trackedBuses]);
 
-
-
-  // Filtered buses: only those on selected route (if any)
-  const _filteredBuses = trackedBuses.filter(bus => {
-    const busDisplayLabel = getBusDisplayLabel(bus).toLowerCase();
-    const statusMatch = selectedStatus === 'all' || bus.status === selectedStatus;
-    const routeMatch = selectedRouteId === 'all' || (bus.routeIds && bus.routeIds.includes(selectedRouteId));
-    const searchMatch =
-      !search ||
-      busDisplayLabel.includes(search.toLowerCase()) ||
-      (bus.route && bus.route.toLowerCase().includes(search.toLowerCase()));
-    return statusMatch && routeMatch && searchMatch;
-  });
-
-  // Selected route and bus
-  const selectedRoute = routes.find(r => r.id === (selectedRouteId !== 'all' ? selectedRouteId : (_filteredBuses.find(b => b.id === selectedBusId)?.routeIds?.[0] || trackedBuses.find(b => b.id === selectedBusId)?.routeIds?.[0] || ''))) || null;
-  // Only allow selecting a bus if a route is selected
-  const busesForSelectedRoute = selectedRouteId !== 'all' ? _filteredBuses.filter(b => b.routeIds && b.routeIds.includes(selectedRouteId)) : [];
-  const selectedBus = trackedBuses.find(b => b.id === selectedBusId) || null;
-  // Find driver for selectedBus
-  const selectedDriver = selectedBus && selectedBus.driverId ? drivers.find(d => d.id === selectedBus.driverId) : null;
-
-  // Clear selectedBusId when route changes, but do not auto-select any bus
-  useEffect(() => {
-    setSelectedBusId('');
-  }, [selectedRouteId]);
+  useEffect(() => { setSelectedBusId(''); }, [selectedRouteId]);
 
   useEffect(() => {
-    if (!TRACKING_DEBUG) {
-      return;
-    }
-    if (selectedBusId) {
-      console.debug('[BusTracking] switched selectedBusId:', selectedBusId);
-    }
-  }, [TRACKING_DEBUG, selectedBusId]);
-
-  useEffect(() => {
-    if (selectedBusId) {
-      setFollowSelectedBus(true);
-    }
+    if (selectedBusId) setFollowSelectedBus(true);
   }, [selectedBusId]);
 
-  // Stats
-  const totalBuses = trackedBuses.length;
-  const activeBuses = trackedBuses.filter(b => b.status === 'active').length;
-  const inactiveBuses = trackedBuses.filter(b => b.status === 'inactive').length;
-  const avgLoad = trackedBuses.length ? `${Math.round(trackedBuses.reduce((acc, b) => acc + (b.currentOccupancy / b.capacity) * 100, 0) / trackedBuses.length)}%` : '0%';
+  // ── Stats ──────────────────────────────────────────────────────────────────
 
-  // --- ETA Card Data for mobile ---
+  const totalBuses = trackedBuses.length;
+  const activeBuses = trackedBuses.filter((b) => b.status === 'active').length;
+  const inactiveBuses = trackedBuses.filter((b) => b.status === 'inactive').length;
+  const passengerLoad = (() => {
+    const validBuses = trackedBuses.filter((b) => typeof b.currentOccupancy === 'number' && typeof b.capacity === 'number' && b.capacity > 0);
+    if (!validBuses.length) return 'N/A';
+    const avg = Math.round(validBuses.reduce((acc, b) => acc + (b.currentOccupancy / b.capacity) * 100, 0) / validBuses.length);
+    return `${avg}%`;
+  })();
+
+  // ── ETA Card data ──────────────────────────────────────────────────────────
+
   const etaCardData = useEtaCardData(selectedBus, selectedRoute);
 
+  // ── Offline cache ──────────────────────────────────────────────────────────
 
-  // --- Offline cache logic ---
   const CACHE_KEY = `bustracking_last_location_${selectedBusId}`;
-  // Save to cache whenever liveBusLocation updates (and online)
   useEffect(() => {
-    if (navigator.onLine && liveBusLocation && liveBusLocation.latitude && liveBusLocation.longitude) {
+    if (navigator.onLine && liveBusLocation?.latitude && liveBusLocation?.longitude) {
       localStorage.setItem(CACHE_KEY, JSON.stringify(liveBusLocation));
     }
   }, [liveBusLocation, selectedBusId, CACHE_KEY]);
 
-  // If offline, load from cache
-  const [_offlineLocation, setOfflineLocation] = useState<any>(null);
+  const [, setOfflineLocation] = useState<any>(null);
   useEffect(() => {
     function handleOffline() {
       try {
@@ -370,9 +311,7 @@ const BusTrackingDashboard: React.FC = () => {
         if (cached) setOfflineLocation(JSON.parse(cached));
       } catch { /* ignored */ }
     }
-    function handleOnline() {
-      setOfflineLocation(null);
-    }
+    function handleOnline() { setOfflineLocation(null); }
     window.addEventListener('offline', handleOffline);
     window.addEventListener('online', handleOnline);
     if (!navigator.onLine) handleOffline();
@@ -381,226 +320,198 @@ const BusTrackingDashboard: React.FC = () => {
       window.removeEventListener('online', handleOnline);
     };
   }, [selectedBusId, CACHE_KEY]);
-  // You can use liveBusLocation to update map marker, show in UI, etc.
-  // Example: console.log('Live location:', liveBusLocation);
 
+  // ── Render ─────────────────────────────────────────────────────────────────
 
   return (
-    <div className="min-h-screen flex flex-col bg-dark">
-      {/* Main Content (no sidebar) */}
-      <div className="flex-1 flex flex-col min-h-screen">
-        {/* Top Navbar */}
-        <header className="sticky top-0 z-20 border-b border-dark-border bg-dark-card/95 px-4 py-4 backdrop-blur md:static md:z-auto md:bg-dark-card md:px-6">
-          <div className="flex flex-col gap-4 md:flex-row md:items-center">
-            <h1 className="max-w-full text-lg font-bold leading-tight text-white md:mr-8 md:text-xl">{t('bus_tracking.dashboard_title', 'Bus Tracking Dashboard')}</h1>
-            <div className="flex-1 flex flex-col gap-3 md:flex-row md:items-center md:gap-4 md:flex-wrap">
-            <div className="relative w-full md:w-64">
-              <Search className="absolute left-3 top-1/2 -translate-y-1/2 text-[#6B6B6B] w-5 h-5" />
-              <input
-                type="text"
-                placeholder={t('bus_tracking.search_placeholder', 'Search bus, route...')}
-                value={search}
-                onChange={e => setSearch(e.target.value)}
-                className="min-h-[44px] w-full rounded-xl border border-dark-border bg-dark py-3 pl-10 pr-4 text-sm text-white placeholder:text-[#6B6B6B] focus:ring-2 focus:ring-[#E2231A]"
-              />
-            </div>
-            <div className="w-full md:w-auto flex flex-col gap-3 md:flex-row md:gap-2">
-              <StatusFilterDropdown value={selectedStatus} onChange={setSelectedStatus} />
-              <RouteFilterDropdown routes={routes} value={selectedRouteId} onChange={setSelectedRouteId} />
-              {selectedRouteId !== 'all' && (
-                <div className="w-full md:w-auto">
-                  {busesForSelectedRoute.length > 0 ? (
-                    <select
-                      className="mt-0 min-h-[44px] w-full rounded-xl border border-dark-border bg-dark px-4 py-3 text-sm text-white focus:ring-2 focus:ring-[#E2231A] md:mt-0 md:w-auto"
-                      value={selectedBusId}
-                      onChange={e => setSelectedBusId(e.target.value)}
-                    >
-                      <option value="">{t('bus_tracking.select_bus', 'Select Bus')}</option>
-                      {busesForSelectedRoute.map(bus => {
-                        const driver = drivers.find(d => d.id === bus.driverId);
-                        const driverName = getDriverDisplayName(driver, bus);
-                        return (
-                          <option key={bus.id} value={bus.id}>
-                            {getBusDisplayLabel(bus)} | {String(bus.status || 'inactive').toUpperCase()}
-                            {driverName ? ` | Driver: ${driverName}` : ''}
-                            {typeof bus.currentOccupancy === 'number' && typeof bus.capacity === 'number' ? ` | ${bus.currentOccupancy}/${bus.capacity}` : ''}
-                          </option>
-                        );
-                      })}
-                    </select>
-                  ) : <span className="block rounded-xl border border-dark-border bg-dark px-4 py-3 text-sm text-[#6B6B6B]">{t('bus_tracking.no_buses_for_route', 'No buses for this route')}</span>}
-                </div>
-              )}
-            </div>
-            <button
-              className="flex min-h-[44px] w-full items-center justify-center rounded-xl bg-[#E2231A] px-4 py-3 text-sm text-white transition-colors hover:bg-[#CC1F17] md:w-auto"
-              onClick={() => fetchDashboardData(true)}
-              disabled={loading}
-            >
-              <RefreshCw className={`w-4 h-4 mr-2 ${loading ? 'animate-spin' : ''}`} />
-              {t('bus_tracking.refresh', 'Refresh')}
-            </button>
-            </div>
+    <div className="min-h-screen flex flex-col bg-[#0D0D0D]">
+
+      {/* ── Stats Row ────────────────────────────────────────────────────────── */}
+      <section className="grid grid-cols-2 gap-3 px-4 pt-4 pb-2 md:grid-cols-4 md:gap-4 md:px-6 md:pt-6 md:pb-3">
+        <StatsCard
+          label={t('bus_tracking.total_buses', 'TOTAL BUSES')}
+          value={loading ? '…' : totalBuses}
+        />
+        <StatsCard
+          label={t('bus_tracking.active_buses', 'ACTIVE BUSES')}
+          value={loading ? '…' : activeBuses}
+        />
+        <StatsCard
+          label={t('bus_tracking.inactive_buses', 'INACTIVE BUSES')}
+          value={loading ? '…' : inactiveBuses}
+        />
+        <StatsCard
+          label={t('bus_tracking.passenger_load', 'PASSENGER LOAD')}
+          value={loading ? '…' : passengerLoad}
+        />
+      </section>
+
+      {/* ── Route & Bus Selectors ─────────────────────────────────────────────── */}
+      <div className="flex flex-wrap items-center gap-3 px-4 pb-3 md:px-6">
+        <RouteFilterDropdown routes={routes} value={selectedRouteId} onChange={setSelectedRouteId} />
+        {selectedRouteId !== 'all' && (
+          <div>
+            {busesForSelectedRoute.length > 0 ? (
+              <select
+                className="min-h-[36px] rounded-lg border border-[#2E2E2E] bg-[#1A1A1A] px-3 py-2 text-sm text-white focus:outline-none focus:ring-1 focus:ring-[#E2231A]"
+                value={selectedBusId}
+                onChange={(e) => setSelectedBusId(e.target.value)}
+              >
+                <option value="">{t('bus_tracking.select_bus', 'Select Bus')}</option>
+                {busesForSelectedRoute.map((bus) => {
+                  const driver = drivers.find((d) => d.id === bus.driverId);
+                  const driverName = getDriverDisplayName(driver, bus);
+                  return (
+                    <option key={bus.id} value={bus.id}>
+                      {getBusDisplayLabel(bus)} | {String(bus.status || 'inactive').toUpperCase()}
+                      {driverName ? ` | Driver: ${driverName}` : ''}
+                    </option>
+                  );
+                })}
+              </select>
+            ) : (
+              <span className="block rounded-lg border border-[#2E2E2E] bg-[#1A1A1A] px-3 py-2 text-sm text-[#6B6B6B]">
+                {t('bus_tracking.no_buses_for_route', 'No buses for this route')}
+              </span>
+            )}
           </div>
-        </header>
-        {/* Stats Overview */}
-        <section className="grid grid-cols-2 gap-3 px-4 py-4 md:grid-cols-4 md:gap-4 md:p-6">
-          <StatsCard icon={<Bus className="w-5 h-5 text-[#E2231A] flex-shrink-0" />} label={t('bus_tracking.total_buses', 'Total Buses')} value={totalBuses} />
-          <StatsCard icon={<CheckCircle className="w-5 h-5 text-green-500 flex-shrink-0" />} label={t('bus_tracking.active_buses', 'Active Buses')} value={activeBuses} />
-          <StatsCard icon={<Clock className="w-5 h-5 text-orange-500 flex-shrink-0" />} label={t('bus_tracking.inactive_buses', 'Inactive Buses')} value={inactiveBuses} />
-          <StatsCard icon={<Users className="w-5 h-5 text-[#E2231A] flex-shrink-0" />} label={t('bus_tracking.passenger_load', 'Passenger Load')} value={avgLoad === 'NaN%' ? 'N/A' : avgLoad} />
-        </section>
-        <main className="flex-1 flex flex-col gap-4 px-4 pb-4 md:flex-row md:gap-6 md:px-6 md:pb-6">
-          {/* Map Section - Google Maps like card, clean and modern */}
-          <section className="flex-1 flex flex-col">
-            {/* ETA Card for mobile, above map */}
-            {selectedRouteId !== 'all' && selectedBusId && (
-              <div className="mb-3 flex w-full justify-center md:hidden">
-                <EtaCard
-                  eta={etaCardData.eta}
-                  busNumber={getBusDisplayLabel(selectedBus)}
-                  busId={selectedBus?.id || selectedBusId}
-                  nextStop={etaCardData.upcomingStop}
-                  location={etaCardData.busAddress}
-                  status={(() => {
-                    if (etaCardData.busStatus === 'not_started') return 'Not started';
-                    if (etaCardData.busStatus === 'just_started') return 'Just started';
-                    if (etaCardData.busStatus === 'en_route') return 'En route';
-                    if (etaCardData.busStatus === 'reached_destination') return 'Reached';
-                    return '-';
-                  })()}
-                  driverName={getDriverDisplayName(selectedDriver, selectedBus) || 'N/A'}
-                  avgSpeed={etaCardData.avgSpeed}
+        )}
+        <button
+          className="ml-auto flex items-center gap-2 rounded-lg bg-[#E2231A] px-4 py-2 text-sm font-semibold text-white transition-colors hover:bg-[#CC1F17] disabled:opacity-50"
+          onClick={() => fetchDashboardData(true)}
+          disabled={loading}
+        >
+          <svg className={`w-4 h-4 ${loading ? 'animate-spin' : ''}`} fill="none" viewBox="0 0 24 24" stroke="currentColor">
+            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
+          </svg>
+          {t('bus_tracking.refresh', 'Refresh')}
+        </button>
+      </div>
+
+      {/* ── Main Content: Map + Route Details ─────────────────────────────────── */}
+      <main className="flex flex-1 flex-col gap-4 px-4 pb-4 md:flex-row md:gap-4 md:px-6 md:pb-0">
+
+        {/* Live Map Panel */}
+        <section className="flex flex-1 flex-col overflow-hidden rounded-xl border border-[#2E2E2E] bg-[#1A1A1A]">
+          {/* Map header */}
+          <div className="flex items-center gap-2 px-4 py-3 md:px-5">
+            <MapPin className="h-5 w-5 text-[#4285F4] flex-shrink-0" />
+            <span className="text-base font-bold text-white">{t('bus_tracking.live_map', 'Live Map')}</span>
+            {selectedRouteId !== 'all' && (
+              <label className="ml-auto flex cursor-pointer items-center gap-2 text-sm text-[#A0A0A0] select-none">
+                <input
+                  type="checkbox"
+                  checked={followSelectedBus}
+                  onChange={(e) => setFollowSelectedBus(e.target.checked)}
+                  className="h-4 w-4 cursor-pointer accent-[#E2231A]"
                 />
+                {t('bus_tracking.follow_bus', 'Follow bus')}
+              </label>
+            )}
+          </div>
+
+          {/* Map area */}
+          <div className="map-container-wrapper relative mx-2 mb-2 flex-1 overflow-hidden rounded-xl border border-[#2E2E2E]"
+            style={{ minHeight: 300, height: isMobile ? '56vw' : undefined }}>
+            {selectedRouteId === 'all' || !selectedBusId ? (
+              <div className="flex h-full min-h-[300px] items-center justify-center text-center text-sm text-[#6B6B6B] md:text-base">
+                <span className="rounded-xl border border-[#2E2E2E] bg-[#0D0D0D]/70 px-4 py-3">
+                  {selectedRouteId === 'all'
+                    ? t('bus_tracking.select_route_to_view_map', 'Please select a route to view the map.')
+                    : t('bus_tracking.select_bus_to_view_map', 'Please select a bus to view the map.')}
+                </span>
+              </div>
+            ) : (
+              <div className="h-full w-full">
+                {isMobile ? (
+                  <MobileBusMap
+                    key={`mobile-${selectedBus?.id || selectedBusId}`}
+                    busId={selectedBus?.id || selectedBusId}
+                    route={selectedRoute || undefined}
+                    bus={selectedBus || undefined}
+                    defaultZoom={12}
+                    followSelectedBus={followSelectedBus}
+                  />
+                ) : (
+                  <LiveBusMap
+                    key={`live-${selectedBus?.id || selectedBusId}`}
+                    busId={selectedBus?.id || selectedBusId}
+                    route={selectedRoute || undefined}
+                    bus={selectedBus || undefined}
+                    followSelectedBus={followSelectedBus}
+                  />
+                )}
               </div>
             )}
-            <div className="relative z-0 flex h-full flex-col overflow-hidden rounded-2xl border border-dark-border bg-dark-card p-0 transition-all">
-              <div className="flex items-center gap-2 px-4 pb-3 pt-4 md:px-6 md:pb-2 md:pt-6">
-                <MapPin className="w-5 h-5 text-[#4285F4] flex-shrink-0" />
-                <span className="text-lg md:text-xl font-bold text-white tracking-tight">{t('bus_tracking.live_map', 'Live Map')}</span>
-                {selectedBusId && (
-                  <label className="ml-auto flex items-center gap-2 text-xs md:text-sm text-[#A0A0A0]">
-                    <input
-                      type="checkbox"
-                      checked={followSelectedBus}
-                      onChange={(event) => setFollowSelectedBus(event.target.checked)}
-                    />
-                    {t('bus_tracking.follow_bus', 'Follow bus')}
-                  </label>
-                )}
-              </div>
-              <div className="map-container-wrapper relative m-2 h-[56vh] min-h-[50vh] max-h-[70vh] overflow-hidden rounded-2xl border border-dark-border md:m-0 md:h-full md:max-h-none md:min-h-[500px] md:aspect-[16/9]">
-                {selectedRouteId === 'all' || !selectedBusId ? (
-                  <div className="flex h-full items-center justify-center px-4 text-center text-base font-semibold text-[#A0A0A0] md:px-2 md:text-lg">
-                    <span className="bg-dark-card/90 rounded-xl px-4 py-3 border border-dark-border text-[#A0A0A0]">
-                      {selectedRouteId === 'all'
-                        ? t('bus_tracking.select_route_to_view_map', 'Please select a route to view the map.')
-                        : t('bus_tracking.select_bus_to_view_map', 'Please select a bus to view the map.')}
-                    </span>
-                  </div>
-                ) : (
-                  <>
-                    {isMobile ? (
-                      <div className="h-full w-full">
-                        <MobileBusMap
-                          key={`mobile-${selectedBus?.id || selectedBusId}`}
-                          busId={selectedBus?.id || selectedBusId}
-                          route={selectedRoute || undefined}
-                          bus={selectedBus || undefined}
-                          defaultZoom={12}
-                          followSelectedBus={followSelectedBus}
-                        />
-                      </div>
-                    ) : (
-                      <div className="h-full w-full">
-                        <LiveBusMap
-                          key={`live-${selectedBus?.id || selectedBusId}`}
-                          busId={selectedBus?.id || selectedBusId}
-                          route={selectedRoute || undefined}
-                          bus={selectedBus || undefined}
-                          followSelectedBus={followSelectedBus}
-                        />
-                      </div>
-                    )}
-                  </>
-                )}
-              </div>
-            </div>
-          </section>
-          {/* Route Details Section */}
-          <section className="w-full overflow-hidden rounded-2xl border border-dark-border bg-dark-card p-0 md:w-96">
-            <div className="flex items-center gap-2 border-b border-dark-border bg-dark-secondary/50 px-4 py-4 md:px-6">
-              <Navigation className="w-5 h-5 text-[#E2231A] flex-shrink-0" />
-              <span className="text-lg font-bold text-white">{t('bus_tracking.route_details', 'Route Details')}</span>
-            </div>
-            <div className="flex-1 px-4 py-4 md:px-6 md:py-6">
-              <RouteDetailsPanel bus={selectedBus || undefined} route={selectedRoute || undefined} />
-            </div>
-          </section>
-        </main>
-        {/* Route Timeline removed as per request */}
-      </div>
+          </div>
+
+          {/* Bottom Bus Info Bar (matches screenshot) */}
+          {selectedBusId && selectedRouteId !== 'all' && (
+            <BusInfoBar
+              selectedBus={selectedBus}
+              selectedDriver={selectedDriver}
+              etaCardData={etaCardData}
+              liveBusLocation={liveBusLocation}
+            />
+          )}
+        </section>
+
+        {/* Route Details Panel */}
+        <section className="w-full overflow-hidden rounded-xl border border-[#2E2E2E] bg-[#1A1A1A] md:w-80 lg:w-96 flex flex-col flex-shrink-0">
+          <div className="flex items-center gap-2 border-b border-[#2E2E2E] px-4 py-3 md:px-5">
+            <Navigation className="h-4 w-4 text-[#E2231A] flex-shrink-0" />
+            <span className="text-base font-bold text-white">{t('bus_tracking.route_details', 'Route Details')}</span>
+          </div>
+          <div className="flex-1 overflow-y-auto px-4 py-4 md:px-5">
+            <RouteDetailsPanel route={selectedRoute || undefined} />
+          </div>
+        </section>
+      </main>
+
+      {/* Spacer for mobile bottom */}
+      <div className="h-4 md:h-6" />
     </div>
   );
 };
 
+// ─── Stats Card ───────────────────────────────────────────────────────────────
 
-// --- Stats Card ---
-function StatsCard({ icon, label, value }: { icon: React.ReactNode; label: string; value: React.ReactNode }) {
+function StatsCard({ label, value }: { label: string; value: React.ReactNode }) {
   return (
-    <motion.div whileHover={{ scale: 1.04 }} className="flex min-h-[108px] flex-col items-start gap-2 rounded-xl border border-dark-border bg-dark-card p-3 text-left transition-all md:items-center md:p-4 md:text-center">
-      <div className="mb-1 flex h-10 w-10 items-center justify-center rounded-full bg-dark-secondary">{icon}</div>
-      <div className="break-words text-2xl font-bold leading-none text-white">{value}</div>
-      <div className="text-[11px] font-medium uppercase tracking-wider text-[#A0A0A0] md:text-xs">{label}</div>
-    </motion.div>
+    <div className="flex flex-col items-center justify-center gap-1 rounded-xl border border-[#2E2E2E] bg-[#1A1A1A] px-4 py-5 text-center">
+      <span className="text-3xl font-bold leading-none text-white md:text-4xl">{value}</span>
+      <span className="mt-1 text-[10px] font-semibold uppercase tracking-widest text-[#6B6B6B] md:text-xs">{label}</span>
+    </div>
   );
 }
 
-// --- Status Filter Dropdown ---
-function StatusFilterDropdown({ value, onChange }: { value: string; onChange: (v: string) => void }) {
-  const { t } = useTranslation();
-  return (
-    <select
-      className="min-h-[44px] w-full rounded-xl border border-dark-border bg-dark px-4 py-3 text-sm text-white focus:ring-2 focus:ring-[#E2231A] md:w-auto"
-      value={value}
-      onChange={e => onChange(e.target.value)}
-    >
-      <option value="all">{t('bus_tracking.status_all', 'All Status')}</option>
-      <option value="active" className="text-green-600">{t('bus_tracking.status_active', 'Active')}</option>
-      <option value="inactive" className="text-[#6B6B6B]">{t('bus_tracking.status_inactive', 'Inactive')}</option>
-    </select>
-  );
-}
+// ─── Route Filter Dropdown ────────────────────────────────────────────────────
 
-// --- Route Filter Dropdown ---
 function RouteFilterDropdown({ routes, value, onChange }: { routes: Route[]; value: string; onChange: (v: string) => void }) {
   const { t } = useTranslation();
   return (
     <select
-      className="min-h-[44px] w-full rounded-xl border border-dark-border bg-dark px-4 py-3 text-sm text-white focus:ring-2 focus:ring-[#E2231A] md:w-auto"
+      className="min-h-[36px] rounded-lg border border-[#2E2E2E] bg-[#1A1A1A] px-3 py-2 text-sm text-white focus:outline-none focus:ring-1 focus:ring-[#E2231A]"
       value={value}
-      onChange={e => onChange(e.target.value)}
+      onChange={(e) => onChange(e.target.value)}
     >
       <option value="all">{t('bus_tracking.all_routes', 'All Routes')}</option>
-      {routes.map(route => (
+      {routes.map((route) => (
         <option key={route.id} value={route.id || ''}>{route.route_name}</option>
       ))}
     </select>
   );
 }
 
-// --- Route Details Panel ---
-function RouteDetailsPanel({ bus, route }: { bus?: BusType; route?: Route }) {
+// ─── Route Details Panel ──────────────────────────────────────────────────────
+
+function RouteDetailsPanel({ route }: { route?: Route }) {
   const { t } = useTranslation();
   const [startAddress, setStartAddress] = useState<string>('');
   const [endAddress, setEndAddress] = useState<string>('');
 
   useEffect(() => {
-    if (!route) {
-      setStartAddress('');
-      setEndAddress('');
-      return;
-    }
+    if (!route) { setStartAddress(''); setEndAddress(''); return; }
     async function fetchAddresses() {
       if (!route) return;
       if (route.start_latitude && route.start_longitude) {
@@ -615,41 +526,212 @@ function RouteDetailsPanel({ bus, route }: { bus?: BusType; route?: Route }) {
     fetchAddresses();
   }, [route]);
 
-  if (!route || !bus) {
-    return <div className="text-[#6B6B6B] text-center py-8 text-base font-semibold">{t('bus_tracking.select_route_and_bus', 'Please select a route and bus to see details.')}</div>;
+  if (!route) {
+    return (
+      <div className="flex flex-col items-center justify-center py-12 text-center">
+        <Navigation className="mb-3 h-8 w-8 text-[#3A3A3A]" />
+        <p className="text-sm font-medium text-[#6B6B6B]">{t('bus_tracking.select_route_to_see_details', 'Select a route to see details.')}</p>
+      </div>
+    );
   }
-  const stops = route.stops || [];
-  const stopLabels = stops
-    .map(formatStopLabel)
-    .filter(Boolean);
+
+  const stops = Array.isArray(route.stops) ? route.stops : [];
+  const stopLabels = stops.map(formatStopLabel).filter(Boolean);
+
   return (
-    <div className="space-y-4">
-      <div className="flex flex-col gap-1 break-words rounded-xl bg-dark-secondary/20 p-3 md:bg-transparent md:p-0">
-        <span className="block text-xs text-[#6B6B6B] font-medium uppercase tracking-wider mb-1">{t('bus_tracking.route_name', 'Route Name')}</span>
-        <span className="break-words text-lg font-bold text-[#E2231A]">{route.route_name}</span>
+    <div className="space-y-5">
+      {/* Route Name */}
+      <div>
+        <p className="mb-1 text-[10px] font-semibold uppercase tracking-widest text-[#6B6B6B]">
+          {t('bus_tracking.route_name', 'ROUTE NAME')}
+        </p>
+        <p className="text-lg font-bold text-[#E2231A]">{route.route_name}</p>
       </div>
-      <div className="flex flex-col gap-1 break-words rounded-xl bg-dark-secondary/20 p-3 md:bg-transparent md:p-0">
-        <span className="block text-xs text-[#6B6B6B] font-medium uppercase tracking-wider mb-1">{t('bus_tracking.start_location', 'Start Location')}</span>
-        <span className="break-words text-sm font-medium text-white md:text-base">{startAddress}</span>
+
+      {/* Divider */}
+      <div className="border-t border-[#2E2E2E]" />
+
+      {/* Start Location */}
+      <div>
+        <p className="mb-1 text-[10px] font-semibold uppercase tracking-widest text-[#6B6B6B]">
+          {t('bus_tracking.start_location', 'START LOCATION')}
+        </p>
+        <p className="text-sm font-medium leading-snug text-white">
+          {startAddress || (route.start_latitude ? `${route.start_latitude}, ${route.start_longitude}` : '—')}
+        </p>
       </div>
-      <div className="flex flex-col gap-1 break-words rounded-xl bg-dark-secondary/20 p-3 md:bg-transparent md:p-0">
-        <span className="block text-xs text-[#6B6B6B] font-medium uppercase tracking-wider mb-1">{t('bus_tracking.end_location', 'End Location')}</span>
-        <span className="break-words text-sm font-medium text-white md:text-base">{endAddress}</span>
+
+      {/* End Location */}
+      <div>
+        <p className="mb-1 text-[10px] font-semibold uppercase tracking-widest text-[#6B6B6B]">
+          {t('bus_tracking.end_location', 'END LOCATION')}
+        </p>
+        <p className="text-sm font-medium leading-snug text-white">
+          {endAddress || (route.end_latitude ? `${route.end_latitude}, ${route.end_longitude}` : '—')}
+        </p>
       </div>
-      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-        <div className="flex flex-col gap-1 rounded-xl bg-dark-secondary/20 p-3 md:bg-transparent md:p-0">
-          <span className="block text-xs text-[#6B6B6B] font-medium uppercase tracking-wider mb-1">{t('bus_tracking.speed_limit', 'Speed Limit')}</span>
-          <span className="text-sm font-medium text-white md:text-base">{route.speed_limit} {t('bus_tracking.km_per_hour', 'km/h')}</span>
+
+      {/* Speed Limit + Distance */}
+      <div className="grid grid-cols-2 gap-4">
+        <div>
+          <p className="mb-1 text-[10px] font-semibold uppercase tracking-widest text-[#6B6B6B]">
+            {t('bus_tracking.speed_limit', 'SPEED LIMIT')}
+          </p>
+          <p className="text-sm font-medium text-white">
+            {route.speed_limit != null ? `${route.speed_limit} km/h` : '—'}
+          </p>
         </div>
-        <div className="flex flex-col gap-1 rounded-xl bg-dark-secondary/20 p-3 md:bg-transparent md:p-0">
-          <span className="block text-xs text-[#6B6B6B] font-medium uppercase tracking-wider mb-1">{t('bus_tracking.distance', 'Distance')}</span>
-          <span className="text-sm font-medium text-white md:text-base">{route.total_distance_km?.toFixed(2) || '-'} {t('bus_tracking.km', 'km')}</span>
+        <div>
+          <p className="mb-1 text-[10px] font-semibold uppercase tracking-widest text-[#6B6B6B]">
+            {t('bus_tracking.distance', 'DISTANCE')}
+          </p>
+          <p className="text-sm font-medium text-white">
+            {route.total_distance_km != null ? `${route.total_distance_km.toFixed(2)} km` : '—'}
+          </p>
         </div>
       </div>
-      <div className="flex flex-col gap-1 rounded-xl bg-dark-secondary/20 p-3 md:bg-transparent md:p-0">
-        <span className="block text-xs text-[#6B6B6B] font-medium uppercase tracking-wider mb-1">{t('bus_tracking.stops', 'Stops')}</span>
-        <span className="break-words text-sm font-medium text-white md:text-base">{stopLabels.length > 0 ? stopLabels.join(', ') : '-'}</span>
+
+      {/* Stops */}
+      <div>
+        <p className="mb-1 text-[10px] font-semibold uppercase tracking-widest text-[#6B6B6B]">
+          {t('bus_tracking.stops', 'STOPS')}
+        </p>
+        <p className="text-sm font-medium leading-snug text-white">
+          {stopLabels.length > 0 ? stopLabels.join(', ') : '—'}
+        </p>
       </div>
+    </div>
+  );
+}
+
+// ─── Bottom Bus Info Bar ──────────────────────────────────────────────────────
+
+type BusInfoBarProps = {
+  selectedBus: any;
+  selectedDriver: User | null | undefined;
+  etaCardData: ReturnType<typeof useEtaCardData>;
+  liveBusLocation: any;
+};
+
+function BusInfoBar({ selectedBus, selectedDriver, etaCardData, liveBusLocation }: BusInfoBarProps) {
+  const { t } = useTranslation();
+  const driverName = getDriverDisplayName(selectedDriver, selectedBus) || 'N/A';
+  const busNumber = getBusDisplayLabel(selectedBus);
+
+  const lastUpdateTimestamp = liveBusLocation?.timestamp ?? null;
+  const lastUpdateLabel = lastUpdateTimestamp
+    ? new Date(lastUpdateTimestamp).toLocaleTimeString()
+    : t('livebusmap.waiting_location', 'Waiting for location...');
+
+  const getStatusText = (status: string): string => {
+    switch (status) {
+      case 'not_started': return t('livebusmap.not_started', 'Not started');
+      case 'just_started': return t('livebusmap.just_started', 'Just started');
+      case 'en_route': return t('livebusmap.en_route', 'En route');
+      case 'reached_destination': return t('livebusmap.reached', 'Reached');
+      default: return t('livebusmap.waiting_location', 'Waiting for location...');
+    }
+  };
+
+  return (
+    <div className="border-t border-[#2E2E2E] bg-[#141414]">
+      {/* Top row: ETA badge + Bus number */}
+      <div className="flex items-center justify-between px-4 py-3 md:px-5">
+        <div className="flex items-center gap-2">
+          <span className="flex h-9 w-9 items-center justify-center rounded-full bg-[#E2231A]/10">
+            <svg className="h-5 w-5 text-[#E2231A]" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 8v4l3 3" />
+            </svg>
+          </span>
+          <span className="text-xl font-extrabold tracking-tight text-[#E2231A]">{etaCardData.eta}</span>
+        </div>
+        <div className="text-right">
+          <p className="text-[10px] font-semibold uppercase tracking-widest text-[#6B6B6B]">BUS</p>
+          <p className="text-base font-bold leading-none text-[#E2231A]">{busNumber}</p>
+        </div>
+      </div>
+
+      {/* Info row 1: Next Stop, Location, Status, Driver */}
+      <div className="grid grid-cols-2 gap-x-4 gap-y-3 border-t border-[#2E2E2E] px-4 py-3 md:grid-cols-4 md:px-5">
+        <InfoCell
+          icon={
+            <svg className="h-3.5 w-3.5 text-[#E2231A]" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M17 17l-5-5m0 0l-5-5m5 5V3" />
+            </svg>
+          }
+          label={t('livebusmap.next_stop', 'NEXT STOP')}
+          value={etaCardData.upcomingStop || '—'}
+        />
+        <InfoCell
+          icon={
+            <svg className="h-3.5 w-3.5 text-[#E2231A]" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M17.657 16.657A8 8 0 1112 4v4l4 2-4 2v4a8 8 0 005.657-1.343z" />
+            </svg>
+          }
+          label={t('livebusmap.location', 'LOCATION')}
+          value={etaCardData.busAddress || '—'}
+        />
+        <InfoCell
+          icon={
+            <svg className="h-3.5 w-3.5 text-[#E2231A]" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M13 16h-1v-4h-1m4 4h-1v-4h-1" />
+            </svg>
+          }
+          label={t('livebusmap.status', 'STATUS')}
+          value={getStatusText(etaCardData.busStatus)}
+        />
+        <InfoCell
+          icon={
+            <svg className="h-3.5 w-3.5 text-[#E2231A]" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5 13l4 4L19 7" />
+            </svg>
+          }
+          label={t('livebusmap.driver', 'DRIVER')}
+          value={driverName}
+        />
+      </div>
+
+      {/* Info row 2: Avg Speed, Tracking address, Last update, Tracking status */}
+      <div className="grid grid-cols-2 gap-x-4 gap-y-2 border-t border-[#2E2E2E] px-4 py-3 md:grid-cols-4 md:px-5">
+        <InfoCell
+          icon={
+            <svg className="h-3.5 w-3.5 text-[#E2231A]" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M13 16h-1v-4h-1m4 4h-1v-4h-1" />
+            </svg>
+          }
+          label={t('livebusmap.avg_speed', 'AVG SPEED')}
+          value={etaCardData.avgSpeed || '—'}
+        />
+        <InfoCell
+          icon={
+            <svg className="h-3.5 w-3.5 text-[#E2231A]" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 11c0-1.104.896-2 2-2s2 .896 2 2-.896 2-2 2-2-.896-2-2z" />
+            </svg>
+          }
+          label={t('livebusmap.tracking', 'TRACKING')}
+          value={etaCardData.busAddress || '—'}
+        />
+        <InfoCell
+          label={t('livebusmap.last_update', 'LAST UPDATE')}
+          value={lastUpdateLabel}
+        />
+        <InfoCell
+          label={t('livebusmap.tracking_status', 'TRACKING STATUS')}
+          value={String(selectedBus?.status || 'inactive').toUpperCase()}
+        />
+      </div>
+    </div>
+  );
+}
+
+function InfoCell({ icon, label, value }: { icon?: React.ReactNode; label: string; value: string }) {
+  return (
+    <div className="flex flex-col gap-0.5">
+      <span className="flex items-center gap-1 text-[10px] font-semibold uppercase tracking-widest text-[#6B6B6B]">
+        {icon}
+        {label}
+      </span>
+      <span className="truncate text-sm font-semibold text-white">{value}</span>
     </div>
   );
 }
