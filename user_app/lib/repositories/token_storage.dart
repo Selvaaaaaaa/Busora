@@ -23,7 +23,7 @@ class TokenStorage {
     if (kIsWeb) {
       final prefs = await _prefs;
       await prefs.setString(_accessTokenKey, accessToken);
-      await prefs.setString(_refreshTokenKey, refreshToken);
+      await prefs.remove(_refreshTokenKey);
     } else {
       await _secureStorage.write(key: _accessTokenKey, value: accessToken);
       await _secureStorage.write(key: _refreshTokenKey, value: refreshToken);
@@ -52,7 +52,9 @@ class TokenStorage {
   Future<String?> readRefreshToken() async {
     if (kIsWeb) {
       final prefs = await _prefs;
-      return prefs.getString(_refreshTokenKey);
+      // Discard any token saved by an older web client.
+      await prefs.remove(_refreshTokenKey);
+      return null;
     }
     return _secureStorage.read(key: _refreshTokenKey);
   }

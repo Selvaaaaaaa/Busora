@@ -1,5 +1,105 @@
 # Busora P0 and P1 remediation
 
+## Phase 5 · Pre-push safeguards
+
+**BLOCKED.** The local `codex/phase-4-verification` branch still points to `4230e6a` with its changes uncommitted. Vercel project metadata does not expose the effective Root Directory or an existing ignore command. The earlier Phase 2 branch produced a Vercel preview. Confirm Vercel will read the checked-in branch exclusion from its configured root or verify an approved dashboard equivalent before a push. The separate approval to commit and push remains pending.
+
+| Area | Status | Evidence |
+|---|---|---|
+| Vercel branch exclusion | PASS locally, BLOCKED remotely | `frontend/vercel.json` disables automatic deployments for the exact verification branch. The main branch and the two existing rewrite rules retain their behavior. Render confirms its linked branch is main and both automatic deployments and PR previews are off. [Vercel Git configuration](https://vercel.com/docs/project-configuration/git-configuration) |
+| Preview isolation | BLOCKED on existing project | The same unqualified Vercel variable records target Development, Preview and Production. Variable values were not decrypted or exposed. Independently, `/api/auth/*` routes to live Render even with a different `VITE_API_BASE_URL`. A preview could contact shared Firebase directly and invoke API flows backed by production Firebase, Redis or email. No remote preview or live data request was made. |
+| Staging configuration | PASS locally, NOT TESTED hosted | `frontend/vercel.staging.example.json` disables all automatic Git deployments and uses a non-resolving auth placeholder. Apply in a separate staging build context with an independently reviewed staging API, Firebase project, Redis and mail sandbox. The staging template and acceptance gate are in the [release runbook](BUSORA_RELEASE_READINESS.md#hosted-integration-and-migration). |
+| Android verification artifacts | PASS locally | `.github/workflows/ci.yml` labels both the download and enclosed APK as debug-signed verification. The release uploads require successful execution of the existing signing script and signature check on main. Release jobs download only the signed artifact names. Five event/ref scenarios per app and failure outcomes confirmed separation. |
+| Android signatures | PASS for local control flow, NOT TESTED with real credentials | Simulated tooling rejected insecure URLs, missing inputs, invalid signatures and a debug certificate, allowed a simulated valid signer, and cleaned up the temporary key file. No real key or APK was produced. Actual signed releases require an Android SDK runner and the configured release keys. |
+| Ignore protection | PASS | `.gitignore` now covers APK, AAB, APKS, signer sidecars, named local signing property files, Gradle and CMake caches, and Vercel local metadata. Existing key formats remain covered. Checked 16 ignored paths and verified legitimate configuration and wrapper paths remain visible. |
+| Windows Flutter compatibility | PASS | `scripts/test-passenger-browser.ps1` remains scoped to Flutter 3.41.4 on Windows. The actual Chrome regression passed and the installed source hash matched before and after the run. A synthetic incompatible-source failure exercised cleanup as well. Both cases used an isolated temp directory and left no copied Flutter tooling. Requires a prepared SDK, installed Chrome, resolved passenger dependencies and access to the SDK cache. Uses Flutter's private tool layout and absolute cached package URIs. Other Flutter versions use their stock runner. Abrupt process termination can prevent PowerShell from running its cleanup block. |
+| Workflow and Git checks | PASS locally, NOT TESTED remotely | Both workflows passed actionlint. Bash signing syntax, Vercel JSON and trigger assertions, ignore probes and whitespace checks passed. No new GitHub run, commit, push, merge or deployment. |
+
+The 13 shared Vercel names all have **Development, Preview and Production** scopes without branch-specific overrides in the returned metadata.
+
+- API and WebSocket — `VITE_API_BASE_URL`, `VITE_WS_BASE_URL`
+- Firebase — `VITE_FIREBASE_DATABASE_URL`, `VITE_FIREBASE_API_KEY`, `VITE_FIREBASE_AUTH_DOMAIN`, `VITE_FIREBASE_PROJECT_ID`, `VITE_FIREBASE_STORAGE_BUCKET`, `VITE_FIREBASE_MESSAGING_SENDER_ID`, `VITE_FIREBASE_APP_ID`, `VITE_FIREBASE_MEASUREMENT_ID`
+- Maps — `VITE_TOMTOM_API_KEY`, `VITE_GOOGLE_MAPS_API_KEY`, `VITE_GOOGLE_MAP_ID`
+
+### Proposed commit
+
+Recommended message — `Isolate Busora verification deployments and gate signed Android releases`.
+
+| Group | Proposed paths |
+|---|---|
+| CI and ignore rules | `.github/workflows/ci.yml`, `.github/workflows/keep-alive.yml`, `.github/scripts/build-signed-apk.sh`, `.gitignore` |
+| Vercel | `frontend/vercel.json`, `frontend/vercel.staging.example.json` |
+| Driver | `driver_app/lib/services/session_service.dart`, `driver_app/test/session_renewal_test.dart` |
+| Passenger and browser verification | `user_app/lib/networking/dio_client.dart`, `user_app/lib/repositories/auth_repository.dart`, `user_app/lib/repositories/token_storage.dart`, `user_app/test/browser_session_test.dart`, `scripts/test-passenger-browser.ps1` |
+| Dependency manifests and locks | `package.json`, `package-lock.json`, `frontend/package.json`, `frontend/package-lock.json` |
+| Release documentation | `BUSORA_DEBUG_REPORT.md`, `BUSORA_RELEASE_READINESS.md`, `BUSORA_DEVICE_TESTS.md` |
+
+Keep the user's pre-existing `driver_app/android/gradle/wrapper/gradle-wrapper.properties` edit uncommitted. No deployable staging environment, signed Android build, remote CI result or device acceptance is implied by the local checks. The [Vercel settings checklist](BUSORA_RELEASE_READINESS.md#confirm-the-verification-branch-exclusion) gives the exact dashboard fallback and the verification required before approving the push.
+
+## Phase 4 · 15 December 2026
+
+**NOT READY.** The following results supersede the earlier release follow-up. Local verification branch `codex/phase-4-verification`, base `4230e6a`. Work remains uncommitted. No push, merge, deployment, production Firebase access or signing key creation occurred. The existing driver Gradle edit is unchanged.
+
+See [release instructions, isolation, migration and rollback](BUSORA_RELEASE_READINESS.md) and [19 physical acceptance cases](BUSORA_DEVICE_TESTS.md). These include the owner approval sequence and exact commands for Git and PowerShell signing.
+
+### Browser runner root cause
+
+**FAIL** with the original Windows runner. From user_app, reproduce with Flutter 3.41.4, Dart 3.11.1 and Chrome 158.0.8127.108 using `flutter test --no-pub --platform chrome --dart-define=SAME_ORIGIN_AUTH=true --dart-define=API_BASE_URL=https://example.invalid/api -r expanded test/browser_session_test.dart`. Loading stalled before the first assertion. The isolated browser log showed HTTP 404 for both `/canvaskit/chromium/canvaskit.js` and `/canvaskit/chromium/canvaskit.wasm`. Both files exist in the SDK. In `flutter_tools/lib/src/test/flutter_web_platform.dart`, the local handler turns the URI into a Windows path before testing for the literal prefix `canvaskit/`. The separator mismatch rejects the requests before Flutter initializes. The previous no-space junction alone could not change that behavior.
+
+**PASS** twice with `scripts/test-passenger-browser.ps1`. Run from the root with PowerShell and Flutter on PATH, or pass `-FlutterRoot` pointing to a prepared SDK. For the Windows native hook issue use a no-space SDK path or junction. Run `flutter pub get --enforce-lockfile` inside user_app first. The helper copies the 3.41.4 tool library to a unique temporary directory, uses the URL path for that one comparison and launches the original Dart test entry point. It leaves the installed SDK and assertions untouched. The final helper removes its temporary copy. Other SDK versions run the normal command. Keep the Linux CI runner unchanged and retire the workaround once the stock Windows command passes. This is a tooling workaround, not an upstream SDK update.
+
+### Final regression record
+
+| Status | Check | Evidence and comparison |
+|---|---|---|
+| PASS | Backend and authentication | Python 3.14 compilation and 17 tests plus 13 subtests passed again, including proof, OTP, 2FA, role checks and driver rotation. Isolated Chrome first-party login, refresh, CSRF rejection and logout passed again. There were 26 warnings including framework deprecations and the short fixture JWT key. |
+| PASS | Driver and passenger | Both offline Pub lock checks and analyzers passed. Driver 7 including renewal, reconnect and logout. Passenger VM 1. Same counts as prior follow-up. Browser 1 now reaches and passes its assertions. |
+| PASS | React | Node 24.24.0 and 26.13.1 lint, app and Node TypeScript checks and Vercel-mode production builds passed. 72 precache entries. Zod comment warnings remain. Both npm CI dry runs passed and a clean temporary frontend install with lifecycle scripts disabled installed 720 packages. |
+| PASS | Passenger web | JavaScript release build with first-party auth and a placeholder API passed. Secure-storage WebAssembly dry-run warnings remain. Wasm is NOT TESTED as a deployment target. |
+| PASS | Dependency checks | npm audit root 0 and frontend 0, unchanged. pip-audit found no known advisories in the previously resolved Python runtime snapshot. A fresh Python 3.11 dependency resolution is NOT TESTED. |
+| PASS | Local CI checks | Both workflows passed actionlint 1.7.12. Twelve local expression cases covered PRs, path changes and dispatch choices for both apps. All 47 Python source and test files parsed with 3.11 grammar. Bash syntax passed. Signing rejected missing inputs and HTTP URLs. Both PowerShell runbook blocks parsed. Git diff whitespace passed with line ending notices. |
+| FAIL | Previous main Actions run | Both mobile jobs failed static analysis. No release jobs ran. This result predates the pending changes. |
+| NOT TESTED | New GitHub run | No push or dispatch. Hosted Python 3.11, Java 21, Ubuntu Flutter, caches, secrets, merge result and APK outputs remain unverified. |
+| FAIL | Old APK release suitability | Both historical APKs verify as v2 but use debug certificates. They do not include the current patches. |
+| BLOCKED | Current Android release | No Android SDK, adb, apksigner CLI or four local signing inputs. No new artifacts. Verify Gradle compatibility, signed outputs, permission merging, update path and approved fingerprint before release. |
+| BLOCKED | Hosted acceptance | Vercel and Render metadata inspected. No isolated staging configuration confirmed. The frontend rewrite and driver fallback currently target live Render. No live data or delivery tests. |
+| NOT TESTED | Physical devices | No Android or iOS device runs. GPS continuity across lock, battery restrictions, loss of connectivity and actual token expiry still require field evidence. |
+
+### Phase 4 file changes
+
+- Added the Windows helper above. No product or assertion changes were needed for the browser issue.
+- Updated `.github/workflows/ci.yml` to match Vercel Node 24, use strict installs, cache pip inputs, enforce Flutter locks, honor dispatch app selection, fail missing artifacts and require all four CI jobs before either release. Restricted default repository permissions. Updated `.github/workflows/keep-alive.yml` to use the health endpoint and fail on HTTP errors with no token permissions.
+- Hardened `.github/scripts/build-signed-apk.sh` URL checks and required Android SDK signature verification before upload. Expanded `.gitignore` for keystore formats. Earlier edits to the signing script, CI, auth, dependencies and driver tests are retained.
+- Added the linked release and field-test documents. Keep the live endpoint out of staging, coordinate client updates before enforcing the new contracts and prevent debug-signed APK distribution.
+
+## 15 December 2026 release follow-up
+
+**Release on hold.** Local edits are on `codex/phase-2-release-fixes` at `4230e6a`. The pre-existing driver Gradle 9.7.1 wrapper edit is preserved. No commit, push, deployment, production Firebase access or signing credential handling occurred during this follow-up. The dated results below supersede the earlier baselines.
+
+### Changes
+
+- In `driver_app/lib/services/session_service.dart`, remove credentials written by a late renewal if logout or a session switch happened during the secure-storage write. In `driver_app/test/session_renewal_test.dart`, cover logout while the HTTP response is pending and verify GPS publication after the five-second network retry delay. The exact interleaving of two native isolates during a storage write still needs device verification.
+- In `user_app/lib/networking/dio_client.dart`, `user_app/lib/repositories/auth_repository.dart` and `user_app/lib/repositories/token_storage.dart`, route web release auth calls through the current origin, request cookie sessions and remove legacy browser refresh tokens. Native storage is unchanged. The Flutter web CI bundle enables `SAME_ORIGIN_AUTH` and packages a Vercel rewrite using the configured API destination. Other hosts need an equivalent proxy. Added `user_app/test/browser_session_test.dart` for login, proof forwarding, token storage and session restoration.
+- In `.github/workflows/ci.yml`, pin both apps to Flutter 3.41.4 after moving stable produced 20 driver and 17 passenger analysis findings. Run mobile checks on PRs with a placeholder API, enforce lint and both TypeScript checks, install backend test requirements and propagate pytest failures. Previous jobs could report success after command failures.
+- In the workflow and `.github/scripts/build-signed-apk.sh`, separate verification APKs from main releases. Main publication requires HTTPS and all signing inputs. Each app needs its existing keystore and matching passwords and alias in protected GitHub secrets with prefixes `DRIVER_ANDROID_` and `USER_ANDROID_` and suffixes `KEYSTORE_BASE64`, `STORE_PASSWORD`, `KEY_ALIAS`, `KEY_PASSWORD`. The job creates a temporary file with restricted permissions and cleans it on exit. Local Gradle builds retain the existing debug fallback and must not be distributed as production releases.
+- Updated root and frontend `package.json` and `package-lock.json`. Scoped Firestore to gRPC JS 1.14.7 and Workbox to glob 14.0.6. Both overrides are outside upstream declared ranges and need review when parents update. Moved i18next to the patched 26.x line and refreshed TypeScript ESLint within 8.x. A trial npm automatic fix on a copy downgraded Workbox and reintroduced a high finding, so it was discarded.
+
+### Verification
+
+| Status | Evidence |
+|---|---|
+| Passed | Isolated backend 17 tests and 13 subtests, unchanged. Includes OTP, 2FA, proof reuse, authorization and driver rotation. Local Chrome against mocked services passed login, HttpOnly refresh, CSRF rejection and logout. Test-only short JWT key and library deprecation warnings remain. |
+| Passed | Both Flutter analyzers clean. Driver 7 tests (previously 6), passenger VM widget 1 (previously 1). Flutter JavaScript release build passed with same-origin auth. Generated Vercel routing checked with an invalid placeholder domain. Wasm compatibility warnings remain for secure storage. |
+| Passed | Frontend ESLint, both TypeScript projects and Vercel-mode production build. Same 72 PWA precache paths before and after the glob override. English and Tamil interpolation and both Node Firestore imports passed locally. Rollup emitted Zod comment warnings. |
+| Passed | Root npm audit 4 to 0, frontend 15 to 0. Both npm CI dry runs passed. Rechecked the Phase 2 Python runtime snapshot with pip-audit, zero known advisories. Flutter lockfiles unchanged, previous Pub audit not repeated. |
+| Passed | Workflow YAML parsing, signing script syntax, rejection of missing credentials and HTTP API URLs, and Git whitespace checks. |
+| Passed | Independently compiled the passenger browser checks with mocked Dio responses and ran them in headless Chrome on loopback. Verified first-party login and registration, proof forwarding, legacy refresh removal and access-session restoration. The temporary HTTP server initially had a shutdown error. A clean rerun exited 0. |
+| Failed to load | Flutter's Chrome runner stalled before running the new browser test on Windows, including a retry through a no-space project junction. Both test browsers were stopped. The compiled harness result does not establish that the Flutter runner passes. The CI browser step has a five-minute timeout and remains mandatory. |
+| Blocked | Android SDK unavailable locally. Gradle 9.7.1 with AGP 8.9.1, release APK signatures and upgrade continuity need testing. No physical Android or iOS GPS checks. Test screen lock, token expiry, reconnection and logout on devices. |
+| Unverified | Updated GitHub Actions have not run remotely. Vercel project and Render service identified, but no isolated hosted backend confirmed. Verify real cookies, email, Firestore transactions, Redis concurrency and cross-client access with test infrastructure. Offline driver logout still needs connectivity for server revocation. |
+
+## Historical baseline
+
 14 December 2026 · Working tree based on `48f26b9`
 
 ## Phase 2

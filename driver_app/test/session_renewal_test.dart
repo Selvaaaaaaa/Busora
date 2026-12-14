@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 
 import 'package:driver_app/services/api_service.dart';
@@ -154,7 +155,39 @@ void main() {
     expect(await SessionService.hasActiveSession(), isFalse);
   });
 
-  test('temporary refresh failure keeps credentials and throttles retry',
+  test('logout during renewal discards the late response and GPS fix', () async {
+    final now = DateTime.now();
+    final expired = token(now.subtract(const Duration(minutes: 1)));
+    final fresh = token(now.add(const Duration(minutes: 15)));
+    await SessionService.saveSession(
+        token: expired,
+        refreshToken: expired,
+        sessionKey: 'fixture',
+        userId: 'driver');
+    await SessionService.setDriverOnline(true);
+    final started = Completer<void>();
+    final reply = Completer<http.Response>();
+    await http.runWithClient(() async {
+      final pending = publish();
+      await started.future;
+      await SessionService.clearSession();
+      reply.complete(http.Response(
+          jsonEncode({'access_token': fresh, 'refresh_token': fresh}), 200));
+      expect((await pending).statusCode, 401);
+    },
+        () => MockClient((request) async {
+              if (request.url.path.endsWith('/auth/driver/logout')) {
+                return http.Response('', 200);
+              }
+              expect(request.url.path, endsWith('/auth/driver/refresh'));
+              started.complete();
+              return reply.future;
+            }));
+    expect(await SessionService.isDriverOnline(), isFalse);
+    expect(await const FlutterSecureStorage().readAll(), isEmpty);
+  });
+
+  test('GPS resumes after a temporary failure and throttles early retries',
       () async {
     final expired = token(DateTime.now().subtract(const Duration(minutes: 1)),
         session: 'offline');
@@ -164,18 +197,29 @@ void main() {
         sessionKey: 'fixture',
         userId: 'driver');
     await SessionService.setDriverOnline(true);
+    final fresh = token(DateTime.now().add(const Duration(minutes: 15)),
+        session: 'offline');
     var calls = 0;
     await http.runWithClient(() async {
       await expectLater(
           publish(), throwsA(isA<TemporaryDriverSessionFailure>()));
       await expectLater(
           publish(), throwsA(isA<TemporaryDriverSessionFailure>()));
+      expect(calls, 1);
+      await Future<void>.delayed(const Duration(seconds: 5));
+      expect((await publish()).statusCode, 200);
     },
         () => MockClient((request) async {
-              calls++;
-              return http.Response('', 503);
+              if (request.url.path.endsWith('/auth/driver/refresh')) {
+                if (++calls == 1) return http.Response('', 503);
+                return http.Response(
+                    jsonEncode({'access_token': fresh, 'refresh_token': fresh}),
+                    200);
+              }
+              expect(request.headers['Authorization'], 'Bearer $fresh');
+              return http.Response('', 200);
             }));
-    expect(calls, 1);
+    expect(calls, 2);
     expect(await SessionService.hasActiveSession(), isTrue);
     expect(await SessionService.isDriverOnline(), isTrue);
   });

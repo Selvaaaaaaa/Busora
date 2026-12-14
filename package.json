@@ -23,5 +23,10 @@
   "dependencies": {
     "firebase": "^12.9.0"
   },
+  "overrides": {
+    "@firebase/firestore": {
+      "@grpc/grpc-js": "1.14.7"
+    }
+  },
   "devDependencies": {}
 }

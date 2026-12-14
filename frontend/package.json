@@ -22,7 +22,7 @@
     "date-fns": "^4.1.0",
     "firebase": "^12.2.1",
     "framer-motion": "^12.23.12",
-    "i18next": "^25.5.2",
+    "i18next": "^26.3.4",
     "leaflet": "^1.9.4",
     "lodash.debounce": "^4.0.8",
     "lucide-react": "^0.344.0",
@@ -40,6 +40,14 @@
     "vite-plugin-pwa": "^1.0.3",
     "zod": "^4.1.5",
     "zustand": "^5.0.8"
+  },
+  "overrides": {
+    "workbox-build": {
+      "glob": "14.0.6"
+    },
+    "@firebase/firestore": {
+      "@grpc/grpc-js": "1.14.7"
+    }
   },
   "devDependencies": {
     "@eslint/js": "^9.9.1",
