@@ -1,10 +1,9 @@
-import React, { useEffect, useMemo, useRef, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 
 import { useTranslation } from 'react-i18next';
 
 import { useBusLocationWebSocket } from '../../lib/useBusLocationWebSocket';
 import { busLocationAPI, busAPI } from '../../lib/api';
-import api from '../../lib/api';
 import type { Route, Bus } from '../../types';
 import { API_BASE_URL, WS_BASE_URL } from '../../config';
 import MapView, { type MapMarker } from './MapView';
@@ -12,10 +11,9 @@ import type { MapPoint } from './mapUtils';
 import {
   buildRouteEndpoints,
   formatStopLabel,
-  getRoadRoute,
   getStopCoords,
+  getRoadRoute,
   haversine,
-  reverseGeocodeLabel,
   toNum,
   uniquePoints,
 } from './mapUtils';
@@ -27,40 +25,6 @@ const API = API_BASE_URL;
 const DEFAULT_CENTER: MapPoint = { lat: 28.6139, lng: 77.2090 };
 const UNKNOWN_BUS_LABEL = '-';
 const FALLBACK_POLL_INTERVAL_MS = 3000;
-
-function useThrottledEffect(callback: () => void | (() => void), deps: React.DependencyList, delay: number) {
-  const lastRun = useRef(0);
-  const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
-
-  useEffect(() => {
-    let cleanup: void | (() => void);
-    const now = Date.now();
-    const remaining = delay - (now - lastRun.current);
-
-    if (remaining <= 0) {
-      lastRun.current = now;
-      cleanup = callback();
-    } else {
-      if (timer.current) {
-        clearTimeout(timer.current);
-      }
-      timer.current = setTimeout(() => {
-        lastRun.current = Date.now();
-        cleanup = callback();
-      }, remaining);
-    }
-
-    return () => {
-      if (timer.current) {
-        clearTimeout(timer.current);
-      }
-      if (typeof cleanup === 'function') {
-        cleanup();
-      }
-    };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, deps);
-}
 
 type LiveBusMapProps = {
   busId: string;
@@ -77,15 +41,10 @@ const LiveBusMap: React.FC<LiveBusMapProps> = ({
 }) => {
   const { t } = useTranslation();
   const TRACKING_DEBUG = import.meta.env.VITE_TRACKING_DEBUG === 'true';
-  const [driverName, setDriverName] = useState('N/A');
   const [wsFailed, setWsFailed] = useState(false);
   const [fallbackLocation, setFallbackLocation] = useState<any>(null);
   const [offlineLocation, setOfflineLocation] = useState<any>(null);
-  const [busAddress, setBusAddress] = useState('');
   const [busStatus, setBusStatus] = useState('');
-  const [upcomingStop, setUpcomingStop] = useState('');
-  const [eta, setEta] = useState('N/A');
-  const [avgSpeed, setAvgSpeed] = useState('N/A');
   const [routeCoords, setRouteCoords] = useState<MapPoint[]>([]);
   const [resolvedBusNumber, setResolvedBusNumber] = useState('');
   const [fallbackFetchAttempted, setFallbackFetchAttempted] = useState(false);
@@ -102,11 +61,7 @@ const LiveBusMap: React.FC<LiveBusMapProps> = ({
     setWsFailed(false);
     setFallbackLocation(null);
     setOfflineLocation(null);
-    setBusAddress('');
     setBusStatus('');
-    setUpcomingStop('');
-    setEta('N/A');
-    setAvgSpeed('N/A');
     setRouteCoords([]);
     setFallbackFetchAttempted(false);
 
@@ -143,38 +98,6 @@ const LiveBusMap: React.FC<LiveBusMapProps> = ({
       }
     }
 
-    async function fetchDriver(): Promise<void> {
-      if (bus?.driver?.name) {
-        setDriverName(bus.driver.name);
-        return;
-      }
-
-      const driverId = (bus as any)?.driverId;
-      if (!driverId) {
-        setDriverName('N/A');
-        return;
-      }
-
-      try {
-        const response = await api.get(`${API}/users/${driverId}`);
-        if (cancelled) {
-          return;
-        }
-        if (response.data?.firstName || response.data?.lastName) {
-          setDriverName(`${response.data.firstName || ''} ${response.data.lastName || ''}`.trim() || 'N/A');
-        } else if (response.data?.name) {
-          setDriverName(response.data.name);
-        } else {
-          setDriverName('N/A');
-        }
-      } catch {
-        if (!cancelled) {
-          setDriverName('N/A');
-        }
-      }
-    }
-
-    fetchDriver();
     resolveBusNumber();
     return () => {
       cancelled = true;
@@ -217,47 +140,6 @@ const LiveBusMap: React.FC<LiveBusMapProps> = ({
       window.removeEventListener('online', handleOnline);
     };
   }, [cacheKey]);
-
-  useThrottledEffect(() => {
-    const effectiveLoc = location || fallbackLocation;
-    if (!effectiveLoc || !route) {
-      setEta('N/A');
-      setAvgSpeed('N/A');
-      return;
-    }
-
-    let cancelled = false;
-    (async () => {
-      try {
-        const routeId = route.id || bus?.route;
-        const response = await api.post(`${API}/bus-eta`, {
-          bus_lat: effectiveLoc.latitude,
-          bus_lon: effectiveLoc.longitude,
-          speed: effectiveLoc.speed,
-          route_id: routeId,
-        });
-        if (cancelled) {
-          return;
-        }
-        if (response.data && response.data.eta_minutes !== undefined && response.data.eta_minutes !== null) {
-          setEta(`${response.data.eta_minutes} min`);
-          setAvgSpeed(response.data.used_speed ? `${response.data.used_speed} km/h` : 'N/A');
-        } else {
-          setEta('N/A');
-          setAvgSpeed('N/A');
-        }
-      } catch {
-        if (!cancelled) {
-          setEta('N/A');
-          setAvgSpeed('N/A');
-        }
-      }
-    })();
-
-    return () => {
-      cancelled = true;
-    };
-  }, [location?.latitude, location?.longitude, fallbackLocation?.latitude, fallbackLocation?.longitude, route?.id, bus?.route], 10000);
 
   useEffect(() => {
     if (!wsFailed) {
@@ -312,32 +194,13 @@ const LiveBusMap: React.FC<LiveBusMapProps> = ({
         clearTimeout(timer);
       }
     };
-  }, [busId, wsFailed]);
+  }, [TRACKING_DEBUG, busId, wsFailed]);
 
   const effectiveLoc = location || fallbackLocation || offlineLocation;
-
-  useThrottledEffect(() => {
-    if (!effectiveLoc?.latitude || !effectiveLoc?.longitude) {
-      setBusAddress('');
-      return;
-    }
-
-    let cancelled = false;
-    reverseGeocodeLabel(effectiveLoc.latitude, effectiveLoc.longitude).then((label) => {
-      if (!cancelled) {
-        setBusAddress(label);
-      }
-    });
-
-    return () => {
-      cancelled = true;
-    };
-  }, [effectiveLoc?.latitude, effectiveLoc?.longitude], 15000);
 
   useEffect(() => {
     if (!route || !effectiveLoc) {
       setBusStatus('');
-      setUpcomingStop('');
       return;
     }
 
@@ -348,7 +211,6 @@ const LiveBusMap: React.FC<LiveBusMapProps> = ({
 
     if (startLat === null || startLng === null || endLat === null || endLng === null) {
       setBusStatus('en_route');
-      setUpcomingStop('');
       return;
     }
 
@@ -358,13 +220,11 @@ const LiveBusMap: React.FC<LiveBusMapProps> = ({
 
     if (endDistance < nearThreshold) {
       setBusStatus('reached_destination');
-      setUpcomingStop('');
       return;
     }
 
     if (startDistance < nearThreshold) {
       setBusStatus('just_started');
-      setUpcomingStop(formatStopLabel((route.stops as unknown[] | undefined)?.[0]) || '');
       return;
     }
 
@@ -372,48 +232,10 @@ const LiveBusMap: React.FC<LiveBusMapProps> = ({
     const progressRatio = routeDistance > 0 ? 1 - endDistance / routeDistance : 0;
     if (progressRatio < 0.02 && startDistance < nearThreshold * 5) {
       setBusStatus('not_started');
-      setUpcomingStop('');
       return;
     }
 
     setBusStatus('en_route');
-
-    const stops = Array.isArray(route.stops) ? route.stops : [];
-    if (stops.length === 0) {
-      setUpcomingStop('');
-      return;
-    }
-
-    let bestStop = '';
-    let bestDistance = Infinity;
-    stops.forEach((stop) => {
-      const coords = getStopCoords(stop);
-      if (!coords) {
-        return;
-      }
-      const distanceToStop = haversine(effectiveLoc.latitude, effectiveLoc.longitude, coords.lat, coords.lng);
-      const stopDistanceToEnd = haversine(coords.lat, coords.lng, endLat, endLng);
-      if (stopDistanceToEnd < endDistance && distanceToStop < bestDistance) {
-        bestDistance = distanceToStop;
-        bestStop = formatStopLabel(stop);
-      }
-    });
-
-    if (!bestStop) {
-      stops.forEach((stop) => {
-        const coords = getStopCoords(stop);
-        if (!coords) {
-          return;
-        }
-        const distanceToStop = haversine(effectiveLoc.latitude, effectiveLoc.longitude, coords.lat, coords.lng);
-        if (distanceToStop < bestDistance) {
-          bestDistance = distanceToStop;
-          bestStop = formatStopLabel(stop);
-        }
-      });
-    }
-
-    setUpcomingStop(bestStop);
   }, [effectiveLoc, route]);
 
   const routePoints = useMemo(() => buildRouteEndpoints(route), [route]);
@@ -505,7 +327,6 @@ const LiveBusMap: React.FC<LiveBusMapProps> = ({
     bus,
     busStatus,
     displayBusLabel,
-    effectiveLoc,
     fallbackFetchAttempted,
     fallbackLocation,
     location,

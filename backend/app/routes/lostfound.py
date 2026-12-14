@@ -6,6 +6,7 @@ from uuid import uuid4
 from datetime import datetime
 from app.utils.notifications import push_notification
 from app.firebase import firestore_db
+from app.utils.permissions import check_owner, current_user, require_admin
 
 router = APIRouter()
 
@@ -58,7 +59,7 @@ class StatusUpdate(BaseModel):
 
 # --- Routes ---
 @router.post("/lostfound", response_model=LostFoundItem)
-def report_lost_found(item: LostFoundCreate):
+def report_lost_found(item: LostFoundCreate, user: dict = Depends(current_user)):
     """
     Report a lost or found item. Increments reporter's points and notifies admins.
     Args:
@@ -66,6 +67,7 @@ def report_lost_found(item: LostFoundCreate):
     Returns:
         LostFoundItem: Created lost/found item.
     """
+    check_owner(user, item.reporterId)
     new_id = str(uuid4())
     now = datetime.utcnow().isoformat()
     new_item = LostFoundItem(
@@ -95,7 +97,7 @@ def report_lost_found(item: LostFoundCreate):
     )
     return new_item
 
-@router.get("/lostfound", response_model=List[LostFoundItem])
+@router.get("/lostfound", response_model=List[LostFoundItem], dependencies=[Depends(current_user)])
 def get_lost_found_items():
     """
     Retrieve all lost and found items.
@@ -117,7 +119,7 @@ def get_lost_found_items():
     items.sort(key=lambda x: x.dateReported or "", reverse=True)
     return items
 
-@router.patch("/lostfound/{item_id}/status", response_model=LostFoundItem)
+@router.patch("/lostfound/{item_id}/status", response_model=LostFoundItem, dependencies=[Depends(require_admin)])
 def update_lost_found_status(item_id: str, status_update: StatusUpdate):
     """
     Update the status of a lost/found item (e.g., open, matched, returned, closed).
@@ -139,7 +141,7 @@ def update_lost_found_status(item_id: str, status_update: StatusUpdate):
     data["id"] = item_id
     return LostFoundItem(**data)
 
-@router.delete("/lostfound/{item_id}", status_code=status.HTTP_204_NO_CONTENT)
+@router.delete("/lostfound/{item_id}", status_code=status.HTTP_204_NO_CONTENT, dependencies=[Depends(require_admin)])
 def delete_lost_found_item(item_id: str):
     """
     Delete a lost/found item by ID.

@@ -43,10 +43,15 @@ class AuthRepository {
   Future<AuthSession> login({
     required String email,
     required String password,
+    String? code,
   }) async {
     final response = await client.post<Map<String, dynamic>>(
       '/auth/login',
-      data: <String, dynamic>{'email': email, 'password': password},
+      data: <String, dynamic>{
+        'email': email,
+        'password': password,
+        'second_factor_code': ?code,
+      },
       options: _authOptions(skipAuth: true),
     );
     return _persistSessionFromPayload(asMap(response.data));
@@ -69,16 +74,17 @@ class AuthRepository {
     );
   }
 
-  Future<void> verifyOtp({
+  Future<String?> verifyOtp({
     required String email,
     required String otp,
     required String purpose,
   }) async {
-    await client.post<void>(
+    final response = await client.post<Map<String, dynamic>>(
       '/auth/verify-otp',
       data: <String, dynamic>{'email': email, 'otp': otp, 'purpose': purpose},
       options: _authOptions(skipAuth: true),
     );
+    return response.data?['registration_proof'] as String?;
   }
 
   Future<void> resetPassword({
@@ -106,9 +112,12 @@ class AuthRepository {
 
   Future<void> logout() async {
     try {
+      final csrf = await client.readCsrfToken();
       await client.post<void>(
         '/auth/logout',
-        options: _authOptions(skipRefresh: true),
+        options: _authOptions(
+          skipRefresh: true,
+        ).copyWith(headers: {'X-CSRF-Token': ?csrf}),
       );
     } catch (_) {
       // Local cleanup still matters if the backend logout request fails.

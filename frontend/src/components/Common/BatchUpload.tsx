@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import Papa from 'papaparse';
+import api from '../../lib/api';
 
 const API = import.meta.env.VITE_API_BASE_URL;
 
@@ -37,12 +38,7 @@ const BatchUpload: React.FC = () => {
     setError('');
     setSuccess('');
     try {
-      const res = await fetch(`${API}/batch-upload/${type}`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ data: csvData }),
-      });
-      if (!res.ok) throw new Error('Upload failed');
+      await api.post(`${API}/batch-upload/${type}`, { data: csvData });
       setSuccess('Batch upload successful!');
       setCsvData([]);
       setFileName('');

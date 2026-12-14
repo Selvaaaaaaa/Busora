@@ -19,6 +19,7 @@ dependencies:
   provider: ^6.0.0
   geolocator: ^14.0.2
   shared_preferences: ^2.0.15
+  flutter_secure_storage: ^9.2.4
   flutter_local_notifications: ^19.4.1
   cupertino_icons: ^1.0.2
   url_launcher: ^6.2.5

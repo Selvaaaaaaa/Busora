@@ -1,3 +1,5 @@
+from fastapi import Depends
+from app.utils.permissions import require_admin
 from fastapi import APIRouter, HTTPException, status
 from google.cloud import firestore
 from app.firebase import firestore_db
@@ -5,12 +7,12 @@ from app.utils.notifications import push_notification
 
 router = APIRouter()
 
-@router.get("/sos-reports")
+@router.get("/sos-reports", dependencies=[Depends(require_admin)])
 def get_sos_reports():
     docs = firestore_db.collection('sos_reports').order_by('timestamp', direction=firestore.Query.DESCENDING).stream()
     return [{"id": doc.id, **doc.to_dict()} for doc in docs]
 
-@router.patch("/sos-reports/{report_id}")
+@router.patch("/sos-reports/{report_id}", dependencies=[Depends(require_admin)])
 def update_sos_report(report_id: str, status: str):
     doc_ref = firestore_db.collection('sos_reports').document(report_id)
     doc = doc_ref.get()
@@ -28,7 +30,7 @@ def update_sos_report(report_id: str, status: str):
     )
     return {"success": True, "id": report_id, "status": status}
 
-@router.delete("/sos-reports/{report_id}")
+@router.delete("/sos-reports/{report_id}", dependencies=[Depends(require_admin)])
 def delete_sos_report(report_id: str):
     doc_ref = firestore_db.collection('sos_reports').document(report_id)
     doc = doc_ref.get()
@@ -46,12 +48,12 @@ def delete_sos_report(report_id: str):
     )
     return {"success": True, "id": report_id, "deleted": True}
 
-@router.get("/incident-reports")
+@router.get("/incident-reports", dependencies=[Depends(require_admin)])
 def get_incident_reports():
     docs = firestore_db.collection('incident_reports').order_by('timestamp', direction=firestore.Query.DESCENDING).stream()
     return [{"id": doc.id, **doc.to_dict()} for doc in docs]
 
-@router.patch("/incident-reports/{report_id}")
+@router.patch("/incident-reports/{report_id}", dependencies=[Depends(require_admin)])
 def update_incident_report(report_id: str, status: str):
     doc_ref = firestore_db.collection('incident_reports').document(report_id)
     doc = doc_ref.get()
@@ -69,7 +71,7 @@ def update_incident_report(report_id: str, status: str):
     )
     return {"success": True, "id": report_id, "status": status}
 
-@router.delete("/incident-reports/{report_id}")
+@router.delete("/incident-reports/{report_id}", dependencies=[Depends(require_admin)])
 def delete_incident_report(report_id: str):
     doc_ref = firestore_db.collection('incident_reports').document(report_id)
     doc = doc_ref.get()

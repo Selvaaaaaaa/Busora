@@ -23,6 +23,9 @@ const httpsConfig = fs.existsSync(keyPath) && fs.existsSync(certPath)
   : undefined; // undefined = HTTP (for local dev)
 
 export default defineConfig({
+  define: {
+    "import.meta.env.VITE_SAME_ORIGIN_AUTH": JSON.stringify(process.env.VERCEL === "1"),
+  },
   plugins: [
     react(),
     VitePWA({

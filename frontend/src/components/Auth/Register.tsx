@@ -32,7 +32,8 @@ const Register: React.FC = () => {
   const [verifyingOtp, setVerifyingOtp] = useState(false);
   const [step] = useState(1);
   const [showConfetti, setShowConfetti] = useState(false);
-  const [otpVerified, setOtpVerified] = useState(false);
+  const [verification, setVerification] = useState<{ email: string; proof: string } | null>(null);
+  const otpVerified = verification?.email === formData.email;
   const [showTerms, setShowTerms] = useState(false);
   const [showPrivacy, setShowPrivacy] = useState(false);
   const [otpCooldown, setOtpCooldown] = useState(0);
@@ -86,6 +87,7 @@ const Register: React.FC = () => {
     setIsSendingOtp(true);
     try {
       await sendOtp(formData.email, 'register');
+      setVerification(null);
       setOtpSent(true);
       setOtpCooldown(60);
       toast.success(otpSent ? 'OTP resent to your email.' : 'OTP sent to your email.');
@@ -113,8 +115,9 @@ const Register: React.FC = () => {
     debounce(async (email: string, otpValue: string) => {
       setVerifyingOtp(true);
       try {
-        await verifyOtp(email, otpValue, 'register');
-        setOtpVerified(true);
+        const result = await verifyOtp(email, otpValue, 'register');
+        if (!result.registration_proof) throw new Error('Registration proof missing');
+        setVerification({ email, proof: result.registration_proof });
         toast.success('OTP verified! Now complete your registration.');
       } catch {
         toast.error('Invalid OTP. Try again.');
@@ -133,8 +136,8 @@ const Register: React.FC = () => {
   // Debounced Register
   // eslint-disable-next-line react-hooks/exhaustive-deps
   const debouncedRegister = useCallback(
-    debounce(async (currentFormData: typeof formData, isVerified: boolean) => {
-      if (!isVerified) {
+    debounce(async (currentFormData: typeof formData, proof: string | undefined) => {
+      if (!proof) {
         toast.error('Please verify your email with OTP first.');
         return;
       }
@@ -172,6 +175,7 @@ const Register: React.FC = () => {
           email: currentFormData.email,
           phone: currentFormData.phone,
           password: currentFormData.password,
+          registration_proof: proof,
         });
         setShowConfetti(true);
         // Small delay lets Firebase auth state propagate before redirect
@@ -199,7 +203,7 @@ const Register: React.FC = () => {
 
   const handleRegister = (e: React.FormEvent) => {
     e.preventDefault();
-    if (!isLoading) debouncedRegister(formData, otpVerified);
+    if (!isLoading) debouncedRegister(formData, otpVerified ? verification?.proof : undefined);
   };
 
   const handleChange = (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -349,7 +353,7 @@ const Register: React.FC = () => {
                   onClick={() => {
                     setOtpSent(false);
                     setOtp('');
-                    setOtpVerified(false);
+                    setVerification(null);
                   }}
                   disabled={verifyingOtp}
                 >

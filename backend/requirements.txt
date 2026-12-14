@@ -9,7 +9,7 @@ brotli-asgi
 brotli
 requests
 python-dotenv
-python-jose
+dnspython>=2.9.2
 redis
 google-cloud-firestore
 passlib

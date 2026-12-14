@@ -7,6 +7,7 @@ import base64
 import os
 
 from app.firebase import firestore_db
+from app.utils.permissions import check_owner, current_user
 from app.utils.notifications import push_notification
 from app.email_utils import send_template_email
 
@@ -23,8 +24,9 @@ class SOSRequest(BaseModel):
 
 
 @router.post("/sos", status_code=201)
-async def send_sos(sos: SOSRequest):
+async def send_sos(sos: SOSRequest, user: dict = Depends(current_user)):
     # Save to Firestore
+    check_owner(user, sos.user_id)
     doc_ref = firestore_db.collection('sos_reports').document()
     data = sos.dict()
     if not data.get('timestamp'):
@@ -63,8 +65,10 @@ async def report_incident(
     description: str = Form(...),
     latitude: float = Form(None),
     longitude: float = Form(None),
-    photo: UploadFile = File(None)
+    photo: UploadFile = File(None),
+    user: dict = Depends(current_user),
 ):
+    check_owner(user, user_id)
     data = {
         "user_id": user_id,
         "type": type,

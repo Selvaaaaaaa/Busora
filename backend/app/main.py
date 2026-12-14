@@ -114,10 +114,12 @@ async def generic_exception_handler(request: Request, exc: Exception):
 
 # Harden CORS: never use wildcard with credentialed auth.
 # If ALLOWED_ORIGINS is missing, fallback to explicit local dev origins.
-allowed_origins = [o.rstrip('/') for o in os.getenv("ALLOWED_ORIGINS", "").split(",") if o]
+allowed_origins = [o.strip().rstrip('/') for o in os.getenv("ALLOWED_ORIGINS", "").split(",") if o.strip()]
+if "*" in allowed_origins:
+    raise RuntimeError("ALLOWED_ORIGINS must list explicit origins for credentialed requests")
 allow_origin_regex = os.getenv(
     "ALLOWED_ORIGIN_REGEX",
-    r"https?://(localhost|127\.0\.0\.1)(:\\d+)?$",
+    r"https?://(localhost|127\.0\.0\.1)(:\d+)?$" if os.getenv("ENV", "development") != "production" else None,
 )
 origins = allowed_origins or [
     "http://localhost:5173",

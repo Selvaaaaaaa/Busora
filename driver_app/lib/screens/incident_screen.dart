@@ -21,11 +21,13 @@ class _IncidentScreenState extends State<IncidentScreen> {
     setState(() => _loading = true);
     try {
       final userId = await SessionService.getUserId();
+      final token = await SessionService.getToken();
       final position = await LocationService.getCurrentLocation();
       var request = http.MultipartRequest(
         'POST',
         Uri.parse(AppConfig.apiUrl('/incident')),
       );
+      if (token != null) request.headers['Authorization'] = 'Bearer $token';
       request.fields['user_id'] = userId ?? '';
       request.fields['type'] = _titleController.text;
       request.fields['description'] = _descController.text;

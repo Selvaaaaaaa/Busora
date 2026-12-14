@@ -1,3 +1,4 @@
+import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -16,11 +17,14 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
   final _formKey = GlobalKey<FormState>();
   final _emailController = TextEditingController();
   final _passwordController = TextEditingController();
+  final _codeController = TextEditingController();
+  String? _challengeEmail;
 
   @override
   void dispose() {
     _emailController.dispose();
     _passwordController.dispose();
+    _codeController.dispose();
     super.dispose();
   }
 
@@ -67,6 +71,20 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                           ? 'Password is required'
                           : null,
                     ),
+                    if (_challengeEmail != null)
+                      TextFormField(
+                        controller: _codeController,
+                        keyboardType: TextInputType.number,
+                        autofillHints: const [AutofillHints.oneTimeCode],
+                        decoration: const InputDecoration(
+                          labelText: 'Sign-in code from email',
+                        ),
+                        validator: (value) =>
+                            _challengeEmail == _emailController.text.trim() &&
+                                !RegExp(r'^\d{6}$').hasMatch(value ?? '')
+                            ? 'Enter the six-digit code'
+                            : null,
+                      ),
                     const SizedBox(height: 20),
                     if (auth.errorMessage != null)
                       Padding(
@@ -93,6 +111,11 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                                       .login(
                                         email: _emailController.text.trim(),
                                         password: _passwordController.text,
+                                        code:
+                                            _challengeEmail ==
+                                                _emailController.text.trim()
+                                            ? _codeController.text.trim()
+                                            : null,
                                       );
                                   if (!context.mounted) return;
                                   final user = ref
@@ -103,6 +126,15 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                                         ? '/admin'
                                         : '/dashboard',
                                   );
+                                } on DioException catch (error) {
+                                  if (mounted &&
+                                      error.response?.statusCode == 428) {
+                                    setState(() {
+                                      _challengeEmail = _emailController.text
+                                          .trim();
+                                      _codeController.clear();
+                                    });
+                                  }
                                 } catch (_) {}
                               },
                         child: Text(auth.loading ? 'Signing in...' : 'Sign in'),

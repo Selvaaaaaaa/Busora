@@ -13,8 +13,18 @@ class _LoginScreenState extends State<LoginScreen> {
   final _formKey = GlobalKey<FormState>();
   final TextEditingController _emailController = TextEditingController();
   final TextEditingController _passwordController = TextEditingController();
+  final _codeController = TextEditingController();
+  String? _challengeEmail;
   bool _loading = false;
   String? _error;
+
+  @override
+  void dispose() {
+    _emailController.dispose();
+    _passwordController.dispose();
+    _codeController.dispose();
+    super.dispose();
+  }
 
   Future<void> _login() async {
     if (!_formKey.currentState!.validate()) return;
@@ -23,10 +33,12 @@ class _LoginScreenState extends State<LoginScreen> {
       _error = null;
     });
     bool shouldUpdate = true;
+    final email = _emailController.text.trim();
     try {
       final res = await AuthService.login(
-        _emailController.text.trim(),
+        email,
         _passwordController.text.trim(),
+        code: _challengeEmail == email ? _codeController.text.trim() : null,
       );
       if (!mounted) shouldUpdate = false;
       // Use 'user' object from backend response for userId
@@ -43,7 +55,12 @@ class _LoginScreenState extends State<LoginScreen> {
           _error = 'Account pending admin approval.';
         });
       } else if (shouldUpdate) {
-        await SessionService.saveSession(token: token, userId: userId);
+        await SessionService.saveSession(
+          token: token,
+          refreshToken: res['refresh_token'] as String,
+          sessionKey: res['session_key'] as String,
+          userId: userId,
+        );
         if (!mounted) shouldUpdate = false;
         if (shouldUpdate) {
           Navigator.of(context).pushNamedAndRemoveUntil(
@@ -53,6 +70,13 @@ class _LoginScreenState extends State<LoginScreen> {
           );
         }
       }
+    } on DriverSecondFactorRequired {
+      if (mounted) {
+        setState(() {
+          _challengeEmail = email;
+          _codeController.clear();
+        });
+      }
     } catch (e) {
       if (!mounted) shouldUpdate = false;
       if (shouldUpdate) {
@@ -61,7 +85,7 @@ class _LoginScreenState extends State<LoginScreen> {
         });
       }
     } finally {
-      if (shouldUpdate) {
+      if (mounted && shouldUpdate) {
         setState(() {
           _loading = false;
         });
@@ -150,6 +174,19 @@ class _LoginScreenState extends State<LoginScreen> {
                             onFieldSubmitted: (_) => _login(),
                           ),
                           const SizedBox(height: 18),
+                          if (_challengeEmail != null)
+                            TextFormField(
+                              controller: _codeController,
+                              keyboardType: TextInputType.number,
+                              autofillHints: const [AutofillHints.oneTimeCode],
+                              decoration: const InputDecoration(
+                                  labelText: 'Sign-in code from email'),
+                              validator: (value) => _challengeEmail ==
+                                          _emailController.text.trim() &&
+                                      !RegExp(r'^\d{6}$').hasMatch(value ?? '')
+                                  ? 'Enter the six-digit code'
+                                  : null,
+                            ),
                           AnimatedSwitcher(
                             duration: const Duration(milliseconds: 300),
                             child: _error != null
@@ -181,7 +218,6 @@ class _LoginScreenState extends State<LoginScreen> {
                                       const Size.fromHeight(48)),
                                 ),
                           ),
-
                         ],
                       ),
                     ),

@@ -107,6 +107,7 @@ const MapController: React.FC<{
   zoom: number;
 }> = ({ center, fitPoints, focusPosition, focusThrottleMs, zoom }) => {
   const map = useMap();
+  const { lat, lng } = center;
   const lastFocusAt = useRef(0);
   const lastFitSignature = useRef('');
 
@@ -114,9 +115,9 @@ const MapController: React.FC<{
   // Only apply if there are no fitPoints (fitBounds takes priority)
   useEffect(() => {
     if (fitPoints.length > 0) return; // Let fitBounds handle the view
-    if (!isValidPoint(center)) return;
-    map.setView([center.lat, center.lng], zoom);
-  }, [center.lat, center.lng, zoom, map, fitPoints.length]);
+    if (!isValidPoint({ lat, lng })) return;
+    map.setView([lat, lng], zoom);
+  }, [lat, lng, zoom, map, fitPoints.length]);
 
   // Handle focus position
   useEffect(() => {

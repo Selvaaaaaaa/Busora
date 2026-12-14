@@ -1,3 +1,5 @@
+from fastapi import Depends
+from app.utils.permissions import require_admin
 from fastapi import APIRouter, HTTPException, Query
 from pydantic import BaseModel, Field
 from typing import List, Optional
@@ -141,7 +143,7 @@ def get_routes(
 # --------------------------
 # POST create new route
 # --------------------------
-@router.post("/routes")
+@router.post("/routes", dependencies=[Depends(require_admin)])
 
 def add_route(route: Route):
     # Check if route_name already exists
@@ -183,7 +185,7 @@ def add_route(route: Route):
 # --------------------------
 # PATCH update existing route
 # --------------------------
-@router.patch("/routes/{route_id}")
+@router.patch("/routes/{route_id}", dependencies=[Depends(require_admin)])
 def update_route(route_id: str, route: dict):
     doc_ref = firestore_db.collection('routes').document(route_id)
     if not doc_ref.get().exists:
@@ -214,7 +216,7 @@ def update_route(route_id: str, route: dict):
 # --------------------------
 # DELETE a route
 # --------------------------
-@router.delete("/routes/{route_id}")
+@router.delete("/routes/{route_id}", dependencies=[Depends(require_admin)])
 def delete_route(route_id: str):
     doc_ref = firestore_db.collection('routes').document(route_id)
     if not doc_ref.get().exists:

@@ -36,9 +36,13 @@ class AuthController extends ChangeNotifier {
     notifyListeners();
   }
 
-  Future<void> login({required String email, required String password}) async {
+  Future<void> login({
+    required String email,
+    required String password,
+    String? code,
+  }) async {
     await _runAuthAction(
-      () => _repository.login(email: email, password: password),
+      () => _repository.login(email: email, password: password, code: code),
     );
   }
 
@@ -47,6 +51,7 @@ class AuthController extends ChangeNotifier {
     required String lastName,
     required String email,
     required String password,
+    required String registrationProof,
     String? phone,
   }) async {
     await _runAuthAction(
@@ -55,6 +60,7 @@ class AuthController extends ChangeNotifier {
         'lastName': lastName,
         'email': email,
         'password': password,
+        'registration_proof': registrationProof,
         if (phone != null && phone.isNotEmpty) 'phone': phone,
       }),
     );
@@ -64,7 +70,7 @@ class AuthController extends ChangeNotifier {
     return _repository.sendOtp(email: email, purpose: purpose);
   }
 
-  Future<void> verifyOtp({
+  Future<String?> verifyOtp({
     required String email,
     required String otp,
     required String purpose,

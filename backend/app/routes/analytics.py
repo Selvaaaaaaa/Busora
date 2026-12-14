@@ -1,3 +1,5 @@
+from fastapi import Depends
+from app.utils.permissions import require_admin
 from fastapi import APIRouter
 from app.firebase import firestore_db
 from google.api_core.exceptions import GoogleAPICallError, DeadlineExceeded, ServiceUnavailable
@@ -13,7 +15,7 @@ def _safe_stream(collection_name: str, timeout: int = 8):
         print(f"[analytics] {collection_name} stream failed: {exc}")
         return []
 
-@router.get("/analytics")
+@router.get("/analytics", dependencies=[Depends(require_admin)])
 def analytics():
     # Users
     users_docs = _safe_stream('users')

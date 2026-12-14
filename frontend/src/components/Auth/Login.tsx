@@ -26,6 +26,8 @@ type LoginForm = z.infer<typeof loginSchema>;
 function LoginForm() {
   const { t } = useTranslation();
   const [isLoading, setIsLoading] = useState(false);
+  const [challengeEmail, setChallengeEmail] = useState<string>();
+  const [code, setCode] = useState('');
   const [showPassword, setShowPassword] = useState(false);
   const [showConfetti, setShowConfetti] = useState(false);
   const { login, user } = useAuth();
@@ -56,10 +58,10 @@ function LoginForm() {
   // Debounced submit handler
   // eslint-disable-next-line react-hooks/exhaustive-deps
   const debouncedLogin = useCallback(
-    debounce(async (data: LoginForm) => {
+    debounce(async (data: LoginForm, secondFactor?: string) => {
       setIsLoading(true);
       try {
-        await login(data.email, data.password);
+        await login(data.email, data.password, secondFactor);
         setShowConfetti(true);
         // Small delay lets Firebase auth state propagate before redirect
         setTimeout(() => {
@@ -68,6 +70,11 @@ function LoginForm() {
           navigate(freshUser?.role === 'admin' ? '/admin' : '/dashboard', { replace: true });
         }, 1500);
       } catch (err: any) {
+        if (err?.response?.status === 428) {
+          setChallengeEmail(data.email);
+          setCode('');
+          return;
+        }
         let msg = 'Login failed!';
         if (err?.response?.data?.detail) msg = err.response.data.detail;
         else if (err?.response?.data?.message) msg = err.response.data.message;
@@ -81,7 +88,11 @@ function LoginForm() {
   );
 
   const onSubmit = (data: LoginForm) => {
-    if (!isLoading) debouncedLogin(data);
+    if (challengeEmail === data.email && !/^\d{6}$/.test(code)) {
+      toast.error('Enter the six-digit sign-in code.');
+      return;
+    }
+    if (!isLoading) debouncedLogin(data, challengeEmail === data.email ? code : undefined);
   };
 
   // Redirect if already logged in
@@ -178,7 +189,15 @@ function LoginForm() {
                   disabled={isLoading}
                   autoComplete="current-password"
                 />
-                <button
+                {challengeEmail === emailValue && (
+                <label className="block text-sm text-white">
+                  Sign-in code sent to your email
+                  <input className="mt-2 w-full rounded-lg border border-dark-border bg-dark-secondary px-4 py-3"
+                    inputMode="numeric" autoComplete="one-time-code" maxLength={6}
+                    value={code} onChange={(event) => setCode(event.target.value)} />
+                </label>
+              )}
+              <button
                   type="button"
                   className="absolute right-3 top-1/2 -translate-y-1/2 text-[#6B6B6B] hover:text-white transition-colors z-10"
                   onClick={() => setShowPassword((v) => !v)}

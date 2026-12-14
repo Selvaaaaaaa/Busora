@@ -9,7 +9,7 @@ interface AuthContextType {
   user: User | null;
   token: string | null;
   loading: boolean;
-  login: (email: string, password: string) => Promise<void>;
+  login: (email: string, password: string, code?: string) => Promise<void>;
   register: (userData: any) => Promise<void>;
   logout: () => void;
   updateUser: (updates: Partial<User>) => void;
@@ -89,19 +89,16 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
   }, []);
 
 
-  const login = async (email: string, password: string) => {
+  const login = async (email: string, password: string, code?: string) => {
     try {
       setLoading(true);
-      const { user: userData, access_token, refresh_token } = await authAPI.login(email, password);
+      const { user: userData, access_token } = await authAPI.login(email, password, code);
       setUser(userData);
       setToken(access_token ?? null);
       localStorage.setItem('access_token', access_token ?? '');
-      localStorage.setItem('refresh_token', refresh_token ?? '');
+      localStorage.removeItem('refresh_token');
       localStorage.setItem('user', JSON.stringify(userData));
       toast.success(`Welcome back, ${userData.firstName}!`);
-    } catch (error: any) {
-      console.error('Login error:', error);
-      throw error;
     } finally {
       setLoading(false);
     }
@@ -111,16 +108,13 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
   const register = async (userData: any) => {
     try {
       setLoading(true);
-      const { user: newUser, access_token, refresh_token } = await authAPI.register(userData);
+      const { user: newUser, access_token } = await authAPI.register(userData);
       setUser(newUser);
       setToken(access_token ?? null);
       localStorage.setItem('access_token', access_token ?? '');
-      localStorage.setItem('refresh_token', refresh_token ?? '');
+      localStorage.removeItem('refresh_token');
       localStorage.setItem('user', JSON.stringify(newUser));
       toast.success(`Welcome to Smart Bus, ${newUser.firstName}!`);
-    } catch (error: any) {
-      console.error('Registration error:', error);
-      throw error;
     } finally {
       setLoading(false);
     }
@@ -128,6 +122,7 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
 
 
   const logout = () => {
+    void authAPI.logout().catch(() => toast.error("Server sign-out could not be confirmed."));
     setUser(null);
     setToken(null);
     localStorage.removeItem('access_token');

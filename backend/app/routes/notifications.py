@@ -1,12 +1,19 @@
 
-from fastapi import APIRouter, Body, HTTPException
+from fastapi import APIRouter, Body, Depends, HTTPException
 from app.firebase import realtime_db, firestore_db
+from app.utils.permissions import check_owner, current_user, require_admin
 from pydantic import BaseModel, Field
 import uuid
 from typing import Optional, List
 from datetime import datetime
 
 router = APIRouter()
+
+def check_inbox(user: dict, user_id: str, user_type: str) -> None:
+    check_owner(user, user_id)
+    if user_type != (user.get("role") or "user"):
+        raise HTTPException(403, "Forbidden")
+
 
 class NotificationModel(BaseModel):
     id: Optional[str] = None
@@ -24,7 +31,7 @@ class NotificationModel(BaseModel):
     icon: Optional[str] = None
     senderType: Optional[str] = None
 
-@router.post("/send")
+@router.post("/send", dependencies=[Depends(require_admin)])
 def send_notification(
     user_type: str = Body(..., embed=True),
     user_id: Optional[str] = Body(None, embed=True),
@@ -63,7 +70,8 @@ def send_notification(
 def mark_notification_read(
     user_type: str = Body(..., embed=True),
     user_id: str = Body(..., embed=True),
-    notification_id: str = Body(..., embed=True)
+    notification_id: str = Body(..., embed=True),
+    user: dict = Depends(current_user),
 ):
     """
     Mark a notification as read for a user.
@@ -74,6 +82,7 @@ def mark_notification_read(
     Returns:
         dict: Success status.
     """
+    check_inbox(user, user_id, user_type)
     notif_ref = realtime_db.child(f'notifications/{user_type}/{user_id}/{notification_id}')
     notif_ref.update({"isRead": True})
     return {"success": True}
@@ -82,7 +91,8 @@ def mark_notification_read(
 @router.post("/list")
 def list_notifications(
     user_type: str = Body(..., embed=True),
-    user_id: str = Body(..., embed=True)
+    user_id: str = Body(..., embed=True),
+    user: dict = Depends(current_user),
 ):
     """
     List notifications for a user.
@@ -92,6 +102,7 @@ def list_notifications(
     Returns:
         dict: Notifications array sorted by newest first.
     """
+    check_inbox(user, user_id, user_type)
     notifs_ref = realtime_db.child(f'notifications/{user_type}/{user_id}')
     notifs = notifs_ref.get() or {}
 
@@ -114,7 +125,8 @@ def list_notifications(
 @router.post("/mark-all-read")
 def mark_all_notifications_read(
     user_type: str = Body(..., embed=True),
-    user_id: str = Body(..., embed=True)
+    user_id: str = Body(..., embed=True),
+    user: dict = Depends(current_user),
 ):
     """
     Mark all notifications as read for a user.
@@ -124,6 +136,7 @@ def mark_all_notifications_read(
     Returns:
         dict: Success status and count of updated notifications.
     """
+    check_inbox(user, user_id, user_type)
     notifs_ref = realtime_db.child(f'notifications/{user_type}/{user_id}')
     notifs = notifs_ref.get()
     if not notifs:
@@ -139,7 +152,8 @@ def mark_all_notifications_read(
 def delete_notification(
     user_type: str = Body(..., embed=True),
     user_id: str = Body(..., embed=True),
-    notification_id: str = Body(..., embed=True)
+    notification_id: str = Body(..., embed=True),
+    user: dict = Depends(current_user),
 ):
     """
     Delete a notification for a user.
@@ -150,6 +164,7 @@ def delete_notification(
     Returns:
         dict: Success status.
     """
+    check_inbox(user, user_id, user_type)
     notif_ref = realtime_db.child(f'notifications/{user_type}/{user_id}/{notification_id}')
     notif_ref.delete()
     return {"success": True}

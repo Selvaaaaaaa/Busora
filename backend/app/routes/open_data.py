@@ -10,7 +10,7 @@ async def get_open_bus_locations():
     Public API: Get live locations of all buses (Open Data API).
     Returns: List of {bus_id, latitude, longitude, speed, timestamp}
     """
-    bus_locations = realtime_db.child('bus_locations').get().val() or {}
+    bus_locations = realtime_db.child('bus_locations').get() or {}
     result = []
     for bus_id, loc in bus_locations.items():
         result.append({

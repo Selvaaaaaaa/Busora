@@ -12,9 +12,10 @@ import '../services/session_service.dart';
 import '../services/battery_service.dart'; // ✅ NEW
 
 void _logout(BuildContext context) async {
+  await SessionService.setDriverOnline(false);
   await DriverBackgroundService.stopTracking();
   await SessionService.clearSession();
-  Navigator.pushReplacementNamed(context, '/login');
+  if (context.mounted) Navigator.pushReplacementNamed(context, '/login');
 }
 
 class MainScreen extends StatefulWidget {
@@ -198,7 +199,6 @@ class _MainScreenState extends State<MainScreen> {
   }) async {
     final busId = await _resolveAssignedBusId(userId);
     if (busId == null) return false;
-    final token = await SessionService.getToken();
     final response = await ApiService.updateLocation(
       busId: busId,
       latitude: latitude,
@@ -206,7 +206,6 @@ class _MainScreenState extends State<MainScreen> {
       driverId: userId,
       speed: speed,
       timestamp: timestamp,
-      token: token,
     );
     return response.statusCode >= 200 && response.statusCode < 300;
   }

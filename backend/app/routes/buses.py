@@ -1,3 +1,5 @@
+from fastapi import Depends
+from app.utils.permissions import require_admin
 from fastapi import Body
 from fastapi import APIRouter, HTTPException, Query
 from app.firebase import firestore_db
@@ -107,7 +109,7 @@ def get_buses(
     logger.info("[BUSES] cache_miss key=%s fetched=%s next_cursor=%s hit_rate=%.2f duration_ms=%.2f", cache_key, len(buses), next_cursor, hit_rate, (time.perf_counter() - started) * 1000)
     return payload
 
-@router.post("/buses")
+@router.post("/buses", dependencies=[Depends(require_admin)])
 def add_bus(bus: dict):
     """
     Add a new bus to the database and notify admin.
@@ -128,7 +130,7 @@ def add_bus(bus: dict):
     )
     return {"id": doc_ref.id, **bus}
 
-@router.delete("/buses/{bus_id}")
+@router.delete("/buses/{bus_id}", dependencies=[Depends(require_admin)])
 def delete_bus(bus_id: str):
     """
     Delete a bus by ID and notify admin.
@@ -151,7 +153,7 @@ def delete_bus(bus_id: str):
     )
     return {"success": True}
 
-@router.patch("/buses/{bus_id}")
+@router.patch("/buses/{bus_id}", dependencies=[Depends(require_admin)])
 def update_bus(bus_id: str, bus: dict):
     """
     Update a bus's fields and notify admin/users if status changes.
@@ -184,7 +186,7 @@ def update_bus(bus_id: str, bus: dict):
             )
     return {"id": bus_id, **bus}
 
-@router.post("/buses/{bus_id}/assign-driver")
+@router.post("/buses/{bus_id}/assign-driver", dependencies=[Depends(require_admin)])
 def assign_driver(bus_id: str, driver_id: str):
     """
     Assign a driver to a bus and notify the driver.
@@ -209,7 +211,7 @@ def assign_driver(bus_id: str, driver_id: str):
     )
     return {"success": True}
 
-@router.post("/buses/{bus_id}/assign-routes")
+@router.post("/buses/{bus_id}/assign-routes", dependencies=[Depends(require_admin)])
 def assign_routes(bus_id: str, route_ids: List[str] = Body(..., embed=True)):
     """
     Assign one or more routes to a bus and notify admin.
@@ -237,7 +239,7 @@ def assign_routes(bus_id: str, route_ids: List[str] = Body(..., embed=True)):
     )
     return {"success": True, "routeIds": updated_route_ids}
 
-@router.post("/buses/{bus_id}/change-status")
+@router.post("/buses/{bus_id}/change-status", dependencies=[Depends(require_admin)])
 def change_status(bus_id: str, status: str):
     """
     Change the status of a bus (e.g., active, delayed, cancelled).

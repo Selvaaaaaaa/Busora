@@ -83,7 +83,6 @@ final authControllerProvider = ChangeNotifierProvider<AuthController>((
   final controller = AuthController(
     repository: ref.watch(authRepositoryProvider),
   );
-  ref.onDispose(controller.dispose);
   return controller;
 });
 
@@ -95,7 +94,6 @@ final trackingControllerProvider = ChangeNotifierProvider<TrackingController>((
     routeRepository: ref.watch(routeRepositoryProvider),
     trackingRepository: ref.watch(trackingRepositoryProvider),
   );
-  ref.onDispose(controller.dispose);
   return controller;
 });
 
@@ -105,7 +103,6 @@ final accountControllerProvider = ChangeNotifierProvider<AccountController>((
   final controller = AccountController(
     repository: ref.watch(accountRepositoryProvider),
   );
-  ref.onDispose(controller.dispose);
   return controller;
 });
 
@@ -114,6 +111,5 @@ final notificationsControllerProvider =
       final controller = NotificationsController(
         repository: ref.watch(notificationRepositoryProvider),
       );
-      ref.onDispose(controller.dispose);
       return controller;
     });

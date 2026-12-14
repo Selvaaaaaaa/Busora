@@ -1,4 +1,3 @@
-import React from "react";
 
 const PrivacyModal = ({ open, onClose }: { open: boolean; onClose: () => void }) => {
   if (!open) return null;

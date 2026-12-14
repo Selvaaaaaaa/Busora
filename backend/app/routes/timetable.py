@@ -1,3 +1,5 @@
+from fastapi import Depends
+from app.utils.permissions import require_admin
 
 from fastapi import APIRouter, UploadFile, File, HTTPException
 from fastapi.responses import RedirectResponse
@@ -5,7 +7,7 @@ from app.firebase import bucket
 
 router = APIRouter()
 
-@router.post('/timetable/upload')
+@router.post('/timetable/upload', dependencies=[Depends(require_admin)])
 async def upload_timetable(file: UploadFile = File(...)):
     if not file.filename.endswith('.pdf'):
         raise HTTPException(status_code=400, detail='Only PDF files are allowed.')

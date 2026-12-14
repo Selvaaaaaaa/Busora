@@ -1,10 +1,7 @@
 from fastapi import APIRouter, Depends, HTTPException
 from typing import Dict, Any
 from app.firebase import firestore_db
-from fastapi import Request
-from app.services.user_service import get_user_by_id
-import jwt
-import os
+from app.utils.permissions import require_owner_or_admin
 
 router = APIRouter()
 
@@ -18,15 +15,6 @@ def _count_query(query) -> int:
         pass
     # Fallback for older SDKs
     return sum(1 for _ in query.stream())
-
-def get_current_user(request: Request):
-    user_id = request.query_params.get('user_id')
-    if not user_id:
-        raise HTTPException(status_code=401, detail='Missing user_id in query params')
-    user = get_user_by_id(user_id)
-    if not user:
-        raise HTTPException(status_code=404, detail='User not found')
-    return user
 
 def get_dashboard_analytics(user_id: str) -> Dict[str, Any]:
     user_ref = firestore_db.collection('users').document(user_id)
@@ -77,8 +65,7 @@ def get_dashboard_analytics(user_id: str) -> Dict[str, Any]:
     }
 
 @router.get('/user-dashboard-analytics', tags=["User Dashboard"])
-def user_dashboard_analytics(current_user=Depends(get_current_user)):
-    analytics = get_dashboard_analytics(current_user['id'])
-    return analytics
+def user_dashboard_analytics(user_id: str, _=Depends(require_owner_or_admin)):
+    return get_dashboard_analytics(user_id)
 
 

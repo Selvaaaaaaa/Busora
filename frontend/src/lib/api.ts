@@ -1,4 +1,5 @@
 const API = import.meta.env.VITE_API_BASE_URL;
+const AUTH = import.meta.env.VITE_SAME_ORIGIN_AUTH ? '/api/auth' : `${API}/auth`;
 
 // Timetable API
 export const timetableAPI = {
@@ -63,7 +64,7 @@ async function refreshAccessToken(): Promise<string | null> {
       // Read CSRF token from cookie
       const csrfToken = getCookie('csrf_token');
       const res = await axios.post(
-        `${API}/auth/refresh-token`,
+        `${AUTH}/refresh-token`,
         {},
         {
           headers: {
@@ -74,6 +75,7 @@ async function refreshAccessToken(): Promise<string | null> {
         }
       );
       const { access_token } = res.data;
+      localStorage.setItem('access_token', access_token);
       isRefreshing = false;
       refreshPromise = null;
       return access_token;
@@ -516,16 +518,19 @@ export const authAPI = {
   /**
    * Login user and return tokens and user info.
    */
-  login: async (email: string, password: string): Promise<{ user: User; access_token: string; refresh_token: string }> => {
-    const response = await api.post(`${API}/auth/login`, { email, password });
+  login: async (email: string, password: string, code?: string): Promise<{ user: User; access_token: string }> => {
+    const response = await axios.post(`${AUTH}/login`, {
+      email, password, second_factor_code: code, cookie_session: true,
+    }, { withCredentials: true, timeout: 10000 });
     return response.data;
   },
 
   /**
    * Register a new user.
    */
-  register: async (userData: any): Promise<{ user: User; access_token: string; refresh_token: string }> => {
-    const response = await api.post(`${API}/auth/register`, userData, {
+  register: async (userData: any): Promise<{ user: User; access_token: string }> => {
+    const response = await axios.post(`${AUTH}/register`, { ...userData, cookie_session: true }, {
+      withCredentials: true,
       timeout: 30000,
     });
     return response.data;
@@ -536,7 +541,7 @@ export const authAPI = {
    */
   sendOtp: async (email: string, purpose: 'register' | 'forgot_password'): Promise<boolean> => {
     try {
-      await api.post(`${API}/auth/send-otp`, { email, purpose });
+      await axios.post(`${AUTH}/send-otp`, { email, purpose });
       return true;  // <-- important
     } catch (error: any) {
       console.error("OTP API ERROR:", error);
@@ -548,8 +553,8 @@ export const authAPI = {
   /**
    * Verify OTP for registration or password reset.
    */
-  verifyOtp: async (email: string, otp: string, purpose: 'register' | 'forgot_password'): Promise<any> => {
-    const res = await api.post(`${API}/auth/verify-otp`, { email, otp, purpose });
+  verifyOtp: async (email: string, otp: string, purpose: 'register' | 'forgot_password'): Promise<{ success: boolean; message: string; registration_proof?: string }> => {
+    const res = await axios.post(`${AUTH}/verify-otp`, { email, otp, purpose });
 
 
     if (!res.data.success) {
@@ -563,16 +568,19 @@ export const authAPI = {
    * Reset password using OTP.
    */
   resetPassword: async (email: string, otp: string, new_password: string): Promise<any> => {
-    return await api.post(`${API}/auth/reset-password`, { email, otp, new_password });
+    return await axios.post(`${AUTH}/reset-password`, { email, otp, new_password });
   },
 
   /**
-   * Logout user and clear local storage.
+   * Revoke the refresh session on the server.
    */
   logout: async (): Promise<void> => {
-    localStorage.removeItem('access_token');
-    localStorage.removeItem('refresh_token');
-    localStorage.removeItem('user');
+    const csrf = getCookie('csrf_token');
+    await axios.post(`${AUTH}/logout`, {}, {
+      withCredentials: true,
+      timeout: 10000,
+      headers: csrf ? { 'X-CSRF-Token': csrf } : {},
+    });
   },
 
   refreshToken: refreshAccessToken,

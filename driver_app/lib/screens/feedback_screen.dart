@@ -28,10 +28,14 @@ class _FeedbackScreenState extends State<FeedbackScreen> {
     });
     try {
       final userId = await SessionService.getUserId();
+      final token = await SessionService.getToken();
       final position = await LocationService.getCurrentLocation();
       final response = await http.post(
         Uri.parse(AppConfig.apiUrl('/feedback')),
-        headers: {'Content-Type': 'application/json'},
+        headers: {
+          'Content-Type': 'application/json',
+          if (token != null) 'Authorization': 'Bearer $token',
+        },
         body: jsonEncode({
           'user_id': userId,
           'type': 'complaint', // TODO: Optionally let user select type

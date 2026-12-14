@@ -1,3 +1,5 @@
+from fastapi import Depends
+from app.utils.permissions import require_admin
 
 from fastapi import APIRouter, HTTPException, Request
 from fastapi.responses import JSONResponse
@@ -12,7 +14,7 @@ router = APIRouter()
 class BatchUploadRequest(BaseModel):
     data: List[Dict[str, Any]]
 
-@router.post("/batch-upload/{data_type}")
+@router.post("/batch-upload/{data_type}", dependencies=[Depends(require_admin)])
 async def batch_upload(data_type: str, body: BatchUploadRequest):
     """
     Batch upload data to Firestore for a given data type (buses, users, routes, lostfound).

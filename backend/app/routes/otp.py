@@ -1,18 +1,21 @@
 from google.cloud.firestore_v1.base_query import FieldFilter
-from fastapi import APIRouter, HTTPException, Request
+from fastapi import APIRouter, HTTPException, Request, Response
 from fastapi.responses import JSONResponse
 from pydantic import BaseModel, EmailStr
 from enum import Enum
-import random
+import secrets
 import time
 import threading
 import hashlib
+import hmac
 import logging
 from typing import Tuple
 
 from app.firebase import firestore_db
 from app.email_utils import send_otp_email
 from app.utils.auth import hash_password
+from app.utils.password_policy import validate_password
+from google.cloud.firestore import transactional
 
 router = APIRouter()
 logger = logging.getLogger(__name__)
@@ -23,7 +26,7 @@ def hash_otp(otp: str) -> str:
     return hashlib.sha256(otp.encode()).hexdigest()
 
 def verify_otp_hash(otp: str, hashed_otp: str) -> bool:
-    return hashlib.sha256(otp.encode()).hexdigest() == hashed_otp
+    return hmac.compare_digest(hash_otp(otp), hashed_otp)
 
 
 # ================= ENUM =================
@@ -68,12 +71,6 @@ def error_response(code: str, message: str, field: str = None):
 
 
 def get_client_ip(request: Request) -> str:
-    forwarded_for = (request.headers.get("x-forwarded-for") or "").strip()
-    if forwarded_for:
-        first_ip = forwarded_for.split(",", 1)[0].strip()
-        if first_ip:
-            return first_ip
-
     if request.client and request.client.host:
         return request.client.host
 
@@ -94,216 +91,140 @@ def to_doc_id(raw_key: str) -> str:
     return hashlib.sha256(raw_key.encode()).hexdigest()
 
 
-# ================= SEND OTP =================
+def reserve_otp(transaction, ref, limit_ref, challenge, now, resend):
+    previous = ref.get(transaction=transaction)
+    limit = limit_ref.get(transaction=transaction)
+    if resend and not previous.exists:
+        return None
+    last_issue = max(
+        previous.to_dict().get("created_at", 0) if previous.exists else 0,
+        limit.to_dict().get("created_at", 0) if limit.exists else 0,
+    )
+    wait = max(0, RESEND_COOLDOWN - (now - last_issue))
+    if not wait:
+        transaction.set(ref, challenge)
+        transaction.set(limit_ref, {"created_at": now})
+    return wait
+
+
+def issue_otp(data: SendOtpRequest, request: Request, *, resend: bool):
+    if data.purpose == OtpPurpose.register:
+        query = firestore_db.collection("users").where(filter=FieldFilter("email", "==", data.email))
+        if any(query.limit(1).stream()):
+            raise HTTPException(409, error_response("ALREADY_REGISTERED", "Email already registered", "email"))
+
+    now = int(time.time())
+    otp = str(100000 + secrets.randbelow(900000))
+    key, _ = build_otp_limit_key(data, request)
+    ref = firestore_db.collection(OTP_COLLECTION).document(data.email)
+    limit_ref = firestore_db.collection(OTP_RATE_LIMIT_COLLECTION).document(to_doc_id(key))
+    challenge = {"otp": hash_otp(otp), "purpose": data.purpose.value, "created_at": now, "attempts": 0}
+    wait = transactional(reserve_otp)(firestore_db.transaction(), ref, limit_ref, challenge, now, resend)
+    if wait is None:
+        raise HTTPException(404, error_response("OTP_NOT_FOUND", "Request OTP first", "email"))
+    if wait:
+        return JSONResponse(
+            status_code=429,
+            content={"detail": "Too many OTP requests. Please wait before trying again.", "retry_after_seconds": wait},
+            headers={"Retry-After": str(wait)},
+        )
+    send_otp_email(data.email, data.email.split("@")[0], otp, data.purpose)
+    return {"success": True, "message": "OTP resent" if resend else "OTP sent"}
+
 
 @router.post("/send-otp")
 def send_otp(data: SendOtpRequest, request: Request):
-    try:
-        # ✅ Support both new and legacy Firestore query styles
-        users_ref = firestore_db.collection("users")
-        try:
-            users = users_ref.where(
-                filter=FieldFilter("email", "==", data.email)
-            ).stream()
-        except TypeError:
-            users = users_ref.where("email", "==", data.email).stream()
+    return issue_otp(data, request, resend=False)
 
-        user_exists = any(users)
-
-        if data.purpose == OtpPurpose.register and user_exists:
-            raise HTTPException(
-                status_code=409,
-                detail=error_response("ALREADY_REGISTERED", "Email already registered", "email")
-            )
-
-        now = int(time.time())
-        composite_key, client_ip = build_otp_limit_key(data, request)
-        key_doc_ref = firestore_db.collection(OTP_RATE_LIMIT_COLLECTION).document(to_doc_id(composite_key))
-        existing_limit = key_doc_ref.get()
-        if existing_limit.exists:
-            prev_limit = existing_limit.to_dict()
-            elapsed = now - int(prev_limit.get("created_at", 0))
-            if elapsed < RESEND_COOLDOWN:
-                wait = RESEND_COOLDOWN - elapsed
-                logger.warning(
-                    "OTP send limited key=%s ip=%s wait_seconds=%s",
-                    composite_key,
-                    client_ip,
-                    wait,
-                )
-                return JSONResponse(
-                    status_code=429,
-                    content={
-                        "detail": "Too many OTP requests. Please wait before trying again.",
-                        "retry_after_seconds": wait,
-                    },
-                    headers={"Retry-After": str(wait)},
-                )
-
-        doc_ref = firestore_db.collection(OTP_COLLECTION).document(data.email)
-        existing = doc_ref.get()
-
-        if existing.exists:
-            prev = existing.to_dict()
-            elapsed = now - prev.get("created_at", 0)
-            if elapsed < RESEND_COOLDOWN:
-                wait = RESEND_COOLDOWN - elapsed
-                logger.warning(
-                    "OTP send limited key=%s ip=%s wait_seconds=%s",
-                    composite_key,
-                    client_ip,
-                    wait,
-                )
-                return JSONResponse(
-                    status_code=429,
-                    content={
-                        "detail": "Too many OTP requests. Please wait before trying again.",
-                        "retry_after_seconds": wait,
-                    },
-                    headers={"Retry-After": str(wait)},
-                )
-
-        otp = str(random.randint(100000, 999999))
-        hashed_otp = hash_otp(otp)
-
-        doc_ref.set({
-            "otp": hashed_otp,
-            "purpose": data.purpose,
-            "created_at": now,
-            "attempts": 0
-        })
-        key_doc_ref.set(
-            {
-                "created_at": now,
-                "updated_at": now,
-                "email": data.email.lower(),
-                "client_ip": client_ip,
-                "purpose": str(data.purpose),
-            }
-        )
-
-        # ✅ Direct call so errors are visible
-        name = data.email.split("@")[0]
-        print("🔥 CALLING EMAIL FUNCTION")
-        send_otp_email(data.email, name, otp, data.purpose)
-        print("🔥 EMAIL FUNCTION FINISHED")
-
-        return {"success": True, "message": "OTP sent"}
-
-    except HTTPException:
-        raise
-    except Exception as e:
-        print("❌ OTP ERROR:", e)
-        raise HTTPException(
-            status_code=500,
-            detail=error_response("SERVER_ERROR", str(e))
-        )
-
-
-# ================= RESEND OTP =================
 
 @router.post("/resend-otp")
-def resend_otp(data: SendOtpRequest):
-    try:
-        now = int(time.time())
-        doc_ref = firestore_db.collection(OTP_COLLECTION).document(data.email)
-        existing = doc_ref.get()
-
-        if not existing.exists:
-            raise HTTPException(
-                status_code=404,
-                detail=error_response("OTP_NOT_FOUND", "Request OTP first", "email")
-            )
-
-        otp = str(random.randint(100000, 999999))
-        hashed_otp = hash_otp(otp)
-
-        doc_ref.set({
-            "otp": hashed_otp,
-            "purpose": data.purpose,
-            "created_at": now,
-            "attempts": 0
-        })
-
-        name = data.email.split("@")[0]
-        print("🔥 CALLING EMAIL FUNCTION (RESEND)")
-        send_otp_email(data.email, name, otp, data.purpose)
-        print("🔥 EMAIL FUNCTION FINISHED (RESEND)")
-
-        return {"success": True, "message": "OTP resent"}
-
-    except HTTPException:
-        raise
-    except Exception as e:
-        print("❌ RESEND OTP ERROR:", e)
-        raise HTTPException(
-            status_code=500,
-            detail=error_response("SERVER_ERROR", str(e))
-        )
+def resend_otp(data: SendOtpRequest, request: Request):
+    return issue_otp(data, request, resend=True)
 
 
 # ================= VERIFY OTP =================
 
+def check_otp(transaction, ref, data: VerifyOtpRequest, now: int, registration_proof: str | None):
+    document = ref.get(transaction=transaction)
+    if not document.exists:
+        return 404, "OTP_NOT_FOUND", "OTP not found", "email"
+    challenge = document.to_dict()
+    if challenge.get("purpose") != data.purpose.value:
+        return 400, "PURPOSE_MISMATCH", "OTP purpose mismatch", "purpose"
+    if now - challenge.get("created_at", 0) > OTP_EXPIRY:
+        return 401, "OTP_EXPIRED", "OTP expired", "otp"
+    if registration_proof and challenge.get("registration_proof_hash"):
+        return 409, "OTP_USED", "Request a new code to verify again", "otp"
+    attempts = challenge.get("attempts", 0)
+    if attempts >= MAX_OTP_ATTEMPTS:
+        return 429, "OTP_LOCKED", "Too many attempts", "otp"
+    if not verify_otp_hash(data.otp, challenge.get("otp", "")):
+        transaction.update(ref, {"attempts": attempts + 1, "last_attempt_at": now})
+        return 401, "OTP_INVALID", "Invalid OTP", "otp"
+    updates = {"otp_verified": True, "verified_at": now, "last_attempt_at": now}
+    if registration_proof:
+        updates["registration_proof_hash"] = hash_otp(registration_proof)
+    transaction.update(ref, updates)
+    return None
+
+
 @router.post("/verify-otp")
-def verify_otp(data: VerifyOtpRequest):
-    try:
-        now = int(time.time())
-        doc_ref = firestore_db.collection(OTP_COLLECTION).document(data.email)
-        otp_doc = doc_ref.get()
+def verify_otp(data: VerifyOtpRequest, response: Response):
+    ref = firestore_db.collection(OTP_COLLECTION).document(data.email)
+    proof = secrets.token_urlsafe(32) if data.purpose == OtpPurpose.register else None
+    failure = transactional(check_otp)(firestore_db.transaction(), ref, data, int(time.time()), proof)
+    if failure:
+        status, code, message, field = failure
+        raise HTTPException(status, error_response(code, message, field))
+    response.headers["Cache-Control"] = "no-store"
+    result = {"success": True, "message": "OTP verified"}
+    if proof:
+        result["registration_proof"] = proof
+    return result
 
-        if not otp_doc.exists:
-            raise HTTPException(
-                status_code=404,
-                detail=error_response("OTP_NOT_FOUND", "OTP not found", "email")
-            )
 
-        otp_data = otp_doc.to_dict()
+def consume_recovery_code(transaction, otp_ref, user_ref, otp: str, password_hash: str, now: int):
+    doc = otp_ref.get(transaction=transaction)
+    user = user_ref.get(transaction=transaction)
+    challenge = doc.to_dict() if doc.exists else {}
+    if (
+        not user.exists
+        or challenge.get("purpose") != OtpPurpose.forgot_password.value
+        or now - challenge.get("created_at", 0) > OTP_EXPIRY
+    ):
+        return 401
+    attempts = challenge.get("attempts", 0)
+    if attempts >= MAX_OTP_ATTEMPTS:
+        return 429
+    if not verify_otp_hash(otp, challenge.get("otp", "")):
+        transaction.update(otp_ref, {"attempts": attempts + 1})
+        return 401
+    transaction.update(user_ref, {"password": password_hash, "session_version": (user.to_dict().get("session_version") or 0) + 1})
+    transaction.delete(otp_ref)
+    return 200
 
-        if otp_data.get("purpose") != data.purpose:
-            raise HTTPException(
-                status_code=400,
-                detail=error_response("PURPOSE_MISMATCH", "OTP purpose mismatch", "purpose")
-            )
 
-        if now - otp_data.get("created_at", 0) > OTP_EXPIRY:
-            doc_ref.delete()
-            raise HTTPException(
-                status_code=401,
-                detail=error_response("OTP_EXPIRED", "OTP expired", "otp")
-            )
+@router.post("/reset-password")
+def reset_forgotten_password(data: ResetPasswordRequest):
+    from app.services.user_service import get_user_by_email
 
-        attempts = otp_data.get("attempts", 0)
-        if attempts >= MAX_OTP_ATTEMPTS:
-            doc_ref.delete()
-            raise HTTPException(
-                status_code=429,
-                detail=error_response("OTP_LOCKED", "Too many attempts", "otp")
-            )
-
-        if not verify_otp_hash(data.otp, otp_data.get("otp", "")):
-            doc_ref.update({"attempts": attempts + 1, "last_attempt_at": now})
-            raise HTTPException(
-                status_code=401,
-                detail=error_response("OTP_INVALID", "Invalid OTP", "otp")
-            )
-
-        doc_ref.update({
-            "otp_verified": True,
-            "verified_at": now,
-            "attempts": attempts,
-            "last_attempt_at": now
-        })
-
-        return {"success": True, "message": "OTP verified"}
-
-    except HTTPException:
-        raise
-    except Exception as e:
-        print("❌ VERIFY OTP ERROR:", e)
-        raise HTTPException(
-            status_code=500,
-            detail=error_response("SERVER_ERROR", str(e))
-        )
+    validate_password(data.new_password)
+    if len(data.new_password.encode("utf-8")) > 72:
+        raise HTTPException(400, "Password must be at most 72 bytes")
+    user = get_user_by_email(data.email)
+    if not user or user.get("isActive") is False or user.get("blocked"):
+        raise HTTPException(401, "Invalid or expired recovery code")
+    result = transactional(consume_recovery_code)(
+        firestore_db.transaction(),
+        firestore_db.collection(OTP_COLLECTION).document(data.email),
+        firestore_db.collection("users").document(user["id"]),
+        data.otp,
+        hash_password(data.new_password),
+        int(time.time()),
+    )
+    if result != 200:
+        raise HTTPException(result, "Invalid or expired recovery code" if result == 401 else "Too many attempts")
+    return {"success": True, "message": "Password reset successful"}
 
 
 # ================= CLEANUP TASK (required by main.py) =================

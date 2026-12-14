@@ -3,38 +3,25 @@ from app.email_utils import send_otp_email
 import random
 import time
 
-from fastapi import APIRouter, HTTPException, status, Query, Body, Request, Depends
+from fastapi import APIRouter, HTTPException, status, Query, Body, Depends
 from app.services.user_service import verify_delete_account_otps, verify_user_password, set_user_password
 from app.firebase import firestore_db
 from typing import List, Optional
 from pydantic import BaseModel, EmailStr
-from app.utils.jwt_utils import verify_token
+from app.utils.permissions import require_admin, require_owner, require_owner_or_admin
 from app.routes.otp import hash_otp
+from app.models.user import user_profile
 
 router = APIRouter()
 
 
-def _require_same_user(request: Request, user_id: str):
-    auth_header = request.headers.get("Authorization", "")
-    if not auth_header.startswith("Bearer "):
-        raise HTTPException(status_code=401, detail="Missing or invalid authorization header")
-    token = auth_header.split(" ", 1)[1].strip()
-    payload = verify_token(token)
-    if not payload:
-        raise HTTPException(status_code=401, detail="Invalid or expired token")
-    token_user_id = payload.get("sub")
-    if token_user_id != user_id:
-        raise HTTPException(status_code=403, detail="Forbidden")
-
-
-# Pydantic model for profile update
 class UserProfileUpdate(BaseModel):
     firstName: Optional[str] = None
     lastName: Optional[str] = None
     email: Optional[EmailStr] = None
     language: Optional[str] = None
 
-@router.patch("/users/{user_id}/profile")
+@router.patch("/users/{user_id}/profile", dependencies=[Depends(require_owner)])
 def update_user_profile(user_id: str, profile: UserProfileUpdate = Body(...)):
     """
     Update a user's profile fields (firstName, lastName, email, language).
@@ -54,7 +41,7 @@ def update_user_profile(user_id: str, profile: UserProfileUpdate = Body(...)):
     return {"success": True}
 
 
-@router.get("/users/{user_id}")
+@router.get("/users/{user_id}", dependencies=[Depends(require_owner_or_admin)])
 def get_user_by_id(user_id: str):
     """
     Retrieve a single user by their ID.
@@ -67,11 +54,9 @@ def get_user_by_id(user_id: str):
     doc = doc_ref.get()
     if not doc.exists:
         raise HTTPException(status_code=404, detail="User not found")
-    user = doc.to_dict()
-    user['id'] = doc.id
-    return user
+    return user_profile(doc.to_dict(), doc.id)
 
-@router.post("/users/{user_id}/delete-account/send-otp")
+@router.post("/users/{user_id}/delete-account/send-otp", dependencies=[Depends(require_owner)])
 def send_delete_account_otp(user_id: str):
     """
     Send an OTP to the user's email for account deletion verification.
@@ -103,8 +88,8 @@ def send_delete_account_otp(user_id: str):
     return {"success": True}
 
 # Reset user password
-@router.post("/users/{user_id}/reset-password")
-def reset_user_password(user_id: str, request: Request, data: dict = Body(...)):
+@router.post("/users/{user_id}/reset-password", dependencies=[Depends(require_owner)])
+def reset_user_password(user_id: str, data: dict = Body(...)):
     """
     Reset a user's password after verifying the current password.
     Args:
@@ -113,7 +98,6 @@ def reset_user_password(user_id: str, request: Request, data: dict = Body(...)):
     Returns:
         dict: Success status.
     """
-    _require_same_user(request, user_id)
     user_ref = firestore_db.collection('users').document(user_id)
     if not user_ref.get().exists:
         raise HTTPException(status_code=404, detail="User not found")
@@ -128,12 +112,11 @@ def reset_user_password(user_id: str, request: Request, data: dict = Body(...)):
     return {"success": True}
 
 
-@router.post("/users/{user_id}/delete-account/password")
-def delete_account_with_password(user_id: str, request: Request, data: dict = Body(...)):
+@router.post("/users/{user_id}/delete-account/password", dependencies=[Depends(require_owner)])
+def delete_account_with_password(user_id: str, data: dict = Body(...)):
     """
     Delete a user account after verifying current password.
     """
-    _require_same_user(request, user_id)
     user_ref = firestore_db.collection('users').document(user_id)
     if not user_ref.get().exists:
         raise HTTPException(status_code=404, detail="User not found")
@@ -150,23 +133,16 @@ def delete_account_with_password(user_id: str, request: Request, data: dict = Bo
 
 
 # Get user profile (all fields)
-@router.get("/users/{user_id}/profile")
+@router.get("/users/{user_id}/profile", dependencies=[Depends(require_owner_or_admin)])
 def get_user_profile(user_id: str):
     user_ref = firestore_db.collection('users').document(user_id)
     doc = user_ref.get()
     if not doc.exists:
         raise HTTPException(status_code=404, detail="User not found")
-    data = doc.to_dict()
-    data['id'] = user_id
-    # Map snake_case to camelCase for frontend compatibility
-    if 'first_name' in data:
-        data['firstName'] = data['first_name']
-    if 'last_name' in data:
-        data['lastName'] = data['last_name']
-    return data
+    return user_profile(doc.to_dict(), user_id)
 
 # Toggle 2FA
-@router.post("/users/{user_id}/2fa")
+@router.post("/users/{user_id}/2fa", dependencies=[Depends(require_owner)])
 def toggle_2fa(user_id: str, data: dict = Body(...)):
     user_ref = firestore_db.collection('users').document(user_id)
     if not user_ref.get().exists:
@@ -177,7 +153,7 @@ def toggle_2fa(user_id: str, data: dict = Body(...)):
 
 
 
-@router.get("/users")
+@router.get("/users", dependencies=[Depends(require_admin)])
 def get_users(skip: int = Query(0, ge=0), limit: int = Query(20, le=100)):
     from google.cloud import firestore
     users_ref = firestore_db.collection('users')
@@ -196,7 +172,7 @@ def get_users(skip: int = Query(0, ge=0), limit: int = Query(20, le=100)):
         users.append(data)
     return users
 
-@router.get("/users/{user_id}/settings")
+@router.get("/users/{user_id}/settings", dependencies=[Depends(require_owner)])
 def get_user_settings(user_id: str):
     user_ref = firestore_db.collection('users').document(user_id)
     doc = user_ref.get()
@@ -206,7 +182,7 @@ def get_user_settings(user_id: str):
     settings = data.get('settings', {})
     return settings
 
-@router.post("/users/{user_id}/settings")
+@router.post("/users/{user_id}/settings", dependencies=[Depends(require_owner)])
 def save_user_settings(user_id: str, settings: dict = Body(...)):
     user_ref = firestore_db.collection('users').document(user_id)
     if not user_ref.get().exists:
@@ -214,7 +190,7 @@ def save_user_settings(user_id: str, settings: dict = Body(...)):
     user_ref.update({"settings": settings})
     return {"success": True}
 
-@router.delete("/users/{user_id}", status_code=status.HTTP_204_NO_CONTENT)
+@router.delete("/users/{user_id}", status_code=status.HTTP_204_NO_CONTENT, dependencies=[Depends(require_admin)])
 def delete_user(user_id: str):
     user_ref = firestore_db.collection('users').document(user_id)
     if not user_ref.get().exists:
@@ -222,7 +198,7 @@ def delete_user(user_id: str):
     user_ref.delete()
     return
 
-@router.patch("/users/{user_id}/block")
+@router.patch("/users/{user_id}/block", dependencies=[Depends(require_admin)])
 def block_user(user_id: str, block: bool = Query(...)):
     user_ref = firestore_db.collection('users').document(user_id)
     if not user_ref.get().exists:
@@ -230,7 +206,7 @@ def block_user(user_id: str, block: bool = Query(...)):
     user_ref.update({"isActive": not block})
     return {"success": True, "blocked": block}
 
-@router.patch("/users/{user_id}/role")
+@router.patch("/users/{user_id}/role", dependencies=[Depends(require_admin)])
 def update_user_role(user_id: str, role: str):
     user_ref = firestore_db.collection('users').document(user_id)
     if not user_ref.get().exists:
@@ -238,7 +214,7 @@ def update_user_role(user_id: str, role: str):
     user_ref.update({"role": role})
     return {"success": True, "role": role}
 
-@router.patch("/users/{user_id}/verify-driver")
+@router.patch("/users/{user_id}/verify-driver", dependencies=[Depends(require_admin)])
 def verify_driver(user_id: str, verified: bool):
     user_ref = firestore_db.collection('users').document(user_id)
     if not user_ref.get().exists:
@@ -247,7 +223,7 @@ def verify_driver(user_id: str, verified: bool):
     return {"success": True, "driverVerified": verified}
 
 # Add/Update profile photo URL
-@router.patch("/users/{user_id}/profile-photo")
+@router.patch("/users/{user_id}/profile-photo", dependencies=[Depends(require_owner)])
 def update_profile_photo(user_id: str, data: dict = Body(...)):
     user_ref = firestore_db.collection('users').document(user_id)
     if not user_ref.get().exists:
@@ -259,7 +235,7 @@ def update_profile_photo(user_id: str, data: dict = Body(...)):
     return {"success": True, "photoUrl": photo_url}
 
 # Add/Update phone number (no verification yet)
-@router.patch("/users/{user_id}/phone")
+@router.patch("/users/{user_id}/phone", dependencies=[Depends(require_owner)])
 def update_phone(user_id: str, data: dict = Body(...)):
     user_ref = firestore_db.collection('users').document(user_id)
     if not user_ref.get().exists:
@@ -271,7 +247,7 @@ def update_phone(user_id: str, data: dict = Body(...)):
     return {"success": True, "phone": phone}
 
 # Update address and other details
-@router.patch("/users/{user_id}/details")
+@router.patch("/users/{user_id}/details", dependencies=[Depends(require_owner)])
 def update_details(user_id: str, details: dict = Body(...)):
     user_ref = firestore_db.collection('users').document(user_id)
     if not user_ref.get().exists:
@@ -281,7 +257,7 @@ def update_details(user_id: str, details: dict = Body(...)):
     return {"success": True}
 
 # Notification preferences (update in settings)
-@router.patch("/users/{user_id}/notification-preferences")
+@router.patch("/users/{user_id}/notification-preferences", dependencies=[Depends(require_owner)])
 def update_notification_preferences(user_id: str, prefs: dict = Body(...)):
     user_ref = firestore_db.collection('users').document(user_id)
     if not user_ref.get().exists:
@@ -290,7 +266,7 @@ def update_notification_preferences(user_id: str, prefs: dict = Body(...)):
     return {"success": True}
 
 # Activity log (dummy, for demo)
-@router.get("/users/{user_id}/activity-log")
+@router.get("/users/{user_id}/activity-log", dependencies=[Depends(require_owner)])
 def get_activity_log(user_id: str):
     # In real app, fetch from a log collection
     return [
@@ -300,7 +276,7 @@ def get_activity_log(user_id: str):
     ]
 
 # Delete account (requires email OTP and 2FA)
-@router.post("/users/{user_id}/delete-account")
+@router.post("/users/{user_id}/delete-account", dependencies=[Depends(require_owner)])
 def delete_account(user_id: str, data: dict = Body(...)):
     user_ref = firestore_db.collection('users').document(user_id)
     if not user_ref.get().exists:
@@ -316,7 +292,7 @@ def delete_account(user_id: str, data: dict = Body(...)):
     return {"success": True}
 
 # Simple reward points endpoint
-@router.get("/users/{user_id}/rewards")
+@router.get("/users/{user_id}/rewards", dependencies=[Depends(require_owner)])
 def get_user_rewards(user_id: str):
     user_ref = firestore_db.collection('users').document(user_id)
     doc = user_ref.get()

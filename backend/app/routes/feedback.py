@@ -4,6 +4,7 @@ from google.cloud import firestore
 from google.api_core.exceptions import GoogleAPICallError, DeadlineExceeded, ServiceUnavailable
 from app.models.feedback import Feedback
 from app.firebase import firestore_db
+from app.utils.permissions import check_owner, current_user, require_admin
 from datetime import datetime
 from typing import List
 import uuid
@@ -18,7 +19,7 @@ class StatusUpdate(BaseModel):
 
 router = APIRouter()
 
-@router.patch("/feedback/{feedback_id}/status", response_model=Feedback)
+@router.patch("/feedback/{feedback_id}/status", response_model=Feedback, dependencies=[Depends(require_admin)])
 def update_feedback_status(feedback_id: str, status_update: StatusUpdate):
     """
     Update the status of a feedback entry.
@@ -40,7 +41,7 @@ def update_feedback_status(feedback_id: str, status_update: StatusUpdate):
     fb["id"] = feedback_id
     return Feedback(**fb)
 
-@router.delete("/feedback/{feedback_id}")
+@router.delete("/feedback/{feedback_id}", dependencies=[Depends(require_admin)])
 def delete_feedback(feedback_id: str):
     """
     Delete a feedback entry by ID.
@@ -61,11 +62,15 @@ def delete_feedback(feedback_id: str):
 def get_feedback(
     user_id: str = None,
     skip: int = Query(0, ge=0),
-    limit: int = Query(20, le=100)
+    limit: int = Query(20, le=100),
+    user: dict = Depends(current_user),
 ):
     """
     Retrieve feedback entries, optionally filtered by user ID, with pagination.
     """
+    if user.get("role") != "admin":
+        check_owner(user, user_id or user["id"])
+        user_id = user["id"]
     feedback_ref = firestore_db.collection("feedback")
     # Fetch all fields required by Feedback model
     query = feedback_ref
@@ -85,7 +90,7 @@ def get_feedback(
 
 
 @router.post("/feedback", response_model=Feedback)
-def submit_feedback(feedback: Feedback):
+def submit_feedback(feedback: Feedback, user: dict = Depends(current_user)):
     """
     Submit new feedback and notify admins.
     Args:
@@ -93,6 +98,7 @@ def submit_feedback(feedback: Feedback):
     Returns:
         Feedback: Created feedback object.
     """
+    check_owner(user, feedback.user_id)
     feedback_id = f"fb{uuid.uuid4().hex[:8]}"
     now = datetime.utcnow()
     data = feedback.dict()
@@ -124,7 +130,7 @@ def submit_feedback(feedback: Feedback):
     return Feedback(**data)
 
 
-@router.get("/feedback/stats")
+@router.get("/feedback/stats", dependencies=[Depends(require_admin)])
 def feedback_stats():
     """
     Get feedback statistics (total, pending, resolved, percent resolved).

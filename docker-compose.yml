@@ -5,12 +5,19 @@ services:
       - "8000:8000"
     env_file:
       - ./backend/.env
+    environment:
+      REDIS_URL: ${REDIS_URL:-redis://redis:6379/0}
+    depends_on:
+      - redis
+
+  redis:
+    image: redis:7-alpine
 
   frontend:
     build:
       context: ./frontend
       args:
-        VITE_API_BASE_URL: ${VITE_API_BASE_URL:-https://bustracking-oxby.onrender.com/api}
+        VITE_API_BASE_URL: ${VITE_API_BASE_URL:-http://localhost:8000/api}
     ports:
       - "5173:80"
     depends_on:

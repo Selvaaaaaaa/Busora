@@ -121,11 +121,9 @@ class DriverBackgroundService {
       await Future<void>.delayed(const Duration(milliseconds: 400));
     }
 
-    final token = await SessionService.getToken();
     _service.invoke('configureTracking', {
       'userId': userId,
       'busId': busId,
-      'token': token,
       'intervalSeconds': intervalSeconds,
     });
   }
@@ -147,11 +145,9 @@ class DriverBackgroundService {
       await Future<void>.delayed(const Duration(milliseconds: 400));
     }
 
-    final token = await SessionService.getToken();
     _service.invoke('configureTracking', {
       'userId': userId,
       'busId': busId,
-      'token': token,
       'intervalSeconds': intervalSeconds,
     });
   }
@@ -180,9 +176,11 @@ class DriverBackgroundService {
     StreamSubscription<Position>? positionSubscription;
     String? currentUserId;
     String? currentBusId;
-    String? token;
     int intervalSeconds = 5;
-    int lastSentAtMs = 0;
+    Timer? retryTimer;
+    Position? pendingPosition;
+    bool publishing = false;
+    int generation = 0;
 
     Future<void> updateForegroundNotification(String content) async {
       if (service is AndroidServiceInstance) {
@@ -197,6 +195,10 @@ class DriverBackgroundService {
       bool stopService = false,
       bool showInactiveMessage = true,
     }) async {
+      generation++;
+      retryTimer?.cancel();
+      retryTimer = null;
+      pendingPosition = null;
       await positionSubscription?.cancel();
       positionSubscription = null;
       if (showInactiveMessage) {
@@ -211,27 +213,30 @@ class DriverBackgroundService {
       }
     }
 
-    Future<void> sendPosition(Position position) async {
+    Future<void> publishPending() async {
+      if (publishing) return;
+      final position = pendingPosition;
+      if (position == null) return;
+      final run = generation;
       if (currentUserId == null || currentBusId == null) {
         await updateForegroundNotification('Missing driver or bus assignment.');
         return;
       }
 
-      if (!await SessionService.isDriverOnline()) {
-        await stopTrackingLoop(stopService: true, showInactiveMessage: false);
-        return;
-      }
-
-      final timestamp = DateTime.now().toUtc().millisecondsSinceEpoch;
-      if (timestamp - lastSentAtMs < intervalSeconds * 1000) {
-        return;
-      }
-      lastSentAtMs = timestamp;
+      publishing = true;
+      pendingPosition = null;
+      var retry = false;
+      final timestamp = position.timestamp.millisecondsSinceEpoch;
 
       final speed =
           position.speed.isFinite && position.speed > 0 ? position.speed : 0.0;
 
       try {
+        if (!await SessionService.isDriverOnline()) {
+          await stopTrackingLoop(stopService: true, showInactiveMessage: false);
+          return;
+        }
+        if (generation != run) return;
         final response = await ApiService.updateLocation(
           busId: currentBusId!,
           latitude: position.latitude,
@@ -239,9 +244,9 @@ class DriverBackgroundService {
           driverId: currentUserId!,
           speed: speed,
           timestamp: timestamp,
-          token: token,
         );
 
+        if (generation != run) return;
         if (response.statusCode >= 200 && response.statusCode < 300) {
           final lastUpdate =
               _formatClockTime(DateTime.fromMillisecondsSinceEpoch(
@@ -266,11 +271,16 @@ class DriverBackgroundService {
           service.invoke('trackingError', {
             'message': 'Session expired. Please sign in again.',
           });
+          await stopTrackingLoop(stopService: true, showInactiveMessage: false);
           return;
         }
 
-        await updateForegroundNotification('Retrying location sync...');
+        retry = response.statusCode == 429 || response.statusCode >= 500;
+        await updateForegroundNotification(
+            retry ? 'Retrying location sync...' : 'Location update rejected.');
       } catch (error, stackTrace) {
+        if (generation != run) return;
+        retry = true;
         developer.log(
           'Background location sync failed: $error',
           name: 'DriverBackgroundService',
@@ -282,10 +292,16 @@ class DriverBackgroundService {
         service.invoke('trackingError', {
           'message': error.toString(),
         });
+      } finally {
+        publishing = false;
+        if (generation == run && retry) pendingPosition ??= position;
       }
     }
 
     Future<void> startTrackingLoop() async {
+      generation++;
+      retryTimer?.cancel();
+      pendingPosition = null;
       await positionSubscription?.cancel();
       await updateForegroundNotification(
           'Location sharing active | Bus $currentBusId | Waiting GPS...');
@@ -295,7 +311,9 @@ class DriverBackgroundService {
         distanceFilterMeters: LocationService.defaultDistanceFilterMeters,
         allowBackgroundUpdates: true,
       ).listen(
-        (position) => sendPosition(position),
+        (position) {
+          pendingPosition = position;
+        },
         onError: (error) async {
           await updateForegroundNotification(
               'Location unavailable. Check permissions.');
@@ -305,6 +323,10 @@ class DriverBackgroundService {
         },
       );
 
+      retryTimer =
+          Timer.periodic(Duration(seconds: intervalSeconds.clamp(1, 60)), (_) {
+        unawaited(publishPending());
+      });
       service.invoke('trackingStatus', {
         'running': true,
       });
@@ -313,7 +335,6 @@ class DriverBackgroundService {
     service.on('configureTracking').listen((event) async {
       currentUserId = event?['userId']?.toString();
       currentBusId = event?['busId']?.toString();
-      token = event?['token']?.toString();
       intervalSeconds = int.tryParse('${event?['intervalSeconds'] ?? 5}') ?? 5;
       if (currentUserId == null ||
           currentUserId!.isEmpty ||
@@ -335,7 +356,6 @@ class DriverBackgroundService {
       currentUserId = savedConfig['userId']?.toString();
       currentBusId = savedConfig['busId']?.toString();
       intervalSeconds = savedConfig['intervalSeconds'] as int? ?? 5;
-      token = await SessionService.getToken();
       if (currentUserId != null &&
           currentUserId!.isNotEmpty &&
           currentBusId != null &&

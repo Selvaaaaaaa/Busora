@@ -21,7 +21,8 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
   final _passwordController = TextEditingController();
   final _otpController = TextEditingController();
   bool _otpSent = false;
-  bool _otpVerified = false;
+  String? _registrationProof;
+  bool get _otpVerified => _registrationProof != null;
   bool _working = false;
 
   @override
@@ -70,6 +71,11 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
                     const SizedBox(height: 12),
                     TextFormField(
                       controller: _emailController,
+                      enabled: !_working,
+                      onChanged: (_) => setState(() {
+                        _registrationProof = null;
+                        _otpSent = false;
+                      }),
                       decoration: const InputDecoration(labelText: 'Email'),
                     ),
                     const SizedBox(height: 12),
@@ -100,7 +106,10 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
                                         content: Text('OTP sent.'),
                                       ),
                                     );
-                                    setState(() => _otpSent = true);
+                                    setState(() {
+                                      _otpSent = true;
+                                      _registrationProof = null;
+                                    });
                                   } finally {
                                     if (mounted) {
                                       setState(() => _working = false);
@@ -118,7 +127,7 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
                           : () async {
                               setState(() => _working = true);
                               try {
-                                await ref
+                                final proof = await ref
                                     .read(authControllerProvider)
                                     .verifyOtp(
                                       email: _emailController.text.trim(),
@@ -126,7 +135,12 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
                                       purpose: 'register',
                                     );
                                 if (!context.mounted) return;
-                                setState(() => _otpVerified = true);
+                                if (proof == null) {
+                                  throw StateError(
+                                    'Registration proof missing',
+                                  );
+                                }
+                                setState(() => _registrationProof = proof);
                                 ScaffoldMessenger.of(context).showSnackBar(
                                   const SnackBar(
                                     content: Text('OTP verified.'),
@@ -169,6 +183,7 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
                                             .trim(),
                                         email: _emailController.text.trim(),
                                         password: _passwordController.text,
+                                        registrationProof: _registrationProof!,
                                         phone: _phoneController.text.trim(),
                                       );
                                   if (!context.mounted) return;

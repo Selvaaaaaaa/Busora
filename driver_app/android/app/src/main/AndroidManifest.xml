@@ -10,6 +10,7 @@
     <uses-permission android:name="android.permission.WRITE_EXTERNAL_STORAGE"/>
     <uses-permission android:name="android.permission.READ_PHONE_STATE"/>
     <application
+        android:allowBackup="false"
         android:label="Busora Driver App"
         android:name="${applicationName}"
         android:icon="@mipmap/ic_launcher"

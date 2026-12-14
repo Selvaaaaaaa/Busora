@@ -1,11 +1,11 @@
 
 from fastapi import Body
 import math
-from fastapi import APIRouter, HTTPException
-from app.firebase import realtime_db, firestore_db
-from pydantic import BaseModel
-from datetime import datetime
-from typing import Optional
+from fastapi import APIRouter, Depends, HTTPException
+from app.firebase import firestore_db
+from app.utils.permissions import require_bus_assignment, require_driver
+from pydantic import Field
+from app.services.location import LocationFix, store_location
 
 router = APIRouter()
 
@@ -19,35 +19,8 @@ def haversine_distance(lat1, lon1, lat2, lon2):
     c = 2 * math.atan2(math.sqrt(a), math.sqrt(1-a))
     return R * c
 
-class BusLocationUpdate(BaseModel):
-    bus_id: str
-    latitude: float
-    longitude: float
-    speed: float = None  
-    timestamp: Optional[int | str] = None
-
-
-def _normalize_timestamp_millis(timestamp: Optional[int | str]) -> int:
-    if timestamp is None:
-        return int(datetime.utcnow().timestamp() * 1000)
-
-    if isinstance(timestamp, (int, float)):
-        value = int(timestamp)
-        return value * 1000 if abs(value) < 100_000_000_000 else value
-
-    text = str(timestamp).strip()
-    if not text:
-        return int(datetime.utcnow().timestamp() * 1000)
-
-    if text.isdigit():
-        value = int(text)
-        return value * 1000 if abs(value) < 100_000_000_000 else value
-
-    try:
-        parsed = datetime.fromisoformat(text.replace('Z', '+00:00'))
-        return int(parsed.timestamp() * 1000)
-    except ValueError:
-        return int(datetime.utcnow().timestamp() * 1000)
+class BusLocationUpdate(LocationFix):
+    speed: float | None = Field(default=None, ge=0, allow_inf_nan=False)
 
 
 def _resolve_bus_doc_id(bus_identifier: str) -> str | None:
@@ -69,7 +42,7 @@ def _resolve_bus_doc_id(bus_identifier: str) -> str | None:
     return None
 
 @router.post("/bus-locations-realtime/update-legacy")
-def update_bus_location(data: BusLocationUpdate):
+def update_bus_location(data: BusLocationUpdate, driver: dict = Depends(require_driver)):
     """
     Legacy location update endpoint.
     Writes to the same canonical storage but is intentionally not mapped to
@@ -83,16 +56,15 @@ def update_bus_location(data: BusLocationUpdate):
     if canonical_bus_id is None:
         raise HTTPException(status_code=404, detail="Bus not found")
 
-    normalized_timestamp = _normalize_timestamp_millis(data.timestamp)
+    require_bus_assignment(canonical_bus_id, driver)
     location_data = {
         "bus_id": canonical_bus_id,
         "latitude": data.latitude,
         "longitude": data.longitude,
-        "timestamp": normalized_timestamp
     }
     if data.speed is not None:
         location_data["speed"] = data.speed
-    realtime_db.child('bus_locations').child(canonical_bus_id).set(location_data)
+    store_location(canonical_bus_id, location_data, data.timestamp)
     return {"success": True, "location": location_data}
 
 @router.post("/bus-eta")

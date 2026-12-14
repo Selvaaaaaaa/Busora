@@ -1,36 +1,12 @@
 
 from fastapi import APIRouter, WebSocket, WebSocketDisconnect
+import asyncio
 from typing import Dict, List
-import json
-from app.firebase import realtime_db, firestore_db
-from datetime import datetime
+from app.firebase import firestore_db
 import logging
 
 router = APIRouter()
 logger = logging.getLogger(__name__)
-
-
-def _normalize_timestamp_millis(timestamp):
-    if timestamp is None:
-        return int(datetime.utcnow().timestamp() * 1000)
-
-    if isinstance(timestamp, (int, float)):
-        value = int(timestamp)
-        return value * 1000 if abs(value) < 100_000_000_000 else value
-
-    text = str(timestamp).strip()
-    if not text:
-        return int(datetime.utcnow().timestamp() * 1000)
-
-    if text.isdigit():
-        value = int(text)
-        return value * 1000 if abs(value) < 100_000_000_000 else value
-
-    try:
-        parsed = datetime.fromisoformat(text.replace('Z', '+00:00'))
-        return int(parsed.timestamp() * 1000)
-    except ValueError:
-        return int(datetime.utcnow().timestamp() * 1000)
 
 
 def _resolve_bus_doc_id(bus_identifier: str) -> str | None:
@@ -105,15 +81,25 @@ class ConnectionManager:
         self.active_connections[bus_id].append(websocket)
 
     def disconnect(self, bus_id: str, websocket: WebSocket):
-        if bus_id in self.active_connections:
-            self.active_connections[bus_id].remove(websocket)
-            if not self.active_connections[bus_id]:
-                del self.active_connections[bus_id]
+        connections = self.active_connections.get(bus_id, [])
+        if websocket in connections:
+            connections.remove(websocket)
+            if not connections:
+                self.active_connections.pop(bus_id)
 
     async def broadcast(self, bus_id: str, data: dict):
-        if bus_id in self.active_connections:
-            for connection in self.active_connections[bus_id]:
-                await connection.send_json(data)
+        connections = tuple(self.active_connections.get(bus_id, []))
+        await asyncio.gather(*(self._send(bus_id, connection, data) for connection in connections))
+
+    async def _send(self, bus_id: str, connection: WebSocket, data: dict):
+        try:
+            await asyncio.wait_for(connection.send_json(data), timeout=2)
+        except (OSError, RuntimeError, WebSocketDisconnect, TimeoutError):
+            self.disconnect(bus_id, connection)
+            try:
+                await asyncio.wait_for(connection.close(code=1011), timeout=2)
+            except (OSError, RuntimeError, WebSocketDisconnect, TimeoutError):
+                pass
 
 manager = ConnectionManager()
 
@@ -133,37 +119,11 @@ async def bus_location_ws(websocket: WebSocket, bus_id: str):
         )
 
     await manager.connect(canonical_bus_id, websocket)
-    print(f"[WS] Connected: bus_id={canonical_bus_id}")
     try:
-        while True:
-            msg = await websocket.receive_text()
-            print(f"[WS] Received from {canonical_bus_id}: {msg}")
-            try:
-                data = json.loads(msg)
-                # Validate required fields
-                lat = data.get('latitude')
-                lon = data.get('longitude')
-                speed = data.get('speed')
-                driver_id = data.get('driver_id')
-                timestamp = _normalize_timestamp_millis(data.get('timestamp'))
-                if lat is None or lon is None or speed is None or driver_id is None:
-                    print(f"[WS] Invalid data from {canonical_bus_id}: {data}")
-                    continue  # skip invalid
-                # Update Firebase Realtime DB
-                loc_data = {
-                    'latitude': lat,
-                    'longitude': lon,
-                    'driver_id': driver_id,
-                    'speed': speed,
-                    'timestamp': timestamp,
-                }
-                print(f"[WS] Updating Firebase for {canonical_bus_id}: {loc_data}")
-                realtime_db.child('bus_locations').child(canonical_bus_id).set(loc_data)
-                # Broadcast to all clients
-                await manager.broadcast(canonical_bus_id, loc_data)
-            except Exception as e:
-                print(f"[WS] Error processing message for {canonical_bus_id}: {e}")
-                continue
+        # Passenger subscriptions are receive-only. Drivers publish over HTTP.
+        await websocket.receive_text()
+        await websocket.close(code=1008, reason="Read-only subscription")
     except WebSocketDisconnect:
-        print(f"[WS] Disconnected: bus_id={canonical_bus_id}")
+        pass
+    finally:
         manager.disconnect(canonical_bus_id, websocket)

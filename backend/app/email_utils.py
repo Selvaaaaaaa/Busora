@@ -65,6 +65,9 @@ def send_otp_email(to_email: str, name: str, otp: str, purpose: str = "register"
     if purpose == "forgot_password":
         subject = "Reset Your Busora Password"
         template_name = "otp_email_forgot.html"
+    elif purpose == "login_2fa":
+        subject = "Your Busora sign-in code"
+        template_name = "otp_email_login.html"
     else:
         subject = "Your OTP Code for Busora Registration"
         template_name = "otp_email.html"

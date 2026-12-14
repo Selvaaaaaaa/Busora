@@ -526,7 +526,7 @@ const MobileBusMap: React.FC<MobileBusMapProps> = ({
     }
 
     return nextMarkers;
-  }, [bus, busLocation, busStatus, displayBusLabel, effectiveLocation, endPoint, getStatusLabel, offlineLocation, route, startPoint, t]);
+  }, [bus, busLocation, busStatus, displayBusLabel, endPoint, getStatusLabel, offlineLocation, route, startPoint, t]);
 
   const center = busLocation
     ? { lat: busLocation.latitude, lng: busLocation.longitude }
