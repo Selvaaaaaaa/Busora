@@ -33,6 +33,14 @@ flutter/
 **/ios/Flutter/Generated.xcconfig
 **/ios/Flutter/flutter_export_environment.sh
 
+# Logs & caches
+**/*.log
+**/build_log.txt
+**/.pytest_cache/
+**/.kotlin/
+.github/java-upgrade/
+.github/modernize/
+
 # IDEs
 **/.idea/
 **/.vscode/
