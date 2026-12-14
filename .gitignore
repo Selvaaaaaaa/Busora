@@ -14,10 +14,32 @@
 flutter/
 **/.dart_tool/
 **/build/
+**/.gradle/
+**/.cxx/
+**/.vercel/
 **/.flutter-plugins-dependencies
 **/android/local.properties
+**/key.properties
+**/keystore.properties
+**/signing.properties
+*.apk
+*.aab
+*.apks
+*.idsig
+*.keystore
+*.jks
+*.p12
+*.pfx
 **/ios/Flutter/Generated.xcconfig
 **/ios/Flutter/flutter_export_environment.sh
+
+# Logs & caches
+**/*.log
+**/build_log.txt
+**/.pytest_cache/
+**/.kotlin/
+.github/java-upgrade/
+.github/modernize/
 
 # IDEs
 **/.idea/

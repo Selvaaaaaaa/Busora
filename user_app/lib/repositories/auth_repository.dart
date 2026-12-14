@@ -1,4 +1,5 @@
 import 'package:dio/dio.dart';
+import 'package:flutter/foundation.dart';
 
 import '../models/auth_session.dart';
 import '../models/user.dart';
@@ -18,12 +19,11 @@ class AuthRepository {
   Future<AuthSession?> restoreSession() async {
     try {
       final accessToken = await storage.readAccessToken();
-      final refreshToken = await storage.readRefreshToken();
+      final refreshToken = await storage.readRefreshToken() ?? '';
       final user = await storage.readUser();
       if (accessToken == null ||
           accessToken.isEmpty ||
-          refreshToken == null ||
-          refreshToken.isEmpty ||
+          (!kIsWeb && refreshToken.isEmpty) ||
           user == null) {
         return null;
       }
@@ -50,6 +50,7 @@ class AuthRepository {
       data: <String, dynamic>{
         'email': email,
         'password': password,
+        if (kIsWeb) 'cookie_session': true,
         'second_factor_code': ?code,
       },
       options: _authOptions(skipAuth: true),
@@ -60,7 +61,7 @@ class AuthRepository {
   Future<AuthSession> register(Map<String, dynamic> payload) async {
     final response = await client.post<Map<String, dynamic>>(
       '/auth/register',
-      data: payload,
+      data: {...payload, if (kIsWeb) 'cookie_session': true},
       options: _authOptions(skipAuth: true),
     );
     return _persistSessionFromPayload(asMap(response.data));
@@ -163,7 +164,7 @@ class AuthRepository {
   ) async {
     final user = User.fromJson(asMap(payload['user']));
     final accessToken = asString(payload['access_token']) ?? '';
-    final refreshToken = asString(payload['refresh_token']) ?? '';
+    final refreshToken = kIsWeb ? '' : asString(payload['refresh_token']) ?? '';
     final session = AuthSession(
       user: user,
       accessToken: accessToken,

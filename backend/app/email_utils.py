@@ -12,6 +12,7 @@ load_env()
 EMAIL_HOST = os.getenv("EMAIL_HOST", "smtp.gmail.com")
 EMAIL_PORT = int(os.getenv("EMAIL_PORT", "587") or 587)
 EMAIL_SENDER = os.getenv("EMAIL_SENDER", "")
+EMAIL_USERNAME = os.getenv("EMAIL_USERNAME", "").strip() or EMAIL_SENDER
 EMAIL_PASSWORD = os.getenv("EMAIL_PASSWORD", "")
 
 
@@ -40,15 +41,15 @@ def send_template_email(to_email: str, subject: str, template_name: str, context
         if EMAIL_PORT == 465:
             # SSL from the start (implicit TLS)
             with smtplib.SMTP_SSL(EMAIL_HOST, EMAIL_PORT, timeout=20) as server:
-                server.login(EMAIL_SENDER, EMAIL_PASSWORD)
+                server.login(EMAIL_USERNAME, EMAIL_PASSWORD)
                 server.sendmail(EMAIL_SENDER, to_email, msg.as_string())
         else:
-            # Port 587 — STARTTLS
+            # Submission ports such as 587 and 2525 use STARTTLS.
             with smtplib.SMTP(EMAIL_HOST, EMAIL_PORT, timeout=20) as server:
                 server.ehlo()
                 server.starttls()
                 server.ehlo()
-                server.login(EMAIL_SENDER, EMAIL_PASSWORD)
+                server.login(EMAIL_USERNAME, EMAIL_PASSWORD)
                 server.sendmail(EMAIL_SENDER, to_email, msg.as_string())
 
         print(f"✅ EMAIL SENT to {to_email} via {EMAIL_HOST}:{EMAIL_PORT}")

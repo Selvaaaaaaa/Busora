@@ -69,7 +69,6 @@ export default defineConfig({
         assetFileNames: 'assets/[name]-[hash].[ext]',
         manualChunks: {
           'vendor-react': ['react', 'react-dom', 'react-router-dom'],
-          'vendor-three': ['three', '@react-three/fiber', '@react-three/drei'],
           'vendor-motion': ['framer-motion'],
           'vendor-i18n': ['i18next', 'react-i18next'],
           'vendor-firebase': ['firebase/app', 'firebase/auth'],

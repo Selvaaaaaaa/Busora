@@ -1,0 +1,9 @@
+{
+  "git": {
+    "deploymentEnabled": false
+  },
+  "rewrites": [
+    { "source": "/api/auth/:path*", "destination": "https://busora-staging-api.example.invalid/api/auth/:path*" },
+    { "source": "/(.*)", "destination": "/index.html" }
+  ]
+}

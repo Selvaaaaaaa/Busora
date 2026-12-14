@@ -13,11 +13,6 @@ class AppConfig {
     return '$apiBaseUrl/$path';
   }
 
-  static String wsBusLocationUrl(String busId) {
-    final wsBase = _wsBaseUrlFromApi(apiBaseUrl);
-    return '$wsBase/ws/bus-location/$busId';
-  }
-
   static String _normalizeApiBaseUrl(String url) {
     var trimmed = url.trim();
     while (trimmed.endsWith('/')) {
@@ -29,17 +24,4 @@ class AppConfig {
     return trimmed;
   }
 
-  static String _wsBaseUrlFromApi(String apiBaseUrl) {
-    var base = apiBaseUrl;
-    if (base.endsWith('/api')) {
-      base = base.substring(0, base.length - 4);
-    }
-    if (base.startsWith('https://')) {
-      return base.replaceFirst('https://', 'wss://');
-    }
-    if (base.startsWith('http://')) {
-      return base.replaceFirst('http://', 'ws://');
-    }
-    return 'ws://$base';
-  }
 }

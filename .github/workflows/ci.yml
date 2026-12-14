@@ -5,15 +5,13 @@ on:
     branches: [ main ]
   pull_request:
   workflow_dispatch:
-    inputs:
-      force_driver_build:
-        description: 'Force driver app build & release'
-        type: boolean
-        default: true
-      force_user_build:
-        description: 'Force user app build & release'
-        type: boolean
-        default: true
+  workflow_call:
+
+permissions:
+  contents: read
+
+env:
+  FLUTTER_VERSION: '3.41.4'
 
 jobs:
   # =======================
@@ -34,20 +32,20 @@ jobs:
       - name: Setup Node.js
         uses: actions/setup-node@v4
         with:
-          node-version: 20
+          node-version: 24
           cache: npm
           cache-dependency-path: frontend/package-lock.json
 
       - name: Install dependencies
-        run: |
-          if [ -f package-lock.json ]; then
-            npm ci
-          else
-            npm install
-          fi
+        run: npm ci
 
-      - name: Lint (non-blocking)
-        run: npm run lint || echo "⚠️ Lint skipped"
+      - name: Lint
+        run: npm run lint
+
+      - name: Type check
+        run: |
+          npx --no-install tsc -p tsconfig.app.json --noEmit
+          npx --no-install tsc -p tsconfig.node.json --noEmit
 
       - name: Build
         run: npm run build
@@ -71,17 +69,19 @@ jobs:
         uses: actions/setup-python@v5
         with:
           python-version: "3.11"
+          cache: pip
+          cache-dependency-path: backend/requirements*.txt
 
       - name: Install dependencies
         run: |
           python -m pip install --upgrade pip
-          pip install -r requirements.txt
+          pip install -r requirements-test.txt
 
       - name: Syntax check
         run: python -m compileall .
 
-      - name: Run tests (if present)
-        run: pytest || echo "⚠️ No tests found"
+      - name: Run isolated regressions
+        run: python -m pytest -q tests
 
   # =======================
   # Driver App (Flutter)
@@ -92,30 +92,17 @@ jobs:
     defaults:
       run:
         working-directory: driver_app
-    outputs:
-      changed: ${{ steps.filter.outputs.driver_app }}
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
-        with:
-          fetch-depth: 0
-
-      - name: Check for driver_app changes
-        uses: dorny/paths-filter@v3
-        id: filter
-        with:
-          filters: |
-            driver_app:
-              - 'driver_app/**'
 
       - name: Setup Flutter
-        if: steps.filter.outputs.driver_app == 'true' || github.event_name == 'workflow_dispatch'
         uses: subosito/flutter-action@v2
         with:
           channel: stable
+          flutter-version: ${{ env.FLUTTER_VERSION }}
 
       - name: Setup Java (Temurin 21)
-        if: steps.filter.outputs.driver_app == 'true' || github.event_name == 'workflow_dispatch'
         uses: actions/setup-java@v4
         with:
           distribution: temurin
@@ -123,58 +110,27 @@ jobs:
           cache: gradle
 
       - name: Install dependencies
-        if: steps.filter.outputs.driver_app == 'true' || github.event_name == 'workflow_dispatch'
-        run: flutter pub get
+        run: flutter pub get --enforce-lockfile
 
       - name: Static analysis
-        if: steps.filter.outputs.driver_app == 'true' || github.event_name == 'workflow_dispatch'
         run: flutter analyze
 
-      - name: Build APK (release)
-        if: steps.filter.outputs.driver_app == 'true' || github.event_name == 'workflow_dispatch'
-        run: flutter build apk --release --dart-define=API_BASE_URL=${{ secrets.API_BASE_URL }}
+      - name: Run Flutter tests
+        run: flutter test --no-pub --dart-define=API_BASE_URL=http://127.0.0.1:18991/api
 
-      - name: Upload APK artifact
-        if: steps.filter.outputs.driver_app == 'true' || github.event_name == 'workflow_dispatch'
+      - name: Build verification APK
+        id: verification_apk
+        run: |
+          flutter build apk --release --dart-define=API_BASE_URL=https://example.invalid/api
+          cp build/app/outputs/flutter-apk/app-release.apk "$RUNNER_TEMP/driver-app-debug-signed-verification.apk"
+
+      - name: Upload debug-signed verification APK
+        if: steps.verification_apk.outcome == 'success'
         uses: actions/upload-artifact@v4
         with:
-          name: driver-app-release-apk
-          path: driver_app/build/app/outputs/flutter-apk/app-release.apk
-
-  # =======================
-  # Release APK (only on push to main + driver_app changes)
-  # =======================
-  release_apk:
-    name: Release APK
-    needs: driver_app
-    if: (github.event_name == 'push' && github.ref == 'refs/heads/main' && needs.driver_app.outputs.changed == 'true') || github.event_name == 'workflow_dispatch'
-    runs-on: ubuntu-latest
-    permissions:
-      contents: write
-    steps:
-      - name: Checkout repository
-        uses: actions/checkout@v4
-
-      - name: Download APK artifact
-        uses: actions/download-artifact@v4
-        with:
-          name: driver-app-release-apk
-
-      - name: Get version from pubspec
-        id: version
-        run: |
-          VERSION=$(grep '^version:' driver_app/pubspec.yaml | sed 's/version: //')
-          echo "version=$VERSION" >> "$GITHUB_OUTPUT"
-
-      - name: Create GitHub Release
-        uses: softprops/action-gh-release@v2
-        with:
-          tag_name: driver-app-v${{ steps.version.outputs.version }}-${{ github.run_number }}
-          name: Driver App v${{ steps.version.outputs.version }} (Build ${{ github.run_number }})
-          body: |
-            Automated release from CI.
-            Commit: ${{ github.sha }}
-          files: app-release.apk
+          if-no-files-found: error
+          name: driver-app-debug-signed-verification-apk
+          path: ${{ runner.temp }}/driver-app-debug-signed-verification.apk
 
   # =======================
   # User App (Flutter)
@@ -182,14 +138,9 @@ jobs:
   user_app:
     name: User App CI (Flutter)
     runs-on: ubuntu-latest
-    outputs:
-      changed: ${{ steps.filter.outputs.user_app }}
-      app_dir: ${{ steps.detect.outputs.app_dir }}
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
-        with:
-          fetch-depth: 0
 
       - name: Detect app folder
         id: detect
@@ -203,37 +154,13 @@ jobs:
             exit 1
           fi
 
-      - name: Check for user app changes
-        uses: dorny/paths-filter@v3
-        id: filter
-        with:
-          filters: |
-            user_app:
-              - 'user_app/**'
-              - 'flutter_app/**'
-
-      - name: Resolve API URL settings
-        id: env
-        if: steps.filter.outputs.user_app == 'true' || github.event_name == 'workflow_dispatch'
-        run: |
-          API_BASE_URL="${API_BASE_URL%/}"
-          if [[ "$API_BASE_URL" != https://*/api ]]; then
-            echo "::error::API_BASE_URL must be an HTTPS URL ending in /api"
-            exit 1
-          fi
-
-          echo "api_base_url=$API_BASE_URL" >> "$GITHUB_OUTPUT"
-        env:
-          API_BASE_URL: ${{ secrets.API_BASE_URL }}
-
       - name: Setup Flutter
-        if: steps.filter.outputs.user_app == 'true' || github.event_name == 'workflow_dispatch'
         uses: subosito/flutter-action@v2
         with:
           channel: stable
+          flutter-version: ${{ env.FLUTTER_VERSION }}
 
       - name: Setup Java (Temurin 21)
-        if: steps.filter.outputs.user_app == 'true' || github.event_name == 'workflow_dispatch'
         uses: actions/setup-java@v4
         with:
           distribution: temurin
@@ -241,104 +168,59 @@ jobs:
           cache: gradle
 
       - name: Install dependencies
-        if: steps.filter.outputs.user_app == 'true' || github.event_name == 'workflow_dispatch'
         working-directory: ${{ steps.detect.outputs.app_dir }}
-        run: flutter pub get
+        run: flutter pub get --enforce-lockfile
 
       - name: Static analysis
-        if: steps.filter.outputs.user_app == 'true' || github.event_name == 'workflow_dispatch'
         working-directory: ${{ steps.detect.outputs.app_dir }}
         run: flutter analyze
 
-      - name: Build APK (release)
-        if: steps.filter.outputs.user_app == 'true' || github.event_name == 'workflow_dispatch'
+      - name: Run Flutter tests
+        working-directory: ${{ steps.detect.outputs.app_dir }}
+        run: flutter test --no-pub --dart-define=API_BASE_URL=http://127.0.0.1:18991/api
+
+      - name: Verify browser sessions
+        timeout-minutes: 5
+        working-directory: ${{ steps.detect.outputs.app_dir }}
+        run: flutter test --no-pub --platform chrome --dart-define=SAME_ORIGIN_AUTH=true --dart-define=API_BASE_URL=https://example.invalid/api test/browser_session_test.dart
+
+      - name: Build verification APK
+        id: verification_apk
         working-directory: ${{ steps.detect.outputs.app_dir }}
         run: |
-          flutter build apk --release \
-            "--dart-define=API_BASE_URL=$API_BASE_URL"
-        env:
-          API_BASE_URL: ${{ steps.env.outputs.api_base_url }}
+          flutter build apk --release --dart-define=API_BASE_URL=https://example.invalid/api
+          cp build/app/outputs/flutter-apk/app-release.apk "$RUNNER_TEMP/user-app-debug-signed-verification.apk"
+
+      - name: Upload debug-signed verification APK
+        if: steps.verification_apk.outcome == 'success'
+        uses: actions/upload-artifact@v4
+        with:
+          if-no-files-found: error
+          name: user-app-debug-signed-verification-apk
+          path: ${{ runner.temp }}/user-app-debug-signed-verification.apk
 
       - name: Build web (release)
-        if: steps.filter.outputs.user_app == 'true' || github.event_name == 'workflow_dispatch'
         working-directory: ${{ steps.detect.outputs.app_dir }}
         run: |
-          flutter build web --release \
+          flutter build web --release --dart-define=SAME_ORIGIN_AUTH=true \
             "--dart-define=API_BASE_URL=$API_BASE_URL"
+          node -e '
+            const config = require("../frontend/vercel.json");
+            const auth = config.rewrites.find(rule => rule.source === "/api/auth/:path*");
+            auth.destination = process.env.API_BASE_URL.replace(/\/$/, "") + "/auth/:path*";
+            require("fs").writeFileSync("build/web/vercel.json", JSON.stringify(config));
+          '
         env:
-          API_BASE_URL: ${{ steps.env.outputs.api_base_url }}
+          API_BASE_URL: ${{ github.ref != 'refs/heads/main' && 'https://example.invalid/api' || secrets.API_BASE_URL }}
 
       - name: Archive web bundle
-        if: steps.filter.outputs.user_app == 'true' || github.event_name == 'workflow_dispatch'
         run: |
           cd ${{ steps.detect.outputs.app_dir }}/build/web
           zip -r ../../../user-app-web.zip .
 
-      - name: Upload user app APK artifact
-        if: steps.filter.outputs.user_app == 'true' || github.event_name == 'workflow_dispatch'
-        uses: actions/upload-artifact@v4
-        with:
-          name: user-app-release-apk
-          path: ${{ steps.detect.outputs.app_dir }}/build/app/outputs/flutter-apk/app-release.apk
-
       - name: Upload user app web artifact
-        if: steps.filter.outputs.user_app == 'true' || github.event_name == 'workflow_dispatch'
         uses: actions/upload-artifact@v4
         with:
+          if-no-files-found: error
           name: user-app-web-build
           path: user-app-web.zip
-
-  # =======================
-  # Release User App
-  # =======================
-  release_user_app:
-    name: Release User App
-    needs: user_app
-    if: (github.event_name == 'push' && github.ref == 'refs/heads/main' && needs.user_app.outputs.changed == 'true') || github.event_name == 'workflow_dispatch'
-    runs-on: ubuntu-latest
-    permissions:
-      contents: write
-    steps:
-      - name: Checkout repository
-        uses: actions/checkout@v4
-
-      - name: Download user app APK artifact
-        uses: actions/download-artifact@v4
-        with:
-          name: user-app-release-apk
-
-      - name: Download user app web artifact
-        uses: actions/download-artifact@v4
-        with:
-          name: user-app-web-build
-
-      - name: Detect app folder
-        id: detect
-        run: |
-          if [ -d user_app ]; then
-            echo "app_dir=user_app" >> "$GITHUB_OUTPUT"
-          elif [ -d flutter_app ]; then
-            echo "app_dir=flutter_app" >> "$GITHUB_OUTPUT"
-          else
-            echo "Neither user_app nor flutter_app directory exists"
-            exit 1
-          fi
-
-      - name: Get version from pubspec
-        id: version
-        run: |
-          VERSION=$(grep '^version:' ${{ steps.detect.outputs.app_dir }}/pubspec.yaml | sed 's/version: //')
-          echo "version=$VERSION" >> "$GITHUB_OUTPUT"
-
-      - name: Create User App GitHub Release
-        uses: softprops/action-gh-release@v2
-        with:
-          tag_name: user-app-v${{ steps.version.outputs.version }}-${{ github.run_number }}
-          name: User App v${{ steps.version.outputs.version }} (Build ${{ github.run_number }})
-          body: |
-            Automated user app release from CI.
-            Commit: ${{ github.sha }}
-            API base URL source: API_BASE_URL secret
-          files: |
-            app-release.apk
-            user-app-web.zip

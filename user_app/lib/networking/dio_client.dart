@@ -32,6 +32,11 @@ class ApiClient {
     dio.interceptors.add(
       InterceptorsWrapper(
         onRequest: (options, handler) async {
+          if (kIsWeb &&
+              const bool.fromEnvironment('SAME_ORIGIN_AUTH') &&
+              options.path.startsWith('/auth/')) {
+            options.baseUrl = '${Uri.base.origin}/api';
+          }
           options.extra['startedAt'] = DateTime.now();
           try {
             final token = await tokenStorage.readAccessToken();

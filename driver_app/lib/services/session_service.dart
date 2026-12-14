@@ -154,9 +154,12 @@ class SessionService {
           'refresh_token': refresh,
         }));
     _retryAfter.remove(id);
-    return (await _preferences()).getString(_sessionIdKey) == id
-        ? access
-        : null;
+    // Logout in another isolate can finish during the secure storage write.
+    if ((await _preferences()).getString(_sessionIdKey) != id) {
+      await _storage.delete(key: _credentialKey(id));
+      return null;
+    }
+    return access;
   }
 
   static Future<String?> getUserId() async {

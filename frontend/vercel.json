@@ -1,4 +1,9 @@
 {
+  "git": {
+    "deploymentEnabled": {
+      "codex/phase-4-verification": false
+    }
+  },
   "rewrites": [
     { "source": "/api/auth/:path*", "destination": "https://bustracking-oxby.onrender.com/api/auth/:path*" },
     { "source": "/(.*)", "destination": "/index.html" }

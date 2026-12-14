@@ -17,7 +17,6 @@ import 'services/auth_service.dart';
 import 'services/driver_background_service.dart';
 import 'services/notification_service.dart';
 import 'services/localization_service.dart';
-import 'services/offline_service.dart';
 import 'services/session_service.dart';
 import 'services/battery_service.dart'; // ✅ ADD THIS
 import 'theme/app_theme.dart';
@@ -42,7 +41,6 @@ class DriverApp extends StatelessWidget {
         ChangeNotifierProvider(create: (_) => NotificationService()),
         ChangeNotifierProvider(create: (_) => LocalizationService()),
         ChangeNotifierProvider(create: (_) => AppSettingsService()),
-        ChangeNotifierProvider(create: (_) => OfflineService()),
       ],
       builder: (context, child) {
         final appSettings = Provider.of<AppSettingsService>(context);
