@@ -69,6 +69,49 @@ class Track extends Fake implements TrackingRepository {
   }) async => EtaResult(etaMinutes: routeId == 'a' ? 10 : 20);
 }
 
+class TestSocket extends Fake implements WebSocketChannel {
+  final events = StreamController<dynamic>.broadcast(sync: true);
+  @override
+  Stream<dynamic> get stream => events.stream;
+  @override
+  WebSocketSink get sink => TestSink();
+}
+
+class TestSink extends Fake implements WebSocketSink {
+  @override
+  Future<void> close([int? closeCode, String? closeReason]) async {}
+}
+
+class QuietTrack extends Track {
+  final sockets = <TestSocket>[];
+  int reads = 0;
+
+  @override
+  WebSocketChannel connectBusLocation(String busId) {
+    final channel = TestSocket();
+    sockets.add(channel);
+    return channel;
+  }
+
+  @override
+  BusLocation? parseSocketPayload(dynamic payload, String busId) =>
+      payload as BusLocation?;
+
+  @override
+  Future<BusLocation?> getLocation(
+    String busId, {
+    bool forceRefresh = false,
+  }) async {
+    reads++;
+    return BusLocation(
+      busId: busId,
+      latitude: 12,
+      longitude: 80,
+      timestampMs: reads * 10,
+    );
+  }
+}
+
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
   test(
@@ -155,6 +198,61 @@ void main() {
       c.dispose();
     }
   });
+  testWidgets(
+    'a silent live socket falls back, reconnects and stops polling on recovery',
+    (tester) async {
+      final tracking = QuietTrack();
+      final c = TrackingController(
+        busRepository: Fleet(),
+        routeRepository: Routes(),
+        trackingRepository: tracking,
+      );
+      try {
+        await c.initialize();
+        await c.selectBus('a');
+        tracking.sockets.single.events.add(
+          const BusLocation(
+            busId: 'a',
+            latitude: 13,
+            longitude: 80,
+            timestampMs: 15,
+          ),
+        );
+        await tester.pump();
+        expect(c.socketConnected, isTrue);
+        await c.refresh();
+        expect(c.selectedLocation?.timestampMs, 15);
+        expect(tracking.sockets, hasLength(1));
+        expect(c.socketConnected, isTrue);
+        await tester.pump(const Duration(seconds: 65));
+        expect(tracking.sockets.length, greaterThan(1));
+        expect(c.selectedLocation?.timestampMs, 20);
+        tracking.sockets.last.events.add(
+          const BusLocation(
+            busId: 'a',
+            latitude: 14,
+            longitude: 80,
+            timestampMs: 30,
+          ),
+        );
+        await tester.pump();
+        final reads = tracking.reads;
+        await tester.pump(const Duration(seconds: 10));
+        expect(c.socketConnected, isTrue);
+        expect(tracking.reads, reads);
+        await c.selectBus(null);
+        await tester.pump(const Duration(minutes: 2));
+        expect(tracking.reads, reads);
+        expect(c.selectedLocation, isNull);
+      } finally {
+        c.dispose();
+        for (final socket in tracking.sockets) {
+          unawaited(socket.events.close());
+        }
+      }
+    },
+  );
+
   test('lost POST response is not repeated by default', () async {
     int count = 0;
     final backoff = RetryBackoff(maxDelay: Duration.zero);

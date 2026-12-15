@@ -1,6 +1,7 @@
 
 from fastapi import APIRouter, WebSocket, WebSocketDisconnect
 import asyncio
+from starlette.concurrency import run_in_threadpool
 from typing import Dict, List
 from app.firebase import firestore_db
 import logging
@@ -106,7 +107,7 @@ manager = ConnectionManager()
 
 @router.websocket("/ws/bus-location/{bus_id}")
 async def bus_location_ws(websocket: WebSocket, bus_id: str):
-    canonical_bus_id = _resolve_bus_doc_id(bus_id)
+    canonical_bus_id = await run_in_threadpool(_resolve_bus_doc_id, bus_id)
     if canonical_bus_id is None:
         await websocket.close(code=1008, reason="Bus not found")
         return

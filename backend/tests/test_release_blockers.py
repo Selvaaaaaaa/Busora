@@ -492,3 +492,45 @@ class ReleaseBlockerTests(unittest.TestCase):
             paths = [call.args[0] for call in child.call_args_list]
             self.assertEqual(sum(path.startswith("notifications/user/enabled/") for path in paths), 1)
             self.assertFalse(any("/muted/" in path for path in paths))
+
+    def test_driver_fix_reaches_reconnected_passenger_without_blocking_async_io(self):
+        from app.routes.bus_location_ws import manager
+
+        ref = self.firebase.firestore_db.collection.return_value.document.return_value
+        document = MagicMock(exists=True)
+        document.to_dict.return_value = {"driverId": "driver"}
+        locations = self.firebase.realtime_db.child.return_value.child.return_value
+        stored = None
+
+        def lookup():
+            try:
+                asyncio.get_running_loop()
+            except RuntimeError:
+                return document
+            self.fail("Synchronous Firestore read blocked the event loop")
+
+        def save(update):
+            nonlocal stored
+            stored = update(stored)
+            return stored
+
+        fix = {"bus_id": "bus", "driver_id": "driver", "latitude": 12, "longitude": 80, "speed": 5}
+        with (
+            patch.object(ref, "get", side_effect=lookup),
+            patch.object(locations, "transaction", side_effect=save),
+            patch("app.main.start_cleanup_task"),
+            TestClient(self.app) as client,
+        ):
+            for index, endpoint in enumerate(("/api/bus-location", "/api/bus-locations")):
+                with client.websocket_connect("/ws/bus-location/bus") as passenger:
+                    stamp = 1_700_000_000_000 + index * 1000
+                    result = client.post(endpoint, headers=self.bearer("driver"), json=fix | {"timestamp": stamp})
+                    self.assertTrue(result.json()["accepted"])
+                    self.assertEqual(passenger.receive_json(), {
+                        "latitude": 12, "longitude": 80, "speed": 5, "timestamp": stamp,
+                    })
+                    with patch.object(manager, "broadcast", new_callable=AsyncMock) as broadcast:
+                        stale = client.post(endpoint, headers=self.bearer("driver"), json=fix | {"timestamp": stamp - 1})
+                        self.assertFalse(stale.json()["accepted"])
+                        broadcast.assert_not_awaited()
+                self.assertNotIn("bus", manager.active_connections)

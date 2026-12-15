@@ -1,5 +1,16 @@
 # Busora P0 and P1 remediation
 
+## 16 December 2026 · Tracking reliability after 74314ac
+
+**PASS locally.** WebSocket subscriptions and GPS submissions now run blocking database work off the event loop. The passenger app keeps the latest selected position during a fleet refresh. When a socket goes silent for the configured activity threshold (60 seconds by default), it reconnects and polls until live updates return. Switching buses cancels the old timers.
+
+- Backend tests reproduced blocking reads and now verify reconnection, driver privacy and rejection of old fixes. 31 tests and 28 subtests passed with 9 warnings.
+- A local run with fake storage handled 100 requests at concurrency 10, including 20 GPS writes. All 32 simulated subscribers received all 20 updates. Median response time was 9.5 ms and the 95th percentile was 23.4 ms. Hosted capacity remains unverified.
+- The new passenger test reproduced a lost position on the old controller. The final suite passed 7 passenger tests, 1 Chrome session test and 8 driver tests. Local Flutter 3.41.4 framework edits caused compilation errors. Testing used matching clean libraries in a separate directory and left the installed SDK untouched. An initial mock stream stalled during cleanup and was corrected.
+- Frontend lint, both TypeScript checks, production build and isolated Chrome login, renewal, CSRF and logout checks passed. Both npm lockfiles and the recorded Python runtime snapshot returned no known advisories. Live package versions were not inspected.
+
+**BLOCKED** pending isolated hosted services. **NOT TESTED** on physical devices or with production signing keys. Follow the [device checklist](BUSORA_DEVICE_TESTS.md) and verify silent connection recovery, tracking during screen lock, OTP delivery and SOS with test accounts. No production data was accessed.
+
 ## 15 December 2026 · Local fixes after review of f610209
 
 **HOLD for staging and devices.** Local changes on main only. Earlier branch and deployment notes below are historical. No production services, real accounts or signing keys were used. No commit, push or deployment.

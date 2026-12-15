@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/foundation.dart';
 import 'package:web_socket_channel/web_socket_channel.dart';
 
+import '../config/app_config.dart';
 import '../models/bus.dart';
 import '../models/bus_location.dart';
 import '../models/route_model.dart';
@@ -37,6 +38,7 @@ class TrackingController extends ChangeNotifier {
   DateTime? _lastEtaRefresh;
   Timer? _fallbackTimer;
   Timer? _reconnectTimer;
+  Timer? _silenceTimer;
   int _generation = 0;
   int _reconnectAttempts = 0;
   bool _disposed = false;
@@ -82,7 +84,9 @@ class TrackingController extends ChangeNotifier {
       _routes = routes;
       await _refreshLocations(forceRefresh: forceRefresh);
       if (_disposed) return;
-      if (_selectedBusId != null) {
+      if (_selectedBusId != null &&
+          _channel == null &&
+          _reconnectTimer == null) {
         _connectSocket(_selectedBusId!);
       }
     } catch (error) {
@@ -113,6 +117,7 @@ class TrackingController extends ChangeNotifier {
       _selectedBusId = exists ? busId : null;
     }
     _generation++;
+    _fallbackFailures = 0;
     _lastEtaRefresh = null;
     _etaLoading = false;
     _reconnectAttempts = 0;
@@ -141,9 +146,16 @@ class TrackingController extends ChangeNotifier {
       limit: 50,
       busIds: _buses.map((Bus bus) => bus.id).toList(growable: false),
     );
-    _locations = <String, BusLocation>{
+    // A fleet request may finish after a more recent live update.
+    final latest = <String, BusLocation>{
       for (final location in locations) location.busId: location,
     };
+    final live = selectedLocation;
+    if (live != null &&
+        (live.timestampMs ?? 0) > (latest[live.busId]?.timestampMs ?? 0)) {
+      latest[live.busId] = live;
+    }
+    _locations = latest;
   }
 
   List<Bus> _applyFilters(List<Bus> buses) {
@@ -197,6 +209,7 @@ class TrackingController extends ChangeNotifier {
       if (_disposed || generation != _generation || _reconnectTimer != null) {
         return;
       }
+      _silenceTimer?.cancel();
       _socketConnected = false;
       _scheduleFallback();
       final seconds = (1 << _reconnectAttempts.clamp(0, 4)).clamp(1, 15);
@@ -207,9 +220,19 @@ class TrackingController extends ChangeNotifier {
       notifyListeners();
     }
 
+    // Some lost connections never emit an error or close event.
+    void watchForSilence() {
+      _silenceTimer?.cancel();
+      _silenceTimer = Timer(
+        Duration(milliseconds: AppConfig.busActiveThresholdMs),
+        disconnected,
+      );
+    }
+
     try {
       final channel = _trackingRepository.connectBusLocation(busId);
       _channel = channel;
+      watchForSilence();
       _socketSubscription = channel.stream.listen(
         (dynamic payload) {
           if (generation != _generation || _channel != channel) return;
@@ -217,7 +240,10 @@ class TrackingController extends ChangeNotifier {
             payload,
             busId,
           );
-          if (location == null) return;
+          if (location == null || location.busId != busId) return;
+          _reconnectTimer?.cancel();
+          _reconnectTimer = null;
+          watchForSilence();
           _socketConnected = true;
           _reconnectAttempts = 0;
           _fallbackFailures = 0;
@@ -297,15 +323,17 @@ class TrackingController extends ChangeNotifier {
           selected,
           forceRefresh: true,
         );
+        if (generation != _generation || _socketConnected) return;
         if (location != null) {
-          if (generation != _generation || _socketConnected) return;
-          await _applyLocation(location);
           _fallbackFailures = 0;
+          await _applyLocation(location);
         } else {
           _fallbackFailures += 1;
         }
       } catch (_) {
-        _fallbackFailures += 1;
+        if (generation == _generation && !_socketConnected) {
+          _fallbackFailures += 1;
+        }
       } finally {
         if (generation == _generation && !_socketConnected) {
           _scheduleFallback();
@@ -320,6 +348,8 @@ class TrackingController extends ChangeNotifier {
   }
 
   void _closeSocket() {
+    _silenceTimer?.cancel();
+    _silenceTimer = null;
     _reconnectTimer?.cancel();
     _reconnectTimer = null;
     _socketSubscription?.cancel();
