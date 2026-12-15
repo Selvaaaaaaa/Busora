@@ -36,6 +36,10 @@ class TrackingController extends ChangeNotifier {
   EtaResult? _eta;
   DateTime? _lastEtaRefresh;
   Timer? _fallbackTimer;
+  Timer? _reconnectTimer;
+  int _generation = 0;
+  int _reconnectAttempts = 0;
+  bool _disposed = false;
   StreamSubscription<dynamic>? _socketSubscription;
   WebSocketChannel? _channel;
   int _fallbackFailures = 0;
@@ -77,6 +81,7 @@ class TrackingController extends ChangeNotifier {
       _buses = buses;
       _routes = routes;
       await _refreshLocations(forceRefresh: forceRefresh);
+      if (_disposed) return;
       if (_selectedBusId != null) {
         _connectSocket(_selectedBusId!);
       }
@@ -84,7 +89,7 @@ class TrackingController extends ChangeNotifier {
       _error = error.toString();
     } finally {
       _loading = false;
-      notifyListeners();
+      if (!_disposed) notifyListeners();
     }
   }
 
@@ -107,6 +112,10 @@ class TrackingController extends ChangeNotifier {
       final exists = _buses.any((Bus bus) => bus.id == busId);
       _selectedBusId = exists ? busId : null;
     }
+    _generation++;
+    _lastEtaRefresh = null;
+    _etaLoading = false;
+    _reconnectAttempts = 0;
     _eta = null;
     _selectedAddress = null;
     _closeSocket();
@@ -115,7 +124,7 @@ class TrackingController extends ChangeNotifier {
       _connectSocket(_selectedBusId!);
       await _refreshSelectedBusData();
     }
-    notifyListeners();
+    if (!_disposed) notifyListeners();
   }
 
   String derivedBusStatus(Bus bus) {
@@ -158,59 +167,84 @@ class TrackingController extends ChangeNotifier {
     if (selected == null) {
       return;
     }
-    final location = await _trackingRepository.getLocation(
-      selected,
-      forceRefresh: true,
-    );
-    if (location != null) {
-      _locations = <String, BusLocation>{..._locations, selected: location};
-      await _refreshAddressAndEta(location);
+    final generation = _generation;
+    try {
+      final location = await _trackingRepository.getLocation(
+        selected,
+        forceRefresh: true,
+      );
+      if (location != null && generation == _generation) {
+        await _applyLocation(location);
+      }
+    } catch (_) {
+      if (generation == _generation && !_socketConnected) _scheduleFallback();
     }
+  }
+
+  Future<void> _applyLocation(BusLocation location) async {
+    if (_disposed || _selectedBusId != location.busId) return;
+    final previous = _locations[location.busId];
+    if ((previous?.timestampMs ?? 0) > (location.timestampMs ?? 0)) return;
+    _locations = {..._locations, location.busId: location};
     notifyListeners();
+    await _refreshAddressAndEta(location);
   }
 
   void _connectSocket(String busId) {
     _closeSocket();
+    final generation = _generation;
+    void disconnected() {
+      if (_disposed || generation != _generation || _reconnectTimer != null) {
+        return;
+      }
+      _socketConnected = false;
+      _scheduleFallback();
+      final seconds = (1 << _reconnectAttempts.clamp(0, 4)).clamp(1, 15);
+      _reconnectAttempts++;
+      _reconnectTimer = Timer(Duration(seconds: seconds), () {
+        if (generation == _generation) _connectSocket(busId);
+      });
+      notifyListeners();
+    }
+
     try {
-      _channel = _trackingRepository.connectBusLocation(busId);
-      _socketSubscription = _channel!.stream.listen(
-        (dynamic payload) async {
+      final channel = _trackingRepository.connectBusLocation(busId);
+      _channel = channel;
+      _socketSubscription = channel.stream.listen(
+        (dynamic payload) {
+          if (generation != _generation || _channel != channel) return;
           final location = _trackingRepository.parseSocketPayload(
             payload,
             busId,
           );
-          if (location == null) {
-            return;
-          }
+          if (location == null) return;
           _socketConnected = true;
+          _reconnectAttempts = 0;
           _fallbackFailures = 0;
-          _locations = <String, BusLocation>{..._locations, busId: location};
-          await _refreshAddressAndEta(location);
-          notifyListeners();
+          _cancelFallback();
+          unawaited(_applyLocation(location));
         },
-        onError: (_) {
-          _socketConnected = false;
-          _scheduleFallback();
-          notifyListeners();
-        },
-        onDone: () {
-          _socketConnected = false;
-          _scheduleFallback();
-          notifyListeners();
-        },
+        onError: (_) => disconnected(),
+        onDone: disconnected,
+        cancelOnError: true,
       );
     } catch (_) {
-      _socketConnected = false;
-      _scheduleFallback();
+      disconnected();
     }
   }
 
   Future<void> _refreshAddressAndEta(BusLocation location) async {
-    _selectedAddress = await _trackingRepository.reverseGeocode(
+    final generation = _generation;
+    final address = await _trackingRepository.reverseGeocode(
       latitude: location.latitude,
       longitude: location.longitude,
     );
 
+    if (generation != _generation || _locations[location.busId] != location) {
+      return;
+    }
+    _selectedAddress = address;
+    notifyListeners();
     final selectedBus = _buses
         .where((Bus bus) => bus.id == location.busId)
         .cast<Bus?>()
@@ -230,24 +264,30 @@ class TrackingController extends ChangeNotifier {
     _etaLoading = true;
     notifyListeners();
     try {
-      _eta = await _trackingRepository.getEta(
+      final eta = await _trackingRepository.getEta(
         location: location,
         routeId: routeId,
         speed: selectedBus?.speed,
       );
+      if (generation != _generation) return;
+      _eta = eta;
       _lastEtaRefresh = now;
     } catch (_) {
-      _eta = null;
+      if (generation == _generation) _eta = null;
     } finally {
-      _etaLoading = false;
-      notifyListeners();
+      if (generation == _generation) {
+        _etaLoading = false;
+        notifyListeners();
+      }
     }
   }
 
   void _scheduleFallback() {
-    _cancelFallback();
-    final seconds = (3 * (1 << _fallbackFailures)).clamp(3, 15);
+    if (_disposed || _fallbackTimer != null) return;
+    final generation = _generation;
+    final seconds = (3 * (1 << _fallbackFailures.clamp(0, 3))).clamp(3, 15);
     _fallbackTimer = Timer(Duration(seconds: seconds), () async {
+      _fallbackTimer = null;
       final selected = _selectedBusId;
       if (selected == null) {
         return;
@@ -258,8 +298,8 @@ class TrackingController extends ChangeNotifier {
           forceRefresh: true,
         );
         if (location != null) {
-          _locations = <String, BusLocation>{..._locations, selected: location};
-          await _refreshAddressAndEta(location);
+          if (generation != _generation || _socketConnected) return;
+          await _applyLocation(location);
           _fallbackFailures = 0;
         } else {
           _fallbackFailures += 1;
@@ -267,8 +307,7 @@ class TrackingController extends ChangeNotifier {
       } catch (_) {
         _fallbackFailures += 1;
       } finally {
-        notifyListeners();
-        if (!_socketConnected) {
+        if (generation == _generation && !_socketConnected) {
           _scheduleFallback();
         }
       }
@@ -281,6 +320,8 @@ class TrackingController extends ChangeNotifier {
   }
 
   void _closeSocket() {
+    _reconnectTimer?.cancel();
+    _reconnectTimer = null;
     _socketSubscription?.cancel();
     _socketSubscription = null;
     _channel?.sink.close();
@@ -290,6 +331,8 @@ class TrackingController extends ChangeNotifier {
 
   @override
   void dispose() {
+    _disposed = true;
+    _generation++;
     _cancelFallback();
     _closeSocket();
     super.dispose();

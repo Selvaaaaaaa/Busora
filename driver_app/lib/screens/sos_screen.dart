@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:http/http.dart' as http;
 import 'dart:convert';
 import '../services/session_service.dart';
-import '../services/location_service.dart';
+import 'package:geolocator/geolocator.dart';
 import '../config.dart';
 
 class SosScreen extends StatefulWidget {
@@ -22,20 +22,32 @@ class _SosScreenState extends State<SosScreen> {
     try {
       final userId = await SessionService.getUserId();
       final token = await SessionService.getToken();
-      final position = await LocationService.getCurrentLocation();
-      final response = await http.post(
-        Uri.parse(AppConfig.apiUrl('/sos')),
-        headers: {
-          'Content-Type': 'application/json',
-          if (token != null) 'Authorization': 'Bearer $token',
-        },
-        body: jsonEncode({
-          'user_id': userId,
-          'message': _descController.text,
-          'latitude': position.latitude,
-          'longitude': position.longitude,
-        }),
-      );
+      if (token == null || userId == null) {
+        throw StateError('Please sign in again.');
+      }
+      Position? position;
+      try {
+        position = await Geolocator.getCurrentPosition()
+            .timeout(const Duration(seconds: 3));
+      } catch (_) {
+        // Emergency reports must work even with GPS disabled or denied.
+      }
+      final response = await http
+          .post(
+            Uri.parse(AppConfig.apiUrl('/sos')),
+            headers: {
+              'Content-Type': 'application/json',
+              'Authorization': 'Bearer $token',
+            },
+            body: jsonEncode({
+              'user_id': userId,
+              'message': _descController.text,
+              if (position != null) 'latitude': position.latitude,
+              if (position != null) 'longitude': position.longitude,
+            }),
+          )
+          .timeout(const Duration(seconds: 15));
+      if (!mounted) return;
       if (response.statusCode == 201) {
         setState(() {
           _response = 'SOS sent successfully!';
@@ -46,11 +58,12 @@ class _SosScreenState extends State<SosScreen> {
         });
       }
     } catch (e) {
+      if (!mounted) return;
       setState(() {
         _response = 'Error: $e';
       });
     } finally {
-      setState(() => _loading = false);
+      if (mounted) setState(() => _loading = false);
     }
   }
 

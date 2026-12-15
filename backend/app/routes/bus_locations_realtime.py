@@ -58,7 +58,6 @@ def get_bus_locations_realtime(
                 'longitude': loc.get('longitude'),
                 'speed': loc.get('speed'),
                 'timestamp': _normalize_timestamp_millis(loc.get('timestamp')),
-                'driver_id': loc.get('driver_id'),
             })
         payload = {
             'items': buses,
@@ -94,7 +93,6 @@ def get_bus_locations_realtime(
             'longitude': loc.get('longitude'),
             'speed': loc.get('speed'),
             'timestamp': _normalize_timestamp_millis(loc.get('timestamp')),
-            'driver_id': loc.get('driver_id'),
         })
     sliced = buses[offset:offset + limit]
     next_cursor = str(offset + len(sliced)) if (offset + len(sliced)) < len(buses) else None
@@ -128,5 +126,4 @@ def get_bus_location_realtime(bus_id: str):
         'longitude': location.get('longitude'),
         'speed': location.get('speed'),
         'timestamp': _normalize_timestamp_millis(location.get('timestamp')),
-        'driver_id': location.get('driver_id'),
     }

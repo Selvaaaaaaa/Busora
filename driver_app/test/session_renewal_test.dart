@@ -29,6 +29,14 @@ Future<http.Response> publish() => ApiService.updateLocation(
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
+  test('older fixes are not reported as synchronized', () {
+    expect(
+        ApiService.locationAccepted(http.Response('{"accepted":false}', 200)),
+        isFalse);
+    expect(ApiService.locationAccepted(http.Response('{"accepted":true}', 200)),
+        isTrue);
+  });
+
   setUp(() {
     SharedPreferences.setMockInitialValues({});
     FlutterSecureStorage.setMockInitialValues({});
@@ -155,7 +163,8 @@ void main() {
     expect(await SessionService.hasActiveSession(), isFalse);
   });
 
-  test('logout during renewal discards the late response and GPS fix', () async {
+  test('logout during renewal discards the late response and GPS fix',
+      () async {
     final now = DateTime.now();
     final expired = token(now.subtract(const Duration(minutes: 1)));
     final fresh = token(now.add(const Duration(minutes: 15)));

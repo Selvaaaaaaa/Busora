@@ -9,7 +9,6 @@ router = APIRouter()
 @router.post("/sms-webhook", response_class=PlainTextResponse)
 async def sms_webhook(request: Request):
     form = await request.form()
-    print("Received SMS webhook form:", dict(form))  # Debug log
     incoming_msg = form.get("Body", "").strip()
     bus_number = incoming_msg.upper()
     # Call your service to get bus info
@@ -26,5 +25,4 @@ async def sms_webhook(request: Request):
     twiml = MessagingResponse()
     twiml.message(reply)
     xml_response = str(twiml)
-    print("Responding with TwiML:\n", xml_response)  # Debug log
     return Response(content=xml_response, media_type="application/xml")

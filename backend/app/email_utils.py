@@ -37,33 +37,26 @@ def send_template_email(to_email: str, subject: str, template_name: str, context
     msg["To"] = to_email
     msg.attach(MIMEText(html_content, "html"))
 
-    try:
-        if EMAIL_PORT == 465:
-            # SSL from the start (implicit TLS)
-            with smtplib.SMTP_SSL(EMAIL_HOST, EMAIL_PORT, timeout=20) as server:
-                server.login(EMAIL_USERNAME, EMAIL_PASSWORD)
-                server.sendmail(EMAIL_SENDER, to_email, msg.as_string())
-        else:
-            # Submission ports such as 587 and 2525 use STARTTLS.
-            with smtplib.SMTP(EMAIL_HOST, EMAIL_PORT, timeout=20) as server:
-                server.ehlo()
-                server.starttls()
-                server.ehlo()
-                server.login(EMAIL_USERNAME, EMAIL_PASSWORD)
-                server.sendmail(EMAIL_SENDER, to_email, msg.as_string())
-
-        print(f"✅ EMAIL SENT to {to_email} via {EMAIL_HOST}:{EMAIL_PORT}")
-
-    except smtplib.SMTPAuthenticationError as e:
-        print(f"❌ SMTP AUTH FAILED: {e} — check EMAIL_SENDER / EMAIL_PASSWORD (use Gmail App Password)")
-        raise
-    except Exception as e:
-        print(f"❌ SMTP ERROR: {repr(e)}")
-        raise
+    if EMAIL_PORT == 465:
+        # SSL from the start (implicit TLS)
+        with smtplib.SMTP_SSL(EMAIL_HOST, EMAIL_PORT, timeout=20) as server:
+            server.login(EMAIL_USERNAME, EMAIL_PASSWORD)
+            server.sendmail(EMAIL_SENDER, to_email, msg.as_string())
+    else:
+        # Submission ports such as 587 and 2525 use STARTTLS.
+        with smtplib.SMTP(EMAIL_HOST, EMAIL_PORT, timeout=20) as server:
+            server.ehlo()
+            server.starttls()
+            server.ehlo()
+            server.login(EMAIL_USERNAME, EMAIL_PASSWORD)
+            server.sendmail(EMAIL_SENDER, to_email, msg.as_string())
 
 
 def send_otp_email(to_email: str, name: str, otp: str, purpose: str = "register") -> None:
-    if purpose == "forgot_password":
+    if purpose in {"email_change", "delete_account"}:
+        subject = "Confirm Busora email change" if purpose == "email_change" else "Confirm Busora account deletion"
+        template_name = "otp_email.html"
+    elif purpose == "forgot_password":
         subject = "Reset Your Busora Password"
         template_name = "otp_email_forgot.html"
     elif purpose == "login_2fa":
@@ -77,5 +70,5 @@ def send_otp_email(to_email: str, name: str, otp: str, purpose: str = "register"
         to_email=to_email,
         subject=subject,
         template_name=template_name,
-        context={"name": name, "otp": otp},
+        context={"name": name, "otp": otp, "action": {"email_change":"email change", "delete_account":"account deletion"}.get(purpose, "registration")},
     )

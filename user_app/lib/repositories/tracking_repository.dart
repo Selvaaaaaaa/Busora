@@ -111,7 +111,8 @@ class TrackingRepository {
       data: <String, dynamic>{
         'bus_lat': location.latitude,
         'bus_lon': location.longitude,
-        'speed': speed ?? location.speed,
+        'speed_mps': location.speed,
+        if (location.speed == null) 'speed': speed,
         'route_id': routeId,
       },
     );

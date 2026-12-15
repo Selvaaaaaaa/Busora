@@ -2,6 +2,7 @@ import 'package:dio/dio.dart';
 import 'package:flutter/foundation.dart';
 
 import '../models/auth_session.dart';
+import '../config/app_config.dart';
 import '../models/user.dart';
 import '../networking/dio_client.dart';
 import '../utils/json_utils.dart';
@@ -16,10 +17,15 @@ class AuthRepository {
   final TokenStorage storage;
   Future<String?>? _refreshFuture;
 
+  Future<String?> _nativeRefreshCookie() => client.cookieStore.loadCookie(
+    Uri.parse('${AppConfig.normalizedApiBaseUrl}/auth/refresh-token'),
+    'refresh_token',
+  );
+
   Future<AuthSession?> restoreSession() async {
     try {
       final accessToken = await storage.readAccessToken();
-      final refreshToken = await storage.readRefreshToken() ?? '';
+      final refreshToken = kIsWeb ? '' : await _nativeRefreshCookie() ?? '';
       final user = await storage.readUser();
       if (accessToken == null ||
           accessToken.isEmpty ||
@@ -123,7 +129,11 @@ class AuthRepository {
     } catch (_) {
       // Local cleanup still matters if the backend logout request fails.
     }
-    await storage.clear();
+    try {
+      await client.cookieStore.clear();
+    } finally {
+      await storage.clear();
+    }
   }
 
   Future<String?> _refreshAccessTokenInternal() async {
@@ -155,7 +165,10 @@ class AuthRepository {
   }) {
     return Options(
       headers: extraHeaders,
-      extra: <String, Object>{'skipAuth': skipAuth, 'skipRefresh': skipRefresh},
+      extra: <String, Object>{
+        'skipAuth': skipAuth,
+        'skipRefresh': skipRefresh || skipAuth,
+      },
     );
   }
 
@@ -164,7 +177,7 @@ class AuthRepository {
   ) async {
     final user = User.fromJson(asMap(payload['user']));
     final accessToken = asString(payload['access_token']) ?? '';
-    final refreshToken = kIsWeb ? '' : asString(payload['refresh_token']) ?? '';
+    final refreshToken = kIsWeb ? '' : await _nativeRefreshCookie() ?? '';
     final session = AuthSession(
       user: user,
       accessToken: accessToken,

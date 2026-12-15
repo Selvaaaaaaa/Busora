@@ -49,6 +49,7 @@ class AccountController extends ChangeNotifier {
     required String firstName,
     required String lastName,
     required String email,
+    String? emailOtp,
     required String language,
   }) async {
     _savingProfile = true;
@@ -62,6 +63,7 @@ class AccountController extends ChangeNotifier {
         firstName: firstName,
         lastName: lastName,
         email: email,
+        emailOtp: emailOtp,
         language: language,
       );
       _successMessage = 'Profile updated successfully.';
@@ -97,6 +99,11 @@ class AccountController extends ChangeNotifier {
       notifyListeners();
     }
   }
+
+  Future<void> sendEmailChangeCode(String id, String email) => _runAction(
+    () => _repository.sendEmailChangeCode(id, email),
+    successMessage: 'Verification code sent to the new address.',
+  );
 
   Future<void> resetPassword({
     required String userId,
@@ -164,13 +171,13 @@ class AccountController extends ChangeNotifier {
   Future<void> deleteAccount({
     required String userId,
     required String emailOtp,
-    required String twofaOtp,
+    required String currentPassword,
   }) {
     return _runAction(
       () => _repository.deleteAccount(
         userId: userId,
         emailOtp: emailOtp,
-        twofaOtp: twofaOtp,
+        currentPassword: currentPassword,
       ),
       successMessage: 'Account deleted successfully.',
     );

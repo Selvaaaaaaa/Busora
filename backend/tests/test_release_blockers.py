@@ -28,7 +28,7 @@ class ReleaseBlockerTests(unittest.TestCase):
         cls.addClassCleanup(loop.close)
         with patch.object(asyncio, "get_event_loop", return_value=loop), patch("dotenv.load_dotenv"), patch.dict(
             os.environ,
-            {"PYTHON_DOTENV_DISABLED": "1", "SECRET_KEY": "isolated-regression-key", "ENV": "development"},
+            {"PYTHON_DOTENV_DISABLED": "1", "SECRET_KEY": "isolated-regression-key-for-unit-tests", "ENV": "development"},
         ):
             cls.app = importlib.import_module("app.main").app
         cls.client = TestClient(cls.app)
@@ -247,12 +247,12 @@ class ReleaseBlockerTests(unittest.TestCase):
         with patch("app.routes.auth.time.time", return_value=200):
             document.to_dict.return_value = {"otp_verified": True, "purpose": "forgot_password", "created_at": 100, "registration_proof_hash": hash_otp("valid")}
             with self.assertRaises(HTTPException):
-                create_verified_account(transaction, otp_ref, user_ref, audit_ref, {}, {}, "valid")
+                create_verified_account(transaction, otp_ref, user_ref, audit_ref, {"email":"test@example.com"}, {}, "valid")
             transaction.create.assert_not_called()
             document.to_dict.return_value["purpose"] = "register"
             with self.assertRaises(HTTPException):
                 create_verified_account(transaction, otp_ref, user_ref, audit_ref, {}, {}, "unbound")
-            create_verified_account(transaction, otp_ref, user_ref, audit_ref, {}, {}, "valid")
+            create_verified_account(transaction, otp_ref, user_ref, audit_ref, {"email":"test@example.com"}, {}, "valid")
         transaction.delete.assert_called_once_with(otp_ref)
         self.assertEqual(transaction.create.call_count, 2)
 
@@ -361,3 +361,134 @@ class ReleaseBlockerTests(unittest.TestCase):
             manager.disconnect("a", disconnected)
 
         asyncio.run(exercise())
+
+    def test_bus_lists_hide_assignment_and_driver_has_direct_lookup(self):
+        from app.routes.buses import public_bus
+
+        private = {"driver_id": "driver", "busNumber": "B51", "device_secret": "fixture"}
+        self.assertEqual(public_bus(private), {"busNumber": "B51"})
+        doc = MagicMock(id="bus51")
+        doc.to_dict.return_value = private
+        query = self.firebase.firestore_db.collection.return_value.where.return_value
+        with patch.object(query, "stream", return_value=[doc]):
+            url = "/api/drivers/assigned-bus"
+            self.assertEqual(self.client.get(url, headers=self.bearer("passenger")).status_code, 403)
+            self.assertEqual(self.client.get(url, headers=self.bearer("driver")).json(),
+                             {"id": "bus51", "busNumber": "B51"})
+        self.assertEqual(self.client.get("/api/admin/buses", headers=self.bearer("passenger")).status_code, 403)
+
+    def test_public_location_and_eta_units(self):
+        ref = self.firebase.realtime_db.child.return_value.child.return_value
+        with patch.object(ref, "get", return_value={"latitude": 12, "longitude": 80, "driver_id": "driver"}):
+            for path in ("bus-locations-realtime/bus", "bus-locations/bus", "bus-locations-realtime?bus_ids=bus"):
+                result = self.client.get("/api/" + path)
+                self.assertEqual(result.status_code, 200)
+                self.assertNotIn("driver_id", result.text)
+        with patch.object(self.firebase.realtime_db.child.return_value, "get", return_value={
+            "bus": {"latitude": 12, "longitude": 80, "driver_id": "driver"}
+        }):
+            for path in ("bus-locations", "bus-locations-realtime"):
+                result = self.client.get("/api/" + path)
+                self.assertEqual(result.status_code, 200)
+                self.assertNotIn("driver_id", result.text)
+        coords = {"bus_lat": 12, "bus_lon": 80, "stop_lat": 12.09, "stop_lon": 80}
+        for speed in ({"speed_mps": 10}, {"speed": 36}):
+            result = self.client.post("/api/bus-eta", json=coords | speed).json()
+            self.assertEqual(result["eta_minutes"], 17)
+            self.assertEqual(result["used_speed"], 36)
+
+    def test_anonymous_report_redacts_identity_and_image_paths(self):
+        doc = MagicMock(id="lost")
+        doc.to_dict.side_effect = lambda: {
+            "reporterId": "owner", "type": "lost", "category": "bag", "itemName": "bag",
+            "description": "blue", "location": "bus", "images": ["private/owner/photo"],
+            "contactInfo": {"anonymous": True, "preferredMethod": "phone", "phone": "private number",
+                            "email": "private@example.com"},
+        }
+        with patch.object(self.firebase.firestore_db.collection.return_value, "stream", return_value=[doc]):
+            result = self.client.get("/api/lostfound", headers=self.bearer("passenger"))
+            self.assertEqual(result.status_code, 200)
+            self.assertNotIn("owner", result.text)
+            self.assertNotIn("private", result.text)
+
+    def test_batch_import_rejects_credentials_before_writing(self):
+        db = self.firebase.firestore_db
+        result = self.client.post("/api/batch-upload/users", headers=self.bearer("admin"),
+                                  json={"data": [{"id": "fixture", "password": "fixture"}]})
+        self.assertEqual(result.status_code, 400)
+        db.batch.assert_not_called()
+        db.collection.assert_not_called()
+
+    def test_password_policy_and_session_rotation(self):
+        ref = self.firebase.firestore_db.collection.return_value.document.return_value
+        ref.get.return_value.exists = True
+        url = "/api/users/passenger/reset-password"
+        with patch("app.routes.users.verify_user_password", return_value=True), patch("app.routes.users.log_action"):
+            for password in ("x", "a" * 73):
+                response = self.client.post(url, headers=self.bearer("passenger"),
+                                            json={"currentPassword": "fixture", "newPassword": password})
+                self.assertEqual(response.status_code, 400)
+            response = self.client.post(url, headers=self.bearer("passenger"),
+                                        json={"currentPassword": "fixture", "newPassword": "Valid!234"})
+            self.assertEqual(response.status_code, 200)
+            self.assertIn("session_version", ref.update.call_args.args[0])
+
+    def test_account_challenge_is_bound_limited_and_consumed(self):
+        from app.routes.users import confirm_account_code, hash_otp
+        email = "test@example.com"
+        tx, account, ref = MagicMock(), MagicMock(id="owner"), MagicMock()
+        account.get.return_value.to_dict.return_value = {"email": email}
+        record = {"purpose": "delete_account", "created_at": time.time(), "attempts": 0,
+                  "email": email, "otp": hash_otp("123456")}
+        ref.get.return_value.to_dict.return_value = record
+        with patch.object(self.firebase.firestore_db.collection.return_value, "document", return_value=ref):
+            self.assertFalse(confirm_account_code(tx, account, "email_change", email, "123456"))
+            self.assertFalse(confirm_account_code(tx, account, "delete_account", email, "111111"))
+            tx.update.assert_called_once_with(ref, {"attempts": 1})
+            record["attempts"] = 3
+            self.assertFalse(confirm_account_code(tx, account, "delete_account", email, "123456"))
+            tx.delete.assert_not_called()
+            record["attempts"] = 0
+            self.assertTrue(confirm_account_code(tx, account, "delete_account", email, "123456"))
+            tx.delete.assert_any_call(account)
+            tx.delete.assert_any_call(ref)
+
+    def test_admin_add_and_block_and_email_change_guard(self):
+        ref = self.firebase.firestore_db.collection.return_value.document.return_value
+        ref.id = "sample"
+        ref.get.return_value.exists = True
+        ref.get.return_value.to_dict.return_value = {"email": "old@example.com"}
+        self.assertEqual(self.client.patch("/api/users/passenger/profile", headers=self.bearer("passenger"),
+                                           json={"email": "new@example.com"}).status_code, 400)
+        with patch("app.routes.users.transactional", side_effect=lambda fn: fn):
+            result = self.client.post("/api/users", headers=self.bearer("admin"), json={
+                "firstName":"Test", "lastName":"User", "email":"new@example.com",
+                "password":"NewUser!123", "role":"driver",
+            })
+            self.assertEqual(result.status_code, 201)
+            self.assertNotIn("password", result.json())
+        result = self.client.patch("/api/users/passenger/block?block=true", headers=self.bearer("admin"))
+        self.assertEqual(result.status_code, 200)
+        ref.update.assert_called_with({"isActive": False, "blocked": True})
+
+    def test_delay_alert_only_for_changed_status_and_enabled_users(self):
+        from app.routes.buses import update_bus
+        from app.utils.notifications import push_notification
+
+        collection = self.firebase.firestore_db.collection.return_value
+        bus = collection.document.return_value.get.return_value
+        bus.exists = True
+        enabled, muted = MagicMock(id="enabled"), MagicMock(id="muted")
+        enabled.to_dict.return_value = {}
+        muted.to_dict.return_value = {"settings": {"notificationsEnabled": False}}
+        child = self.firebase.realtime_db.child
+        with patch.object(collection.where.return_value, "stream", return_value=[enabled, muted]), \
+                patch.object(bus, "to_dict", side_effect=[{"status": "active"}, {"status": "delayed"}]), \
+                patch("app.routes.buses._invalidate_buses_cache"):
+            push_notification("Personal", "Private message", "user", user_id="")
+            child.assert_not_called()
+            update_bus("A", {"status": "delayed"})
+            update_bus("A", {"status": "delayed"})
+            paths = [call.args[0] for call in child.call_args_list]
+            self.assertEqual(sum(path.startswith("notifications/user/enabled/") for path in paths), 1)
+            self.assertFalse(any("/muted/" in path for path in paths))

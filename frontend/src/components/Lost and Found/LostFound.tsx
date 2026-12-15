@@ -8,7 +8,6 @@ import toast from 'react-hot-toast';
 import debounce from 'lodash.debounce';
 import { useAuth } from '../../contexts/AuthContext';
 import { motion } from 'framer-motion';
-import app from '../../lib/firebase';
 import { getStorage, ref, uploadBytes, getDownloadURL } from 'firebase/storage';
 
 const LostFound: React.FC = () => {
@@ -119,7 +118,12 @@ const LostFound: React.FC = () => {
       try {
         // Upload images to Firebase Storage and get URLs
         let imageUrls: string[] = [];
-        if (form.images && form.images.length > 0) {
+        if (!form.contactInfo.anonymous && form.images && form.images.length > 0) {
+          if (import.meta.env.MODE === 'staging') {
+            toast.error('File uploads are disabled in staging.');
+            return;
+          }
+          const { default: app } = await import('../../lib/firebase');
           const storage = getStorage(app);
           imageUrls = await Promise.all(
             form.images.map(async (file) => {
@@ -132,6 +136,7 @@ const LostFound: React.FC = () => {
         // Prepare payload with all required fields
         const payload = {
           ...form,
+          contactInfo: form.contactInfo.anonymous ? { anonymous: true, preferredMethod: form.contactInfo.preferredMethod } : form.contactInfo,
           type: formType,
           reporterId: user.id,
           status: "open" as const,
@@ -152,7 +157,7 @@ const LostFound: React.FC = () => {
         setFormLoading(false);
       }
     }, 500, { leading: true, trailing: false }),
-    [user, form, formType, app]
+    [user, form, formType]
   );
 
   const handleFormSubmit = (e: React.FormEvent) => {
@@ -237,7 +242,7 @@ const LostFound: React.FC = () => {
                     className={`input-modern flex-1 ${form.contactInfo.email ? 'border-green-400' : ''} ${formLoading ? 'opacity-60 cursor-not-allowed' : ''}`}
                     type="email"
                     pattern="^[^@\s]+@[^@\s]+\.[^@\s]+$"
-                    required={form.contactInfo.preferredMethod === 'email' || form.contactInfo.preferredMethod === 'both'}
+                    required={!form.contactInfo.anonymous && (form.contactInfo.preferredMethod === 'email' || form.contactInfo.preferredMethod === 'both')}
                     disabled={formLoading}
                   />
                   <input
@@ -248,7 +253,7 @@ const LostFound: React.FC = () => {
                     className={`input-modern flex-1 ${form.contactInfo.phone ? 'border-green-400' : ''} ${formLoading ? 'opacity-60 cursor-not-allowed' : ''}`}
                     type="tel"
                     pattern="^[0-9\-\+\s]{8,15}$"
-                    required={form.contactInfo.preferredMethod === 'phone' || form.contactInfo.preferredMethod === 'both'}
+                    required={!form.contactInfo.anonymous && (form.contactInfo.preferredMethod === 'phone' || form.contactInfo.preferredMethod === 'both')}
                     disabled={formLoading}
                   />
                 </div>
@@ -270,7 +275,7 @@ const LostFound: React.FC = () => {
                   </div>
                   <label className="flex items-center gap-2 text-xs text-[#6B6B6B] mt-2 sm:mt-0">
                     <input type="checkbox" name="contactInfo.anonymous" checked={form.contactInfo.anonymous} onChange={handleFormChange} className="accent-[#E2231A]" disabled={formLoading} />
-                    Report anonymously
+                    Report anonymously (contact details and photos will be omitted)
                   </label>
                 </div>
               </div>
@@ -352,7 +357,7 @@ const LostFound: React.FC = () => {
                     </div>
                     <div className="flex items-center justify-between text-xs text-[#6B6B6B] mt-4">
                       <span><span className="font-semibold">Reported:</span> {item.dateReported ? new Date(item.dateReported).toLocaleString() : '-'}</span>
-                      <a href={`mailto:${item.contactInfo.email}`} className="bg-emerald-900/30 hover:bg-emerald-900/50 text-emerald-400 px-4 py-1 rounded-lg font-semibold transition">Contact</a>
+                      {!item.contactInfo.anonymous && item.contactInfo.email && <a href={`mailto:${item.contactInfo.email}`} className="bg-emerald-900/30 hover:bg-emerald-900/50 text-emerald-400 px-4 py-1 rounded-lg font-semibold transition">Contact</a>}
                     </div>
                   </div>
                 ))}

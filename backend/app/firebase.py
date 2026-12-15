@@ -8,8 +8,8 @@ from firebase_admin import credentials, firestore, db, storage
 
 BACKEND_ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), '..'))
 env_path = os.path.join(BACKEND_ROOT, '.env')
-print(f"[firebase.py] Loading .env from: {env_path}")
-load_dotenv(env_path)
+if os.getenv("ENV") != "staging":
+    load_dotenv(env_path)
 
 FIREBASE_KEY = os.environ.get('FIREBASE_KEY')
 if not FIREBASE_KEY:
@@ -36,10 +36,10 @@ except json.JSONDecodeError as exc:
     ) from exc
 cred = credentials.Certificate(firebase_json)
 firebase_admin.initialize_app(cred, {
-    "storageBucket": FIREBASE_STORAGE_BUCKET,
+    "storageBucket": None if os.getenv("ENV") == "staging" else FIREBASE_STORAGE_BUCKET,
     "databaseURL": FIREBASE_DATABASE_URL
 })
 
 firestore_db = firestore.client()
 realtime_db = db.reference()
-bucket = storage.bucket()
+bucket = None if os.getenv("ENV") == "staging" else storage.bucket()

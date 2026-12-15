@@ -294,8 +294,8 @@ export const userSettingsAPI = {
     return res.data;
   },
   // Delete account (with OTPs)
-  deleteAccount: async (userId: string, emailOtp: string, twofaOtp: string) => {
-    const res = await api.post(`${API}/users/${userId}/delete-account`, { emailOtp, twofaOtp });
+  deleteAccount: async (userId: string, emailOtp: string, currentPassword: string) => {
+    const res = await api.post(`${API}/users/${userId}/delete-account`, { emailOtp, currentPassword });
     return res.data;
   },
   // Delete account (with current password)
@@ -429,10 +429,16 @@ export const busLocationAPI = {
 
 
 export const userAPI = {
-  getDrivers: async (): Promise<User[]> => {
-    const res = await api.get(`${API}/users`);
-    return (res.data || []).filter((u: any) => u.role === 'driver');
+  listUsers: async (): Promise<User[]> => {
+    const users: User[] = [];
+    const limit = 100;
+    for (;;) {
+      const { data } = await api.get<User[]>(API + '/users', { params: { skip: users.length, limit } });
+      users.push(...data);
+      if (data.length < limit) return users;
+    }
   },
+  getDrivers: async (): Promise<User[]> => (await userAPI.listUsers()).filter(user => user.role === 'driver'),
 };
 
 export const routeAPI = {
@@ -620,6 +626,7 @@ function cacheBusRecord<T extends BusRecord>(bus: T): T & { busNumber: string; n
 
 // Bus API
 export const busAPI = {
+  getAdminBuses: async () => (await api.get(API + '/admin/buses')).data,
   getBuses: async (options?: { forceRefresh?: boolean; maxResults?: number; status?: string; routeId?: string }): Promise<any[]> => {
     const forceRefresh = Boolean(options?.forceRefresh);
     const maxResults = Math.max(1, Math.min(200, Number(options?.maxResults || 50)));

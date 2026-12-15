@@ -14,7 +14,7 @@ import '../ui/screens/tracking/tracking_screen.dart';
 import '../ui/widgets/app_shell.dart';
 
 final appRouterProvider = Provider<GoRouter>((Ref ref) {
-  final auth = ref.watch(authControllerProvider);
+  final auth = ref.watch(authControllerProvider.notifier);
 
   return GoRouter(
     initialLocation: '/',

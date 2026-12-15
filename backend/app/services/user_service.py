@@ -61,55 +61,30 @@ def get_user_by_email(email: str) -> Optional[dict]:
         dict | None: User dict if found, else None.
     """
     try:
-        users = firestore_db.collection("users").where(
-            filter=FieldFilter("email", "==", email)
-        ).stream(timeout=8)
-        for user in users:
-            return user.to_dict() | {"id": user.id}
+        # Keep exact lookup for existing mixed-case records.
+        for candidate in dict.fromkeys((email, email.casefold())):
+            users = firestore_db.collection("users").where(
+                filter=FieldFilter("email", "==", candidate)
+            ).stream(timeout=8)
+            for user in users:
+                return user.to_dict() | {"id": user.id}
         return None
     except (DeadlineExceeded, ServiceUnavailable, GoogleAPICallError) as exc:
         raise RuntimeError("USER_LOOKUP_UNAVAILABLE") from exc
 
-def verify_delete_account_otps(user_id: str, email_otp: str, twofa_otp: str) -> bool:
-    """
-    Verifies both email OTP and 2FA OTP for account deletion.
-    Email OTP is stored with key = user's email, purpose = 'delete_account'.
-    2FA OTP is stored with key = user's email, purpose = '2fa'.
-    Args:
-        user_id (str): User's unique ID.
-        email_otp (str): OTP sent to user's email.
-        twofa_otp (str): OTP from 2FA app/device.
-    Returns:
-        bool: True if both OTPs are valid, else False.
-    """
-    user = get_user_by_id(user_id)
-    if not user:
-        return False
-    email = user.get('email')
-    now = int(time.time())
-    email_doc = firestore_db.collection(OTP_COLLECTION).document(email).get()
-    if not email_doc.exists:
-        return False
-    email_otp_data = email_doc.to_dict()
-    if (
-        email_otp_data.get('otp') != email_otp or
-        email_otp_data.get('purpose') != 'delete_account' or
-        now - email_otp_data.get('created_at', 0) > 300
-    ):
-        return False
-    twofa_doc = firestore_db.collection(OTP_COLLECTION).document(email + '_2fa').get()
-    if not twofa_doc.exists:
-        return False
-    twofa_otp_data = twofa_doc.to_dict()
-    if (
-        twofa_otp_data.get('otp') != twofa_otp or
-        twofa_otp_data.get('purpose') != '2fa' or
-        now - twofa_otp_data.get('created_at', 0) > 300
-    ):
-        return False
-    firestore_db.collection(OTP_COLLECTION).document(email).delete()
-    firestore_db.collection(OTP_COLLECTION).document(email + '_2fa').delete()
-    return True
+def require_available_email(transaction, email: str):
+    from fastapi import HTTPException
+
+    # Keep concurrent enrollment and email updates serialized on the same address.
+    import hashlib
+    lock = firestore_db.collection('email_versions').document(hashlib.sha256(email.casefold().encode()).hexdigest())
+    lock.get(transaction=transaction)
+    for candidate in {email, email.casefold()}:
+        query = firestore_db.collection("users").where(filter=FieldFilter("email", "==", candidate))
+        if any(query.limit(1).stream(transaction=transaction)):
+            raise HTTPException(409, "Email already registered")
+    transaction.set(lock, {"updated_at": int(time.time())})
+
 
 def get_user_by_id(user_id: str) -> Optional[dict]:
     """
@@ -145,5 +120,9 @@ def set_user_password(user_id: str, password: str):
         user_id (str): User's unique ID.
         password (str): New plaintext password.
     """
-    hashed = hash_password(password)
-    firestore_db.collection("users").document(user_id).update({"password": hashed})
+    from google.cloud.firestore import Increment
+    from app.utils.password_policy import validate_password
+    validate_password(password)
+    firestore_db.collection("users").document(user_id).update({
+        "password": hash_password(password), "session_version": Increment(1)
+    })

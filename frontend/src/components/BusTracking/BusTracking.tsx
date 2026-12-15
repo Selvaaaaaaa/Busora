@@ -2,7 +2,7 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { MapPin, Navigation } from 'lucide-react';
-import { busAPI, routeAPI, userAPI, reverseGeocodeAPI, busLocationAPI } from '../../lib/api';
+import { busAPI, routeAPI, reverseGeocodeAPI, busLocationAPI } from '../../lib/api';
 import { Route, User } from '../../types';
 import LiveBusMap from './LiveBusMap';
 import MobileBusMap from './MobileBusMap';
@@ -131,9 +131,9 @@ const BusTrackingDashboard: React.FC = () => {
 
   const [buses, setBuses] = useState<any[]>([]);
   const [routes, setRoutes] = useState<Route[]>([]);
-  const [drivers, setDrivers] = useState<User[]>([]);
   const [selectedRouteId, setSelectedRouteId] = useState<string>('all');
   const [selectedBusId, setSelectedBusId] = useState<string>('');
+  const [loadError, setLoadError] = useState(false);
   const [loading, setLoading] = useState(true);
   const [followSelectedBus, setFollowSelectedBus] = useState(true);
   const [realtimeLocationsByBusId, setRealtimeLocationsByBusId] = useState<Record<string, RealtimeLocation>>({});
@@ -149,15 +149,16 @@ const BusTrackingDashboard: React.FC = () => {
 
   const fetchDashboardData = useCallback(async (forceRefresh = false) => {
     setLoading(true);
+    setLoadError(false);
     try {
-      const [busList, routeList, driverList] = await Promise.all([
+      const [busList, routeList] = await Promise.all([
         busAPI.getBuses({ forceRefresh, maxResults: 50 }),
         routeAPI.getRoutes({ forceRefresh, maxResults: 50 }),
-        userAPI.getDrivers(),
       ]);
       setBuses(busList);
       setRoutes(routeList);
-      setDrivers(driverList);
+    } catch {
+      setLoadError(true);
     } finally {
       setLoading(false);
     }
@@ -173,10 +174,8 @@ const BusTrackingDashboard: React.FC = () => {
     let failureCount = 0;
     const baseDelayMs = 30000;
     const maxDelayMs = 60000;
-    const websocketHasSelectedBusLocation = Boolean(selectedBusId && liveBusLocation?.latitude && liveBusLocation?.longitude);
-    const candidateBusIds = websocketHasSelectedBusLocation
-      ? []
-      : buses.map((bus) => String(bus.id || '').trim()).filter(Boolean).slice(0, 50);
+    // A socket for one bus cannot refresh the rest of the fleet.
+    const candidateBusIds = buses.map(bus => String(bus.id || '').trim()).filter(Boolean).slice(0, 50);
 
     const fetchRealtimeLocations = async (): Promise<void> => {
       if (candidateBusIds.length === 0) {
@@ -186,12 +185,18 @@ const BusTrackingDashboard: React.FC = () => {
       try {
         const locations = await busLocationAPI.getAllLocations({ maxResults: candidateBusIds.length, busIds: candidateBusIds });
         if (cancelled) return;
-        const nextLocations = (locations || []).reduce((acc: Record<string, RealtimeLocation>, location: RealtimeLocation) => {
+        const nextLocations: Record<string, RealtimeLocation> = (locations || []).reduce((acc: Record<string, RealtimeLocation>, location: RealtimeLocation) => {
           const key = String(location.bus_id || location.id || '');
           if (key) acc[key] = location;
           return acc;
         }, {});
-        setRealtimeLocationsByBusId((prev) => ({ ...prev, ...nextLocations }));
+        setRealtimeLocationsByBusId(prev => {
+          const merged = { ...prev };
+          for (const [id, fix] of Object.entries(nextLocations)) {
+            if ((normalizeTimestampMs(fix.timestamp) ?? 0) >= (normalizeTimestampMs(prev[id]?.timestamp) ?? 0)) merged[id] = fix;
+          }
+          return merged;
+        });
         failureCount = 0;
       } catch {
         failureCount += 1;
@@ -209,11 +214,12 @@ const BusTrackingDashboard: React.FC = () => {
       cancelled = true;
       if (timer) clearTimeout(timer);
     };
-  }, [buses, liveBusLocation?.latitude, liveBusLocation?.longitude, selectedBusId]);
+  }, [buses]);
 
   useEffect(() => {
-    if (!selectedBusId || !liveBusLocation?.latitude || !liveBusLocation?.longitude) return;
-    setRealtimeLocationsByBusId((prev) => ({
+    if (!selectedBusId || liveBusLocation?.latitude == null || liveBusLocation.longitude == null) return;
+    setRealtimeLocationsByBusId(prev => (normalizeTimestampMs(prev[selectedBusId]?.timestamp) ?? 0) >
+      (normalizeTimestampMs(liveBusLocation.timestamp) ?? 0) ? prev : ({
       ...prev,
       [String(selectedBusId)]: {
         bus_id: String(selectedBusId),
@@ -254,7 +260,7 @@ const BusTrackingDashboard: React.FC = () => {
   }) || null;
 
   const selectedBus = trackedBuses.find((b) => b.id === selectedBusId) || null;
-  const selectedDriver = selectedBus?.driverId ? drivers.find((d) => d.id === selectedBus.driverId) : null;
+  const selectedDriver = selectedBus?.driver ?? null;
 
   // Debug logging
   useEffect(() => {
@@ -326,6 +332,7 @@ const BusTrackingDashboard: React.FC = () => {
   return (
     <div className="min-h-screen flex flex-col bg-[#0D0D0D]">
 
+      {loadError && <p role="alert">Could not load buses and routes. Please refresh.</p>}
       {/* ── Stats Row ────────────────────────────────────────────────────────── */}
       <section className="grid grid-cols-2 gap-3 px-4 pt-4 pb-2 md:grid-cols-4 md:gap-4 md:px-6 md:pt-6 md:pb-3">
         <StatsCard
@@ -359,7 +366,7 @@ const BusTrackingDashboard: React.FC = () => {
               >
                 <option value="">{t('bus_tracking.select_bus', 'Select Bus')}</option>
                 {busesForSelectedRoute.map((bus) => {
-                  const driver = drivers.find((d) => d.id === bus.driverId);
+                  const driver = bus.driver;
                   const driverName = getDriverDisplayName(driver, bus);
                   return (
                     <option key={bus.id} value={bus.id}>

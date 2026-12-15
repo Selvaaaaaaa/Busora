@@ -24,7 +24,7 @@ def update_sos_report(report_id: str, status: str):
     push_notification(
         title="SOS Update",
         message=f"Your SOS report is marked as {status} by admin.",
-        user_type="user",
+        user_type=data.get("reporter_role") or "user",
         user_id=data.get('user_id', ''),
         extra={"type": "sos"}
     )
@@ -42,7 +42,7 @@ def delete_sos_report(report_id: str):
     push_notification(
         title="SOS Deleted",
         message="Your SOS report was deleted by admin.",
-        user_type="user",
+        user_type=data.get("reporter_role") or "user",
         user_id=data.get('user_id', ''),
         extra={"type": "sos"}
     )
@@ -65,7 +65,7 @@ def update_incident_report(report_id: str, status: str):
     push_notification(
         title="Incident Update",
         message=f"Your incident report is marked as {status} by admin.",
-        user_type="user",
+        user_type=data.get("reporter_role") or "user",
         user_id=data.get('user_id', ''),
         extra={"type": "incident"}
     )
@@ -83,7 +83,7 @@ def delete_incident_report(report_id: str):
     push_notification(
         title="Incident Deleted",
         message="Your incident report was deleted by admin.",
-        user_type="user",
+        user_type=data.get("reporter_role") or "user",
         user_id=data.get('user_id', ''),
         extra={"type": "incident"}
     )

@@ -2,7 +2,7 @@ import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 
 import { useTranslation } from 'react-i18next';
 
-import { useBusLocationWebSocket, type BusLocation } from '../../lib/useBusLocationWebSocket';
+import { freshestLocation, useBusLocationWebSocket, type BusLocation } from '../../lib/useBusLocationWebSocket';
 import { busAPI, busLocationAPI, reverseGeocodeAPI } from '../../lib/api';
 import api from '../../lib/api';
 import { API_BASE_URL, WS_BASE_URL } from '../../config';
@@ -92,6 +92,7 @@ const MobileBusMap: React.FC<MobileBusMapProps> = ({
 
   const busLocation = useBusLocationWebSocket(busId, WS_BASE_URL, {
     onError: () => setWsFailed(true),
+    onRecovery: () => setWsFailed(false),
     busNumber:
       bus?.busNumber?.toString().trim() ||
       bus?.number?.toString().trim() ||
@@ -196,7 +197,7 @@ const MobileBusMap: React.FC<MobileBusMapProps> = ({
     };
   }, [cacheKey]);
 
-  const effectiveLocation: BusLocation | null = busLocation || fallbackLocation || offlineLocation || null;
+  const effectiveLocation: BusLocation | null = freshestLocation(busLocation, fallbackLocation, offlineLocation);
 
   useThrottledEffect(() => {
     if (!effectiveLocation || !route) {
@@ -211,7 +212,7 @@ const MobileBusMap: React.FC<MobileBusMapProps> = ({
         const response = await api.post(`${API}/bus-eta`, {
           bus_lat: effectiveLocation.latitude,
           bus_lon: effectiveLocation.longitude,
-          speed: bus?.speed,
+          speed_mps: effectiveLocation?.speed,
           route_id: route.id || bus?.route,
         });
         if (cancelled) {
@@ -235,7 +236,7 @@ const MobileBusMap: React.FC<MobileBusMapProps> = ({
     return () => {
       cancelled = true;
     };
-  }, [effectiveLocation?.latitude, effectiveLocation?.longitude, route?.id, bus?.speed], 10000);
+  }, [effectiveLocation?.latitude, effectiveLocation?.longitude, route?.id, effectiveLocation?.speed], 10000);
 
   const routePoints = useMemo(() => {
     if (Array.isArray(route?.stops) && route.stops.length > 1) {
@@ -491,10 +492,10 @@ const MobileBusMap: React.FC<MobileBusMapProps> = ({
       }
     });
 
-    if (busLocation && busStatus !== 'reached_destination' && busStatus !== 'not_started') {
+    if (effectiveLocation && busStatus !== 'reached_destination' && busStatus !== 'not_started') {
       nextMarkers.push({
         id: 'mobile-live-bus',
-        position: { lat: busLocation.latitude, lng: busLocation.longitude },
+        position: { lat: effectiveLocation.latitude, lng: effectiveLocation.longitude },
         title: `${t('mobilebusmap.bus', 'Bus')} ${displayBusLabel}`,
         iconUrl: busMarkerUrl,
         iconSize: { width: 40, height: 40 },
@@ -503,7 +504,7 @@ const MobileBusMap: React.FC<MobileBusMapProps> = ({
           <div style={{ minWidth: 180 }}>
             <div className="font-bold text-[#E2231A] text-lg mb-1">{t('mobilebusmap.bus', 'Bus')} {displayBusLabel}</div>
             <div className="text-xs text-[#A0A0A0] mb-2">
-              {t('mobilebusmap.last_update', 'Last update')}: {busLocation?.timestamp ? new Date(busLocation.timestamp).toLocaleTimeString() : offlineLocation?.timestamp ? new Date(offlineLocation.timestamp).toLocaleTimeString() : t('mobilebusmap.na', 'N/A')}
+              {t('mobilebusmap.last_update', 'Last update')}: {effectiveLocation?.timestamp ? new Date(effectiveLocation.timestamp).toLocaleTimeString() : offlineLocation?.timestamp ? new Date(offlineLocation.timestamp).toLocaleTimeString() : t('mobilebusmap.na', 'N/A')}
             </div>
             <div className="mb-2"><b>{t('mobilebusmap.route', 'Route')}:</b> {route?.route_name || bus?.route || '-'}</div>
             {bus && (
@@ -516,8 +517,8 @@ const MobileBusMap: React.FC<MobileBusMapProps> = ({
             )}
             <div><b>{t('mobilebusmap.current_status', 'Current Status')}:</b> {getStatusLabel(busStatus)}</div>
             <div><b>{t('mobilebusmap.destination', 'Destination')}:</b> {endPoint ? `${endPoint.lat}, ${endPoint.lng}` : '-'}</div>
-            <div className="mt-2 text-xs text-[#6B6B6B]">Lat: {busLocation.latitude}, Lng: {busLocation.longitude}</div>
-            {!busLocation && offlineLocation && (
+            <div className="mt-2 text-xs text-[#6B6B6B]">Lat: {effectiveLocation.latitude}, Lng: {effectiveLocation.longitude}</div>
+            {effectiveLocation === offlineLocation && offlineLocation && (
               <div className="text-yellow-600 font-semibold mt-2">{t('mobilebusmap.offline_cache', 'Offline: Showing last known location')}</div>
             )}
           </div>
@@ -526,10 +527,10 @@ const MobileBusMap: React.FC<MobileBusMapProps> = ({
     }
 
     return nextMarkers;
-  }, [bus, busLocation, busStatus, displayBusLabel, endPoint, getStatusLabel, offlineLocation, route, startPoint, t]);
+  }, [bus, effectiveLocation, busStatus, displayBusLabel, endPoint, getStatusLabel, offlineLocation, route, startPoint, t]);
 
-  const center = busLocation
-    ? { lat: busLocation.latitude, lng: busLocation.longitude }
+  const center = effectiveLocation
+    ? { lat: effectiveLocation.latitude, lng: effectiveLocation.longitude }
     : routePoints[0] || FALLBACK_CENTER;
   const fitPoints = useMemo(
     () => uniquePoints([...(routeCoords.length > 0 ? routeCoords : routePoints), ...markers.map((marker) => marker.position)]),
@@ -552,7 +553,7 @@ const MobileBusMap: React.FC<MobileBusMapProps> = ({
           polylinePath={routeCoords.length > 0 ? routeCoords : routePoints}
           polylineOptions={polylineOptions}
           fitPoints={fitPoints}
-          focusPosition={followSelectedBus && busLocation ? { lat: busLocation.latitude, lng: busLocation.longitude } : null}
+          focusPosition={followSelectedBus && effectiveLocation ? { lat: effectiveLocation.latitude, lng: effectiveLocation.longitude } : null}
           focusThrottleMs={3000}
           containerStyle={{ width: '100%', height: '100%', borderRadius: '1.5rem', minHeight: 250 }}
           loadingOverlay={t('mobilebusmap.loading', 'Loading bus location...')}
@@ -567,7 +568,7 @@ const MobileBusMap: React.FC<MobileBusMapProps> = ({
             {t('mobilebusmap.ws_failed_fallback', 'Live connection failed. Showing last known location.')}
           </div>
         )}
-        {wsFailed && fallbackFetchAttempted && !busLocation && !offlineLocation && !fallbackLocation && !loading && (
+        {wsFailed && fallbackFetchAttempted && !effectiveLocation && !offlineLocation && !fallbackLocation && !loading && (
           <div className="absolute left-1/2 top-2 z-[1000] w-[calc(100%-1rem)] max-w-sm -translate-x-1/2 rounded-2xl border border-red-600 bg-red-900/80 px-4 py-3 text-center text-sm text-red-200 shadow-lg">
             {t('mobilebusmap.ws_failed_no_data', 'Live connection failed. Waiting for location data.')}
           </div>

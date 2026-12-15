@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import api from '../../lib/api';
+import api, { userAPI } from '../../lib/api';
 import { User } from '../../types';
 import { Loader2, Trash2, UserCheck, UserX, Ban, ShieldCheck } from 'lucide-react';
 
@@ -40,7 +40,8 @@ const AdminUsers: React.FC = () => {
       setAddModal(false);
       setAddForm({ firstName: '', lastName: '', email: '', password: '', phone: '', role: 'user' });
     } catch (err: any) {
-      setAddError(err?.response?.data?.detail || 'Failed to add user.');
+      const detail = err?.response?.data?.detail;
+      setAddError(typeof detail === 'string' ? detail : 'Check the user details and try again.');
     } finally {
       setAddLoading(false);
     }
@@ -57,7 +58,7 @@ const AdminUsers: React.FC = () => {
   const handleBlock = async (id: string, blocked: boolean) => {
     setBlockLoading(id);
     try {
-      await api.patch(`${API}/users/${id}/block`, null, { params: { blocked: !blocked } });
+      await api.patch(`${API}/users/${id}/block`, null, { params: { block: !blocked } });
       setUsers(users => users.map(u => u.id === id ? { ...u, blocked: !blocked } : u));
     } catch {
       alert('Failed to update block status.');
@@ -70,8 +71,7 @@ const AdminUsers: React.FC = () => {
     setLoading(true);
     setError('');
     try {
-      const res = await api.get(`${API}/users`);
-      setUsers(res.data);
+      setUsers(await userAPI.listUsers());
     } catch {
       setError('Failed to fetch users.');
     } finally {

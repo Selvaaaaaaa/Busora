@@ -28,7 +28,12 @@ const BatchUpload: React.FC = () => {
       header: true,
       skipEmptyLines: true,
       complete: (results: any) => {
-        setCsvData(results.data as any[]);
+        if (results.meta.fields?.some((key: string) => /password|secret|token|credential|private.?key/i.test(key))) {
+          setCsvData([]);
+          setError('Remove credential columns before uploading.');
+          return;
+        }
+        setCsvData(results.data);
       },
       error: (err: any) => setError('CSV parsing error: ' + err.message),
     });
@@ -80,7 +85,7 @@ const BatchUpload: React.FC = () => {
       {csvData.length > 0 && (
         <div className="mb-6 max-h-48 overflow-auto border border-dark-border rounded-lg p-4 bg-dark text-xs text-white">
           <div className="font-semibold mb-2 text-white">Preview ({csvData.length} rows):</div>
-          <pre className="whitespace-pre-wrap break-all">{JSON.stringify(csvData.slice(0, 10), null, 2)}{csvData.length > 10 ? '\n...and more' : ''}</pre>
+          <pre className="whitespace-pre-wrap break-all">{type === 'users' ? 'Existing IDs and profile fields only. Use Add User for new accounts.' : JSON.stringify(csvData.slice(0, 10), null, 2)}{csvData.length > 10 ? '\n...and more' : ''}</pre>
         </div>
       )}
       <button

@@ -14,7 +14,7 @@ const BusManagement: React.FC = () => {
     setLoading(true);
     setError('');
     try {
-      const data = await busAPI.getBuses();
+      const data = await busAPI.getAdminBuses();
       // Ensure every bus has both busId and id set
       setBuses(data.map((bus: any) => ({ ...bus, busId: bus.busId || bus.id, id: bus.id || bus.busId })));
     } catch {

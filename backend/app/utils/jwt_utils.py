@@ -3,7 +3,8 @@ from datetime import datetime, timedelta, timezone
 import jwt
 from dotenv import load_dotenv
 
-load_dotenv(dotenv_path=os.path.join(os.path.dirname(__file__), '../../.env'))
+if os.getenv("ENV") != "staging":
+    load_dotenv(dotenv_path=os.path.join(os.path.dirname(__file__), '../../.env'))
 
 SECRET_KEY = os.getenv("SECRET_KEY") or os.getenv("JWT_SECRET")
 ALGORITHM = os.getenv("ALGORITHM", "HS256")

@@ -93,6 +93,8 @@ def create_verified_account(transaction, otp_ref, user_ref, log_ref, user_data, 
         or not secrets.compare_digest(challenge.get("registration_proof_hash", ""), hash_otp(proof))
     ):
         raise HTTPException(400, "Please verify your email with OTP before registering.")
+    user_service.require_available_email(transaction, user_data["email"])
+    user_data["email"] = user_data["email"].casefold()
     transaction.create(user_ref, user_data)
     transaction.delete(otp_ref)
     transaction.create(log_ref, audit_data)
@@ -153,6 +155,7 @@ def register(data: RegisterRequest, request: Request, response: Response):
     if len(data.password.encode("utf-8")) > 72:
         raise HTTPException(400, "Password must be at most 72 bytes")
     user_data = data.model_dump(exclude={"registration_proof", "cookie_session"})
+    user_data["role"] = "user"
     user_data["isActive"] = True
     hashed_pw = hash_password(user_data["password"])
     user_data["password"] = hashed_pw
@@ -205,6 +208,7 @@ def login(data: LoginRequest, request: Request, response: Response):
         raise HTTPException(status_code=404, detail="User not found")
     if user.get("isActive") is False or user.get("blocked"):
         raise HTTPException(401, "Invalid credentials")
+    user.setdefault("role", "user")
     hashed_pw = user.get("password")
     if not hashed_pw or not verify_password(data.password, hashed_pw):
         raise HTTPException(status_code=401, detail="Invalid credentials")

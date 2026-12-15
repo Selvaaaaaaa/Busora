@@ -4,27 +4,27 @@ import 'session_service.dart';
 import '../config.dart';
 
 class ApiService {
-  static List<dynamic> _extractList(dynamic decoded) {
-    if (decoded is List) return decoded;
-    if (decoded is Map<String, dynamic>) {
-      final items = decoded['items'];
-      if (items is List) return items;
-    }
-    return const [];
+  static bool locationAccepted(http.Response response) {
+    if (response.statusCode < 200 || response.statusCode >= 300) return false;
+    if (response.body.isEmpty) return true;
+    final data = jsonDecode(response.body);
+    return data is Map && data['accepted'] != false && data['success'] != false;
   }
 
   // Update driver online/offline status
   static Future<bool> updateDriverStatus(
       {required String userId, required bool online}) async {
     final token = await SessionService.getToken();
-    final response = await http.post(
-      Uri.parse(AppConfig.apiUrl('/drivers/status')),
-      headers: {
-        'Content-Type': 'application/json',
-        if (token != null) 'Authorization': 'Bearer $token',
-      },
-      body: jsonEncode({'user_id': userId, 'online': online}),
-    );
+    final response = await http
+        .post(
+          Uri.parse(AppConfig.apiUrl('/drivers/status')),
+          headers: {
+            'Content-Type': 'application/json',
+            if (token != null) 'Authorization': 'Bearer $token',
+          },
+          body: jsonEncode({'user_id': userId, 'online': online}),
+        )
+        .timeout(const Duration(seconds: 8));
     return response.statusCode == 200;
   }
 
@@ -32,29 +32,18 @@ class ApiService {
   static Future<Map<String, dynamic>?> getAssignedBusForUser(
       String userId) async {
     final token = await SessionService.getToken();
-    final response = await http.get(
-      Uri.parse(AppConfig.apiUrl('/buses')),
-      headers: {'Authorization': 'Bearer $token'},
-    );
-    if (response.statusCode == 200) {
-      final decoded = jsonDecode(response.body);
-      final buses = _extractList(decoded);
-      final assigned = buses.firstWhere(
-        (bus) => bus['driverId'] == userId,
-        orElse: () => null,
-      );
-      return assigned;
-    } else {
+    if (token == null || await SessionService.getUserId() != userId) {
       return null;
     }
-  }
-
-  // Example: Driver login
-  static Future<http.Response> loginDriver(Map<String, dynamic> data) async {
-    return await http.post(
-      Uri.parse(AppConfig.apiUrl('/driver/login')),
-      body: data,
-    );
+    final response = await http.get(
+      SessionService.authUri('/drivers/assigned-bus'),
+      headers: {'Authorization': 'Bearer $token'},
+    ).timeout(const Duration(seconds: 10));
+    if (response.statusCode == 404) return null;
+    if (response.statusCode != 200) {
+      throw Exception('Cannot load bus assignment');
+    }
+    return jsonDecode(response.body) as Map<String, dynamic>;
   }
 
   // Update bus location (integrated with backend)
@@ -94,13 +83,5 @@ class ApiService {
     final renewed = await SessionService.getToken(rejectedToken: token);
     if (renewed == null) return response;
     return publish(renewed);
-  }
-
-  // Example: Get assigned bus
-  static Future<http.Response> getAssignedBus(String token) async {
-    return await http.get(
-      Uri.parse(AppConfig.apiUrl('/bus/driver/assigned-bus')),
-      headers: {'Authorization': 'Bearer $token'},
-    );
   }
 }

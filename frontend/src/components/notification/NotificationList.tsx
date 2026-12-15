@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import { useRealtimeNotifications } from '../../lib/useRealtimeNotifications';
+import { queryClient } from '../../lib/react-query';
 import { notificationAPI } from '../../lib/api';
 
 interface Props {
@@ -34,6 +35,7 @@ const NotificationList: React.FC<Props> = ({ userType, userId, onCloseModal, sho
     setHiddenIds(ids => [...ids, id]);
     try {
       await notificationAPI.markAsRead(userType, userId, id);
+      void queryClient.invalidateQueries({ queryKey: ['notifications', userType, userId] });
     } catch { /* ignored */ }
   };
 
@@ -41,6 +43,7 @@ const NotificationList: React.FC<Props> = ({ userType, userId, onCloseModal, sho
     setLoadingAll(true);
     try {
       await notificationAPI.markAllAsRead(userType, userId);
+      void queryClient.invalidateQueries({ queryKey: ['notifications', userType, userId] });
       setHiddenIds(notifications.map(n => n.id));
     } catch { /* ignored */ }
     setLoadingAll(false);
@@ -152,6 +155,7 @@ const NotificationList: React.FC<Props> = ({ userType, userId, onCloseModal, sho
                   setHiddenIds(ids => [...ids, n.id]);
                   try {
                     await notificationAPI.deleteNotification(userType, userId, n.id);
+                    void queryClient.invalidateQueries({ queryKey: ['notifications', userType, userId] });
                   } catch (_err) {
                     // Optionally show error to user
                     console.error('Failed to delete notification', _err);

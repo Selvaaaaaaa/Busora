@@ -1,0 +1,7 @@
+{
+  "frontend": "https://REPLACE.vercel.app",
+  "backend": "https://REPLACE.onrender.com/api",
+  "project": "REPLACE",
+  "database": "https://REPLACE-default-rtdb.asia-southeast1.firebasedatabase.app",
+  "redis": "REPLACE.upstash.io"
+}

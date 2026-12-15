@@ -22,20 +22,21 @@ def push_notification(
     # Add expiresAt if provided in extra
     if extra and 'expiresAt' in extra:
         notif['expiresAt'] = extra['expiresAt']
-    if user_type == 'all':
-        # For broadcast, you may want to loop over all user_ids for each type
-        # This should be handled in the route, not here, or you can implement as needed
-        pass
-    elif user_id:
-        # Always write to notifications/{user_type}/{user_id}/{notificationId}
+    if user_id:
         realtime_db.child(f'notifications/{user_type}/{user_id}/{notif["id"]}').set(notif)
-    elif user_type == 'admin':
-        # Send to all admin users
-        from app.firebase import firestore_db
-        admins = firestore_db.collection('users').where('role', '==', 'admin').stream()
-        for admin in admins:
-            admin_id = admin.id
-            realtime_db.child(f'notifications/admin/{admin_id}/{notif["id"]}').set(notif)
-    else:
-        # Do nothing if no user_id (invalid usage)
-        pass
+        return
+    # Only an explicit bus-status event may fan out to passenger inboxes.
+    if user_type != "admin" and not (user_type == "user" and (extra or {}).get("event") == "bus_status"):
+        return
+    from app.firebase import firestore_db
+    for doc in firestore_db.collection('users').where('role', '==', user_type).stream():
+        account = doc.to_dict() or {}
+        settings = account.get('settings') or {}
+        if not isinstance(settings, dict):
+            settings = {}
+        preferences = settings.get('notifications')
+        if account.get('isActive') is False or account.get('blocked') or settings.get('notificationsEnabled') is False:
+            continue
+        if isinstance(preferences, dict) and preferences.get('inApp') is False:
+            continue
+        realtime_db.child(f'notifications/{user_type}/{doc.id}/{notif["id"]}').set(notif)

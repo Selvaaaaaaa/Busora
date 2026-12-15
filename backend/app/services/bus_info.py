@@ -1,5 +1,5 @@
 # Service to get ETA and next stop for a bus number
-from app.firebase import firestore_db
+from app.firebase import firestore_db, realtime_db
 import math
 
 def haversine(lat1, lon1, lat2, lon2):
@@ -12,39 +12,40 @@ def haversine(lat1, lon1, lat2, lon2):
     return R * c
 
 def get_eta_and_next_stop_for_bus(bus_number: str):
-    # Find bus by number
-    buses_ref = firestore_db.collection('buses')
-    bus_docs = buses_ref.where('number', '==', bus_number).stream()
-    bus = None
-    for doc in bus_docs:
-        bus = doc.to_dict()
-        bus['id'] = doc.id
-        break
-    if not bus or 'currentLocation' not in bus or not bus['currentLocation']:
+    buses = firestore_db.collection('buses')
+    for field in ('busNumber', 'number'):
+        doc = next(iter(buses.where(field, '==', bus_number).limit(1).stream()), None)
+        if doc:
+            break
+    if not doc:
         return None
-    # Get route
-    route_id = bus.get('route')
-    if not route_id:
+    bus = doc.to_dict()
+    route_id = next(iter(bus.get('routeIds') or []), bus.get('route'))
+    location = realtime_db.child('bus_locations').child(doc.id).get()
+    if not route_id or not location:
         return None
-    route_doc = firestore_db.collection('routes').document(route_id).get()
-    if not route_doc.exists:
+    route = firestore_db.collection('routes').document(route_id).get().to_dict() or {}
+    bus_lat, bus_lon = location.get('latitude'), location.get('longitude')
+    if None in (bus_lat, bus_lon):
         return None
-    route = route_doc.to_dict()
-    stops = route.get('stops', [])
+    stops = [s for s in route.get('stops') or [] if isinstance(s, dict)
+             and s.get('latitude') is not None and s.get('longitude') is not None]
+    end = {'name': route.get('end_location_name') or 'Destination',
+           'latitude': route.get('end_latitude'), 'longitude': route.get('end_longitude')}
+    if None not in (end['latitude'], end['longitude']):
+        stops.append(end)
     if not stops:
         return None
-    # For demo: next stop is first in list
-    next_stop_name = stops[0] if isinstance(stops[0], str) else stops[0].get('name', '-')
-    # Dummy: use route end as next stop location
-    end_lat = route.get('end_latitude')
-    end_lon = route.get('end_longitude')
-    bus_lat = bus['currentLocation'].get('latitude')
-    bus_lon = bus['currentLocation'].get('longitude')
-    if None in (bus_lat, bus_lon, end_lat, end_lon):
-        return None
-    distance_km = haversine(bus_lat, bus_lon, end_lat, end_lon)
-    speed = bus.get('speed', 20)  # fallback speed
-    eta = int(distance_km / speed * 60) if speed > 0 else None
+
+    def distance(stop):
+        return haversine(bus_lat, bus_lon, stop['latitude'], stop['longitude'])
+
+    nearest = min(range(len(stops)), key=lambda i: distance(stops[i]))
+    if distance(stops[nearest]) < 0.1 and nearest + 1 < len(stops):
+        nearest += 1
+    next_stop_name = stops[nearest].get('name', '-')
+    speed = (location.get('speed') or 0) * 3.6 or route.get('speed_limit')
+    eta = round(distance(stops[nearest]) / speed * 60) if speed and speed > 0 else None
 
     # Reverse geocode current location
     import requests

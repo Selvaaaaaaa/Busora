@@ -90,34 +90,24 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
 
 
   const login = async (email: string, password: string, code?: string) => {
-    try {
-      setLoading(true);
-      const { user: userData, access_token } = await authAPI.login(email, password, code);
-      setUser(userData);
-      setToken(access_token ?? null);
-      localStorage.setItem('access_token', access_token ?? '');
-      localStorage.removeItem('refresh_token');
-      localStorage.setItem('user', JSON.stringify(userData));
-      toast.success(`Welcome back, ${userData.firstName}!`);
-    } finally {
-      setLoading(false);
-    }
+    const { user: userData, access_token } = await authAPI.login(email, password, code);
+    setUser(userData);
+    setToken(access_token ?? null);
+    localStorage.setItem('access_token', access_token ?? '');
+    localStorage.removeItem('refresh_token');
+    localStorage.setItem('user', JSON.stringify(userData));
+    toast.success(`Welcome back, ${userData.firstName}!`);
   };
 
 
   const register = async (userData: any) => {
-    try {
-      setLoading(true);
-      const { user: newUser, access_token } = await authAPI.register(userData);
-      setUser(newUser);
-      setToken(access_token ?? null);
-      localStorage.setItem('access_token', access_token ?? '');
-      localStorage.removeItem('refresh_token');
-      localStorage.setItem('user', JSON.stringify(newUser));
-      toast.success(`Welcome to Smart Bus, ${newUser.firstName}!`);
-    } finally {
-      setLoading(false);
-    }
+    const { user: newUser, access_token } = await authAPI.register(userData);
+    setUser(newUser);
+    setToken(access_token ?? null);
+    localStorage.setItem('access_token', access_token ?? '');
+    localStorage.removeItem('refresh_token');
+    localStorage.setItem('user', JSON.stringify(newUser));
+    toast.success(`Welcome to Smart Bus, ${newUser.firstName}!`);
   };
 
 

@@ -64,8 +64,8 @@ def update_bus_location(data: BusLocationUpdate, driver: dict = Depends(require_
     }
     if data.speed is not None:
         location_data["speed"] = data.speed
-    store_location(canonical_bus_id, location_data, data.timestamp)
-    return {"success": True, "location": location_data}
+    accepted = store_location(canonical_bus_id, location_data, data.timestamp)
+    return {"success": accepted, "accepted": accepted, "location": location_data}
 
 @router.post("/bus-eta")
 def calculate_eta(
@@ -74,7 +74,8 @@ def calculate_eta(
     speed: float = Body(None),  # Make speed optional
     route_id: str = Body(None),
     stop_lat: float = Body(None),
-    stop_lon: float = Body(None)
+    stop_lon: float = Body(None),
+    speed_mps: float | None = Body(None, ge=0, allow_inf_nan=False)
 ):
     """
     Calculate ETA (in minutes) for a bus to reach a stop using Haversine distance and speed.
@@ -101,10 +102,12 @@ def calculate_eta(
         return {"error": "Destination coordinates required"}
     distance_km = haversine_distance(bus_lat, bus_lon, stop_lat, stop_lon)
     # Prefer realtime speed, else fallback to route speed_limit
+    if speed_mps is not None:
+        speed = speed_mps * 3.6
     use_speed = speed if speed is not None and speed > 0 else route_speed_limit
     if use_speed is None or use_speed <= 0:
         return {"eta_minutes": None, "error": "Invalid speed (neither realtime nor route speed_limit available)"}
     eta_hours = distance_km / use_speed
-    eta_minutes = int(eta_hours * 60)
+    eta_minutes = round(eta_hours * 60)
     return {"eta_minutes": eta_minutes, "distance_km": round(distance_km, 2), "used_speed": use_speed}
 

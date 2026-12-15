@@ -32,7 +32,10 @@ class RetryBackoff {
         ApiMetrics.instance.recordTiming('request.$tag', stopwatch.elapsed);
         lastError = error;
 
-        if (!_shouldRetry(error) || attempt == maxAttempts) {
+        // A lost response to a write does not mean the server rejected it.
+        if (!tag.startsWith('GET ') ||
+            !_shouldRetry(error) ||
+            attempt == maxAttempts) {
           rethrow;
         }
 

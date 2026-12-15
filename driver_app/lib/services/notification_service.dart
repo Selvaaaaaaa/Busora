@@ -2,11 +2,12 @@ import 'package:flutter/material.dart';
 import 'package:http/http.dart' as http;
 import 'dart:convert';
 import 'package:shared_preferences/shared_preferences.dart';
-import '../config.dart';
+import 'session_service.dart';
 
 class NotificationService extends ChangeNotifier {
   static const _enabledKey = 'notificationsEnabled';
   bool _enabled = true;
+  String? error;
   List<String> _notifications = [];
 
   NotificationService() {
@@ -40,25 +41,34 @@ class NotificationService extends ChangeNotifier {
       notifyListeners();
       return;
     }
+    error = null;
+    _notifications = [];
     try {
-      final response = await http.get(
-        Uri.parse(AppConfig.apiUrl('/notifications')),
-      );
-      if (response.statusCode == 200) {
-        final data = json.decode(response.body);
-        if (data is List) {
-          _notifications = List<String>.from(data);
-        } else {
-          _notifications = [];
-        }
-        notifyListeners();
-      } else {
-        _notifications = [];
-        notifyListeners();
+      final token = await SessionService.getToken();
+      final id = await SessionService.getUserId();
+      if (token == null || id == null) throw StateError('No session');
+      final response = await http
+          .post(
+            SessionService.authUri('/notifications/list'),
+            headers: {
+              'Authorization': 'Bearer $token',
+              'Content-Type': 'application/json'
+            },
+            body: jsonEncode({'user_type': 'driver', 'user_id': id}),
+          )
+          .timeout(const Duration(seconds: 10));
+      if (response.statusCode != 200) throw StateError('Inbox unavailable');
+      final items = jsonDecode(response.body)['notifications'] as List;
+      if (_enabled && await SessionService.getUserId() == id) {
+        _notifications = items
+            .map((entry) => [entry['title'], entry['message']]
+                .whereType<String>()
+                .join(' — '))
+            .toList();
       }
-    } catch (e) {
-      _notifications = [];
-      notifyListeners();
+    } catch (_) {
+      error = 'Unable to load notifications. Please retry.';
     }
+    notifyListeners();
   }
 }

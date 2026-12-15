@@ -20,3 +20,13 @@ def update_driver_status(data: DriverStatusUpdate, user: dict = Depends(require_
         raise HTTPException(status_code=404, detail='Driver not found')
     user_ref.update({'online': data.online})
     return {'success': True, 'user_id': data.user_id, 'online': data.online}
+
+
+@router.get("/performance")
+def driver_performance(driver: dict = Depends(require_driver)):
+    return {
+        "Status": "Online" if driver.get("online") else "Offline",
+        "Points": driver.get("points", 0),
+        "Level": driver.get("level", 1),
+        "Logins": driver.get("login_count", 0),
+    }

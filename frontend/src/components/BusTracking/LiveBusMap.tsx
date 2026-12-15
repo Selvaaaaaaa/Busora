@@ -2,7 +2,7 @@ import React, { useEffect, useMemo, useState } from 'react';
 
 import { useTranslation } from 'react-i18next';
 
-import { useBusLocationWebSocket } from '../../lib/useBusLocationWebSocket';
+import { freshestLocation, useBusLocationWebSocket } from '../../lib/useBusLocationWebSocket';
 import { busLocationAPI, busAPI } from '../../lib/api';
 import type { Route, Bus } from '../../types';
 import { API_BASE_URL, WS_BASE_URL } from '../../config';
@@ -51,6 +51,7 @@ const LiveBusMap: React.FC<LiveBusMapProps> = ({
 
   const location = useBusLocationWebSocket(busId, WS_BASE_URL, {
     onError: () => setWsFailed(true),
+    onRecovery: () => setWsFailed(false),
     busNumber:
       bus?.busNumber?.toString().trim() ||
       bus?.number?.toString().trim() ||
@@ -196,7 +197,7 @@ const LiveBusMap: React.FC<LiveBusMapProps> = ({
     };
   }, [TRACKING_DEBUG, busId, wsFailed]);
 
-  const effectiveLoc = location || fallbackLocation || offlineLocation;
+  const effectiveLoc = freshestLocation(location, fallbackLocation, offlineLocation);
 
   useEffect(() => {
     if (!route || !effectiveLoc) {
@@ -281,11 +282,11 @@ const LiveBusMap: React.FC<LiveBusMapProps> = ({
   }, [route?.stops, t]);
 
   const busMarker = useMemo<MapMarker[]>(() => {
-    if (!location || busStatus === 'reached_destination' || busStatus === 'not_started') {
+    if (!effectiveLoc || busStatus === 'reached_destination' || busStatus === 'not_started') {
       return [];
     }
 
-    const coords = { lat: location.latitude, lng: location.longitude };
+    const coords = { lat: effectiveLoc.latitude, lng: effectiveLoc.longitude };
 
     return [{
       id: 'live-bus',
@@ -298,7 +299,7 @@ const LiveBusMap: React.FC<LiveBusMapProps> = ({
         <div style={{ minWidth: 200 }}>
           <div className="font-bold text-[#E2231A] text-lg mb-1">{t('livebusmap.bus', 'Bus')} {displayBusLabel}</div>
           <div className="text-xs text-[#A0A0A0] mb-2">
-            {t('livebusmap.last_update', 'Last update')}: {location?.timestamp ? new Date(location.timestamp).toLocaleTimeString() : offlineLocation?.timestamp ? new Date(offlineLocation.timestamp).toLocaleTimeString() : t('livebusmap.na', 'N/A')}
+            {t('livebusmap.last_update', 'Last update')}: {effectiveLoc.timestamp ? new Date(effectiveLoc.timestamp).toLocaleTimeString() : t('livebusmap.na', 'N/A')}
           </div>
           <div className="mb-2"><b>{t('livebusmap.route', 'Route')}:</b> {route?.route_name || bus?.route || '-'}</div>
           {bus && (
@@ -329,6 +330,7 @@ const LiveBusMap: React.FC<LiveBusMapProps> = ({
     displayBusLabel,
     fallbackFetchAttempted,
     fallbackLocation,
+    effectiveLoc,
     location,
     offlineLocation,
     route?.route_name,
@@ -380,8 +382,8 @@ const LiveBusMap: React.FC<LiveBusMapProps> = ({
     [markers, routeCoords, routePoints]
   );
 
-  const mapCenter = location
-    ? { lat: location.latitude, lng: location.longitude }
+  const mapCenter = effectiveLoc
+    ? { lat: effectiveLoc.latitude, lng: effectiveLoc.longitude }
     : startPoint || DEFAULT_CENTER;
 
 
@@ -395,12 +397,12 @@ const LiveBusMap: React.FC<LiveBusMapProps> = ({
     <div className="h-full w-full" style={{ position: 'relative' }}>
       <MapView
         center={mapCenter}
-        zoom={location ? 13 : 11}
+        zoom={effectiveLoc ? 13 : 11}
         markers={markers}
         polylinePath={routeCoords.length > 0 ? routeCoords : routePoints}
         polylineOptions={polylineOptions}
         fitPoints={fitPoints}
-        focusPosition={followSelectedBus && location ? { lat: location.latitude, lng: location.longitude } : null}
+        focusPosition={followSelectedBus && effectiveLoc ? { lat: effectiveLoc.latitude, lng: effectiveLoc.longitude } : null}
         focusThrottleMs={3000}
         containerStyle={{ height: '100%', width: '100%', borderRadius: 0, boxShadow: 'none' }}
         loadingOverlay={t('livebusmap.loading', 'Loading map...')}

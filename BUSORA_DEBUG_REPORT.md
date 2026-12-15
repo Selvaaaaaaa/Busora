@@ -1,5 +1,36 @@
 # Busora P0 and P1 remediation
 
+## 15 December 2026 · Local fixes after review of f610209
+
+**HOLD for staging and devices.** Local changes on main only. Earlier branch and deployment notes below are historical. No production services, real accounts or signing keys were used. No commit, push or deployment.
+
+- Passenger tracking no longer depends on the admin user directory. Web and passenger sign-in keep the OTP prompt visible. Native passenger renewal cookies use secure storage across restarts. Automatic retries are limited to reads.
+- Driver lookup uses the assigned bus directly. Public buses and all public location variants omit driver identifiers. GPS acknowledges stale fixes as rejected. ETA distinguishes metres per second from kilometres per hour. Passenger selection resets ETA, reconnects sockets and ignores late responses. Web maps keep fleet polling and compare timestamps.
+- Driver controls expose SOS without requiring GPS, show tracking errors, stop locally before reporting offline and retry a failed offline update up to three times while the dashboard remains active. Stationary reporting still depends on OS location delivery. SMS and web next-stop estimates use proximity and can be ambiguous on loops.
+- Account changes enforce password rules, account-bound email codes and session invalidation. Mobile OTP deletion uses the current password plus the emailed code. New addresses are normalized. Web profile saves check server responses and store a resized JPEG for a changed photo. Admin creation, pagination and blocking use the matching API.
+- Anonymous reports hide contact details, reporter ID and image paths from other passengers. User CSV imports only update profile fields on existing IDs. Use Add User for new accounts. Notification lists use authenticated requests, with the web inbox refreshing every 15 seconds. Delay alerts respect opt-outs and skip unchanged statuses. Activity and driver stats use stored data.
+- Staging uses explicit settings and separate output. Backend startup checks the allowlist before loading services. SMTP accepts EMAIL_USERNAME and falls back to the sender for existing deployments. Hosted Storage remains disabled in staging.
+
+| Local check | Result |
+| --- | --- |
+| Backend with fake services | PASS · 30 tests and 28 subtests, 9 warnings. Previously 18 tests and 17 subtests. |
+| Windows cp1252 | PASS · all 30 tests, including the previously failing mail cases |
+| Web | PASS · both TypeScript projects, lint and production build. Non-fatal Zod annotation warnings. |
+| Offline Chrome with mock services | PASS · route selection without admin access and OTP prompt after a challenge. Map children were stubbed. |
+| Flutter | PASS · both analyzers, 8 driver tests, 6 passenger VM tests and 1 passenger Chrome test |
+| Staging | PASS locally · rejected missing origins, built with synthetic URLs, checked API, socket and auth rewrite, scanned output for known live identifiers |
+| Hosted isolation, delivery and end-to-end behavior | BLOCKED · isolated resources and configuration still need confirmation |
+| Physical devices, signed APKs and CI on these changes | NOT TESTED |
+
+Regression coverage is in backend/tests/test_release_blockers.py, backend/tests/test_staging_configuration.py, driver_app/test/session_renewal_test.dart and user_app/test/{session_tracking_test,sign_in_test}.dart. The two React checks used an external local harness.
+
+### Manual checks for the owner
+
+1. Confirm independent resources before testing. Use staging/.env.example and staging/allowlist.example.json as templates. Set ENV=staging and BUSORA_STAGING_ALLOWLIST to the approved JSON in the service environment. Keep secrets out of Git. Confirm the Firebase project is distinct, Redis is dedicated and sandbox mail forwarding is off. No hosting or billing changes were made.
+2. Use npm run build:staging with just the allowlist and no inherited VITE variables. Inspect the new dist-ssr/staging-* directory including vercel.json. The standard frontend rewrite remains live. Set --dart-define=API_BASE_URL=https://STAGING-HOST/api for both apps and omit WS_BASE_URL so it derives from that host.
+3. With synthetic accounts verify email delivery, 2FA, account changes, session revocation, notification preferences and anonymous reports across accounts. Check driver offline status after reconnection, SOS without location, stationary and locked-screen GPS through expiry, and bus switching using the [19 device scenarios](BUSORA_DEVICE_TESTS.md). Check signed releases independently.
+4. Historical mixed-case addresses, imported passwords and old anonymous attachments were not inspected or migrated. Any historical data review requires separate authorization.
+
 ## Phase 5 · Pre-push safeguards
 
 **BLOCKED.** The local `codex/phase-4-verification` branch still points to `4230e6a` with its changes uncommitted. Vercel project metadata does not expose the effective Root Directory or an existing ignore command. The earlier Phase 2 branch produced a Vercel preview. Confirm Vercel will read the checked-in branch exclusion from its configured root or verify an approved dashboard equivalent before a push. The separate approval to commit and push remains pending.

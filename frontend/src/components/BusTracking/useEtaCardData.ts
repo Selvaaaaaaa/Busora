@@ -42,7 +42,7 @@ export function useEtaCardData(bus: any, route: any) {
           const res = await api.post(`${API}/bus-eta`, {
             bus_lat: loc.latitude,
             bus_lon: loc.longitude,
-            speed: loc.speed,
+            speed_mps: loc.speed,
             route_id: route.id || bus.route,
           });
           if (res.data && typeof res.data.eta_minutes !== 'undefined' && res.data.eta_minutes !== null) {
@@ -123,11 +123,13 @@ export function useEtaCardData(bus: any, route: any) {
     } else {
       setBusStatus("en_route");
       if (route.stops && route.stops.length > 0) {
-        let nextStop = "";
-        for (const stop of route.stops) {
-          if (!nextStop) nextStop = formatStopLabel(stop);
-        }
-        setUpcomingStop(nextStop);
+        const stops = route.stops.filter((s: { latitude?: number; longitude?: number }) =>
+          Number.isFinite(s?.latitude) && Number.isFinite(s?.longitude));
+        const distances = stops.map((s: {latitude: number; longitude: number}) =>
+          haversine(loc.latitude, loc.longitude, s.latitude, s.longitude));
+        const nearest = distances.indexOf(Math.min(...distances));
+        const index = distances[nearest] < 100 ? nearest + 1 : nearest;
+        setUpcomingStop(formatStopLabel(stops[index] ?? (stops.length ? route.end_location_name : route.stops[0])));
       } else {
         setUpcomingStop("");
       }

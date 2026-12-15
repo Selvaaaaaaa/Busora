@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:http/http.dart' as http;
 import 'dart:convert';
-import '../config.dart';
+import '../services/session_service.dart';
 
 class PerformanceScreen extends StatefulWidget {
   const PerformanceScreen({super.key});
@@ -22,9 +22,13 @@ class _PerformanceScreenState extends State<PerformanceScreen> {
 
   Future<void> _fetchPerformanceData() async {
     try {
+      final token = await SessionService.getToken();
+      if (token == null) throw StateError('Please sign in again');
       final response = await http.get(
-        Uri.parse(AppConfig.apiUrl('/driver/performance')),
-      );
+        SessionService.authUri('/drivers/performance'),
+        headers: {'Authorization': 'Bearer $token'},
+      ).timeout(const Duration(seconds: 10));
+      if (!mounted) return;
       if (response.statusCode == 200) {
         final data = json.decode(response.body);
         setState(() {
@@ -38,6 +42,7 @@ class _PerformanceScreenState extends State<PerformanceScreen> {
         });
       }
     } catch (e) {
+      if (!mounted) return;
       setState(() {
         _performanceData = {'Error': e.toString()};
         _loading = false;

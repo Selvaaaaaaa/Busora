@@ -2,17 +2,9 @@ import 'package:http/http.dart' as http;
 import 'dart:convert';
 import 'session_service.dart';
 import '../config.dart';
+import 'api_service.dart';
 
 class DriverService {
-  static List<dynamic> _extractList(dynamic decoded) {
-    if (decoded is List) return decoded;
-    if (decoded is Map<String, dynamic>) {
-      final items = decoded['items'];
-      if (items is List) return items;
-    }
-    return const [];
-  }
-
   static Future<List<Map<String, dynamic>>> getActivityLog(
       String userId) async {
     final token = await SessionService.getToken();
@@ -92,22 +84,6 @@ class DriverService {
     }
   }
 
-  static Future<Map<String, dynamic>?> getAssignedBus(String userId) async {
-    final token = await SessionService.getToken();
-    final response = await http.get(
-      Uri.parse(AppConfig.apiUrl('/buses')),
-      headers: {'Authorization': 'Bearer $token'},
-    );
-    if (response.statusCode == 200) {
-      final decoded = json.decode(response.body);
-      final buses = _extractList(decoded);
-      final assigned = buses.firstWhere(
-        (bus) => bus['driverId'] == userId,
-        orElse: () => null,
-      );
-      return assigned;
-    } else {
-      throw Exception('Failed to fetch assigned bus: \\${response.body}');
-    }
-  }
+  static Future<Map<String, dynamic>?> getAssignedBus(String userId) =>
+      ApiService.getAssignedBusForUser(userId);
 }

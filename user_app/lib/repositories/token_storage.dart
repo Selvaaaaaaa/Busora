@@ -26,7 +26,8 @@ class TokenStorage {
       await prefs.remove(_refreshTokenKey);
     } else {
       await _secureStorage.write(key: _accessTokenKey, value: accessToken);
-      await _secureStorage.write(key: _refreshTokenKey, value: refreshToken);
+      // Rotated cookies are persisted separately in secure storage.
+      await _secureStorage.delete(key: _refreshTokenKey);
     }
     final prefs = await _prefs;
     await prefs.setString(_userKey, jsonEncode(user.toJson()));

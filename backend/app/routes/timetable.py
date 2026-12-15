@@ -11,6 +11,8 @@ router = APIRouter()
 async def upload_timetable(file: UploadFile = File(...)):
     if not file.filename.endswith('.pdf'):
         raise HTTPException(status_code=400, detail='Only PDF files are allowed.')
+    if bucket is None:
+        raise HTTPException(503, "Storage is disabled for staging")
     blob = bucket.blob(f"timetables/{file.filename}")
     content = await file.read()
     blob.upload_from_string(content, content_type='application/pdf')
@@ -19,6 +21,8 @@ async def upload_timetable(file: UploadFile = File(...)):
 
 @router.get('/timetable/{filename}')
 def get_timetable(filename: str):
+    if bucket is None:
+        raise HTTPException(503, "Storage is disabled for staging")
     blob = bucket.blob(f"timetables/{filename}")
     if not blob.exists():
         raise HTTPException(status_code=404, detail='Timetable not found.')

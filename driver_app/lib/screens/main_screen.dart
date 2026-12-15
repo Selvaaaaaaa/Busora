@@ -14,6 +14,15 @@ import '../services/battery_service.dart'; // ✅ NEW
 void _logout(BuildContext context) async {
   await SessionService.setDriverOnline(false);
   await DriverBackgroundService.stopTracking();
+  try {
+    final id = await SessionService.getUserId();
+    if (id != null) {
+      await ApiService.updateDriverStatus(userId: id, online: false)
+          .timeout(const Duration(seconds: 3));
+    }
+  } catch (_) {
+    // A failed status request must never prevent local logout.
+  }
   await SessionService.clearSession();
   if (context.mounted) Navigator.pushReplacementNamed(context, '/login');
 }
@@ -28,6 +37,11 @@ class MainScreen extends StatefulWidget {
 
 class _MainScreenState extends State<MainScreen> {
   bool _updating = false;
+  bool _changingStatus = false;
+  bool _loggingOut = false;
+  Timer? _offlineRetry;
+  StreamSubscription<Map<String, dynamic>?>? _trackingStatus;
+  StreamSubscription<Map<String, dynamic>?>? _trackingErrors;
   bool _online = false;
   String? _status;
   String? _currentBusId;
@@ -37,6 +51,21 @@ class _MainScreenState extends State<MainScreen> {
   @override
   void initState() {
     super.initState();
+    _trackingStatus = DriverBackgroundService.status.listen((event) async {
+      final online = await SessionService.isDriverOnline();
+      if (!mounted) return;
+      setState(() {
+        _online = online;
+        _updating = online && event?['running'] == true;
+        if (!_updating) _currentBusId = null;
+        if (_updating && event?['timestamp'] != null) {
+          _status = 'Background sharing is active.';
+        }
+      });
+    });
+    _trackingErrors = DriverBackgroundService.errors.listen((event) {
+      if (mounted) setState(() => _status = event?['message']?.toString());
+    });
     _restoreTrackingState();
     _loadBattery(); // ✅ NEW
     // Refresh battery display every 60 seconds
@@ -71,6 +100,9 @@ class _MainScreenState extends State<MainScreen> {
 
   @override
   void dispose() {
+    _offlineRetry?.cancel();
+    _trackingStatus?.cancel();
+    _trackingErrors?.cancel();
     _batteryTimer?.cancel(); // ✅ NEW
     super.dispose();
   }
@@ -207,7 +239,7 @@ class _MainScreenState extends State<MainScreen> {
       speed: speed,
       timestamp: timestamp,
     );
-    return response.statusCode >= 200 && response.statusCode < 300;
+    return ApiService.locationAccepted(response);
   }
 
   Future<void> _sendLocation() async {
@@ -234,6 +266,7 @@ class _MainScreenState extends State<MainScreen> {
       }
       final assignedBus = await ApiService.getAssignedBusForUser(userId)
           .timeout(const Duration(seconds: 10), onTimeout: () => null);
+      if (!mounted || !_online) return;
       if (assignedBus == null) {
         setState(() {
           _status = 'No bus assigned or request timed out.';
@@ -242,7 +275,7 @@ class _MainScreenState extends State<MainScreen> {
       }
       _currentBusId = assignedBus['id']?.toString();
       final safeSpeed = _safeSpeed(pos.speed);
-      final timestamp = DateTime.now().toUtc().millisecondsSinceEpoch;
+      final timestamp = pos.timestamp.millisecondsSinceEpoch;
       final sentOverHttp = await _syncLocationOverHttp(
         userId: userId,
         latitude: pos.latitude,
@@ -250,6 +283,7 @@ class _MainScreenState extends State<MainScreen> {
         speed: safeSpeed,
         timestamp: timestamp,
       );
+      if (!mounted || !_online) return;
       setState(() {
         _status = sentOverHttp
             ? 'Location sent successfully.'
@@ -290,12 +324,15 @@ class _MainScreenState extends State<MainScreen> {
 
     try {
       final busId = await _resolveAssignedBusId(userId);
+      if (!mounted) return;
       if (busId == null) {
         setState(() {
           _status = 'No bus assigned or request timed out.';
         });
         return;
       }
+      final online = await SessionService.isDriverOnline();
+      if (!mounted || !_online || !online) return;
       final appSettings = context.read<AppSettingsService>();
       await DriverBackgroundService.startTracking(
         userId: userId,
@@ -309,10 +346,12 @@ class _MainScreenState extends State<MainScreen> {
         _status = 'Background sharing started.';
       });
     } on TimeoutException catch (_) {
+      if (!mounted) return;
       setState(() {
         _status = 'Error: Operation timed out. Check your network.';
       });
     } catch (e) {
+      if (!mounted) return;
       setState(() {
         _status = 'Error: $e';
       });
@@ -329,6 +368,27 @@ class _MainScreenState extends State<MainScreen> {
     _currentBusId = null;
   }
 
+  void _retryOffline(String userId, int attempt) {
+    if (!mounted || _loggingOut || _online || attempt >= 3) return;
+    _offlineRetry = Timer(Duration(seconds: 5 << attempt), () async {
+      if (!mounted || _loggingOut || _online || _changingStatus) return;
+      setState(() => _changingStatus = true);
+      var synced = false;
+      try {
+        synced =
+            await ApiService.updateDriverStatus(userId: userId, online: false);
+      } catch (_) {
+        // The device stays offline even while the server is unreachable.
+      }
+      if (!mounted || _loggingOut) return;
+      setState(() {
+        _changingStatus = false;
+        if (synced) _status = 'You are offline.';
+      });
+      if (!synced) _retryOffline(userId, attempt + 1);
+    });
+  }
+
   Future<void> _toggleOnline(bool value) async {
     final userId = widget.userId;
     if (userId == null || userId.isEmpty) {
@@ -337,26 +397,39 @@ class _MainScreenState extends State<MainScreen> {
       });
       return;
     }
+    if (_changingStatus || _loggingOut) return;
+    _offlineRetry?.cancel();
     setState(() {
+      _changingStatus = true;
+      if (!value) _online = false;
       _status = value ? 'Going online...' : 'Going offline...';
     });
-    final success =
-        await ApiService.updateDriverStatus(userId: userId, online: value);
-    final effectiveOnline = value && success;
-    await SessionService.setDriverOnline(effectiveOnline);
-    setState(() {
-      _online = effectiveOnline;
-      _status = _online ? 'You are online.' : 'You are offline.';
-      if (!success) _status = 'Failed to update status.';
-      if (!_online) _updating = false;
-    });
-    if (!_online) {
-      await _stopUpdates();
-      return;
-    }
-
-    if (_online && !_updating) {
-      await _startUpdates();
+    try {
+      if (!value) {
+        await SessionService.setDriverOnline(false);
+        await _stopUpdates();
+      }
+      final success =
+          await ApiService.updateDriverStatus(userId: userId, online: value);
+      if (!mounted || _loggingOut) return;
+      if (!success) throw StateError('Status rejected');
+      if (value) {
+        await SessionService.setDriverOnline(true);
+        if (!mounted || _loggingOut) return;
+        setState(() => _online = true);
+        await _startUpdates();
+      } else {
+        setState(() => _status = 'You are offline.');
+      }
+    } catch (_) {
+      if (mounted) {
+        setState(() => _status = value
+            ? 'Could not go online.'
+            : 'Offline locally. Server update failed.');
+        if (!value) _retryOffline(userId, 0);
+      }
+    } finally {
+      if (mounted) setState(() => _changingStatus = false);
     }
   }
 
@@ -434,7 +507,9 @@ class _MainScreenState extends State<MainScreen> {
                             children: [
                               Switch.adaptive(
                                 value: _online,
-                                onChanged: (val) => _toggleOnline(val),
+                                onChanged: _changingStatus || _loggingOut
+                                    ? null
+                                    : _toggleOnline,
                                 activeTrackColor:
                                     Theme.of(context).colorScheme.primary,
                               ),
@@ -485,6 +560,13 @@ class _MainScreenState extends State<MainScreen> {
                                     size: itemWidth,
                                   ),
                                   _QuickAccessButton(
+                                    icon: Icons.sos,
+                                    label: 'SOS',
+                                    onTap: () =>
+                                        Navigator.pushNamed(context, '/sos'),
+                                    size: itemWidth,
+                                  ),
+                                  _QuickAccessButton(
                                     icon: Icons.report,
                                     label: 'Incident',
                                     onTap: () => Navigator.pushNamed(
@@ -496,6 +578,13 @@ class _MainScreenState extends State<MainScreen> {
                                     label: 'Notifications',
                                     onTap: () => Navigator.pushNamed(
                                         context, '/notifications'),
+                                    size: itemWidth,
+                                  ),
+                                  _QuickAccessButton(
+                                    icon: Icons.bar_chart,
+                                    label: 'Performance',
+                                    onTap: () => Navigator.pushNamed(
+                                        context, '/performance'),
                                     size: itemWidth,
                                   ),
                                   _QuickAccessButton(
@@ -564,7 +653,16 @@ class _MainScreenState extends State<MainScreen> {
                           ElevatedButton.icon(
                             icon: const Icon(Icons.logout),
                             label: const Text('Logout'),
-                            onPressed: () => _logout(context),
+                            onPressed: _loggingOut
+                                ? null
+                                : () {
+                                    _offlineRetry?.cancel();
+                                    setState(() {
+                                      _loggingOut = true;
+                                      _online = false;
+                                    });
+                                    _logout(context);
+                                  },
                             style: ElevatedButton.styleFrom(
                               backgroundColor: Colors.red,
                               foregroundColor: Colors.white,

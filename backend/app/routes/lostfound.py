@@ -97,8 +97,8 @@ def report_lost_found(item: LostFoundCreate, user: dict = Depends(current_user))
     )
     return new_item
 
-@router.get("/lostfound", response_model=List[LostFoundItem], dependencies=[Depends(current_user)])
-def get_lost_found_items():
+@router.get("/lostfound", response_model=List[LostFoundItem])
+def get_lost_found_items(user: dict = Depends(current_user)):
     """
     Retrieve all lost and found items.
     Returns:
@@ -114,6 +114,11 @@ def get_lost_found_items():
             data["status"] = "open"
         if "dateReported" not in data:
             data["dateReported"] = ""
+        contact = ContactInfo(**data.get('contactInfo', {}))
+        if contact.anonymous and user.get('role') != 'admin' and data.get('reporterId') != user['id']:
+            data['reporterId'] = ''
+            data['contactInfo'] = ContactInfo(preferredMethod='none', anonymous=True)
+            data['images'] = []  # Existing download URLs can contain the reporter ID.
         items.append(LostFoundItem(**data))
     # Sort by dateReported desc
     items.sort(key=lambda x: x.dateReported or "", reverse=True)

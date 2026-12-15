@@ -9,6 +9,10 @@ from fastapi.responses import JSONResponse
 from starlette.status import HTTP_500_INTERNAL_SERVER_ERROR
 from fastapi.middleware.cors import CORSMiddleware
 
+if os.getenv("ENV") == "staging" or "BUSORA_STAGING_ALLOWLIST" in os.environ:
+    from app.staging import validate
+    validate(os.environ)
+
 from app.rate_limit import limiter, _rate_limit_exceeded_handler, RateLimitExceeded
 
 from app.middleware import HTTPSRedirectMiddleware
@@ -119,7 +123,7 @@ if "*" in allowed_origins:
     raise RuntimeError("ALLOWED_ORIGINS must list explicit origins for credentialed requests")
 allow_origin_regex = os.getenv(
     "ALLOWED_ORIGIN_REGEX",
-    r"https?://(localhost|127\.0\.0\.1)(:\d+)?$" if os.getenv("ENV", "development") != "production" else None,
+    r"https?://(localhost|127\.0\.0\.1)(:\d+)?$" if os.getenv("ENV", "development") not in ("production", "staging") else None,
 )
 origins = allowed_origins or [
     "http://localhost:5173",
@@ -142,7 +146,7 @@ app.add_middleware(
 # ---------------------------------------------------------------------
 # HTTPS redirect (prod only)
 # ---------------------------------------------------------------------
-if os.getenv("ENV", "development") == "production":
+if os.getenv("ENV", "development") in ("production", "staging"):
     app.add_middleware(HTTPSRedirectMiddleware)
 
 # ---------------------------------------------------------------------

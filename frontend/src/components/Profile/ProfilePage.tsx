@@ -1,8 +1,5 @@
 import React, { useState, useEffect, useRef } from 'react';
-import { auth } from '../../lib/firebase';
-import {
-    updateProfile,
-} from 'firebase/auth';
+import api from '../../lib/api';
 import { useTranslation } from 'react-i18next';
 import { useAuth } from '../../contexts/AuthContext';
 import { useNavigate } from 'react-router-dom';
@@ -10,17 +7,6 @@ import toast from 'react-hot-toast';
 import { userSettingsAPI } from '../../lib/api';
 
 const API = import.meta.env.VITE_API_BASE_URL;
-
-// ✅ FIX 1: Safe token getter — Firebase first, localStorage fallback
-const getToken = async (): Promise<string> => {
-    try {
-        const t = await auth.currentUser?.getIdToken(true);
-        if (t) return t;
-    } catch (_err) {
-        void _err;
-    }
-    return localStorage.getItem('token') || '';
-};
 
 // ✅ FIX 2: Safe initial getter
 const getInitial = (name: string): string => {
@@ -46,7 +32,7 @@ const Icons = {
 };
 
 const ProfilePage: React.FC = () => {
-    const { user, logout } = useAuth();
+    const { user, logout, updateUser } = useAuth();
     const navigate = useNavigate();
     const { t } = useTranslation();
 
@@ -85,44 +71,17 @@ const ProfilePage: React.FC = () => {
         const loadProfile = async () => {
             try {
                 setLoading(true);
-                const u = user as any;
-
-                // Extract from Firebase auth + user object
-                setProfileData(prev => ({
-                    ...prev,
-                    name: auth.currentUser?.displayName || u?.displayName || u?.name || '',
-                    email: auth.currentUser?.email || u?.email || '',
-                    phone: auth.currentUser?.phoneNumber || u?.phone || u?.phoneNumber || '',
-                    photoURL: auth.currentUser?.photoURL || u?.photoURL || '',
-                    role: u?.role || 'user',
-                }));
-
-                const token = await getToken();
-                if (!token) return;
-
-                const res = await fetch(`${API}/api/users/profile`, {
-                    headers: { 'Authorization': `Bearer ${token}` },
+                if (!user?.id) return;
+                const { data } = await api.get(API + '/users/' + user.id + '/profile');
+                setProfileData({
+                    name: [data.firstName, data.lastName].filter(Boolean).join(' '),
+                    email: data.email || '', phone: data.phone || '', photoURL: data.photoUrl || '',
+                    address: data.address || '', city: data.city || '', state: data.state || '',
+                    zip: data.zip || '', dob: data.dob || '', gender: data.gender || '', role: data.role || 'user',
                 });
-
-                if (res.ok) {
-                    const data = await res.json();
-                    setProfileData(prev => ({
-                        ...prev,
-                        name: data.name || data.display_name || prev.name,
-                        email: data.email || prev.email,
-                        phone: data.phone || data.phone_number || prev.phone,
-                        photoURL: data.photoURL || data.photo_url || prev.photoURL,
-                        address: data.address || '',
-                        city: data.city || '',
-                        state: data.state || '',
-                        zip: data.zip || data.zipcode || '',
-                        dob: data.dob || data.date_of_birth || '',
-                        gender: data.gender || '',
-                        role: data.role || prev.role,
-                    }));
-                }
             } catch (err) {
                 console.error('Load profile error:', err);
+                toast.error('Could not load your profile.');
             } finally {
                 setLoading(false);
             }
@@ -149,7 +108,6 @@ const ProfilePage: React.FC = () => {
         setSaveSuccess('');
     };
 
-    // ✅ FIX: Save — PATCH with PUT fallback + always update local state
     const handleSaveProfile = async () => {
         if (!editData.name.trim()) {
             setSaveError('Name cannot be empty');
@@ -160,48 +118,16 @@ const ProfilePage: React.FC = () => {
             setSaveError('');
             setSaveSuccess('');
 
-            const token = await getToken();
-
-            if (auth.currentUser) {
-                await updateProfile(auth.currentUser, {
-                    displayName: editData.name.trim(),
-                });
-            }
-
-            const body = JSON.stringify({
-                name: editData.name.trim(),
-                phone: editData.phone,
-                address: editData.address,
-                city: editData.city,
-                state: editData.state,
-                zip: editData.zip,
-                dob: editData.dob,
-                gender: editData.gender,
-            });
-            const headers = {
-                'Content-Type': 'application/json',
-                'Authorization': `Bearer ${token}`,
-            };
-
-            let res = await fetch(`${API}/api/users/profile`, { method: 'PATCH', headers, body });
-            if (res.status === 405) {
-                res = await fetch(`${API}/api/users/profile`, { method: 'PUT', headers, body });
-            }
-            if (!res.ok) console.warn('API update status:', res.status);
-
-            // ✅ Always update local — don't block on API failure
+            if (!user?.id) throw new Error('Sign in again');
+            const { name, ...details } = editData;
+            const [firstName, ...rest] = name.trim().split(/\s+/);
+            const fields = { ...details, firstName, lastName: rest.join(' ') };
+            await api.patch(API + '/users/' + user.id + '/profile', fields);
             setProfileData(prev => ({ ...prev, ...editData }));
             setIsEditing(false);
-            setSaveSuccess('Profile updated successfully');
-            toast.success('Profile updated successfully');
-            setTimeout(() => setSaveSuccess(''), 3000);
-
-        } catch (_err: any) {
-            // ✅ Update locally even on network error
-            setProfileData(prev => ({ ...prev, ...editData }));
-            setIsEditing(false);
-            setSaveSuccess('Profile saved locally');
-            toast.success('Profile saved');
+            updateUser(fields);
+        } catch {
+            setSaveError('Could not save your profile. Please retry.');
         } finally {
             setSaving(false);
         }
@@ -228,7 +154,8 @@ const ProfilePage: React.FC = () => {
 
             await userSettingsAPI.resetPassword(userId, passwords.current, passwords.new);
 
-            setPwSuccess('Password changed successfully');
+            logout();
+            navigate('/login');
             toast.success('Password changed successfully');
             setPasswords({ current: '', new: '', confirm: '' });
             setTimeout(() => setPwSuccess(''), 4000);
@@ -263,36 +190,20 @@ const ProfilePage: React.FC = () => {
             setPhotoUploading(true);
             setPhotoError('');
 
-            // ✅ Show preview immediately
-            const reader = new FileReader();
-            reader.onloadend = () => {
-                setProfileData(prev => ({ ...prev, photoURL: reader.result as string }));
-            };
-            reader.readAsDataURL(file);
-
-            const token = await getToken();
-            const formData = new FormData();
-            formData.append('file', file);
-
-            const res = await fetch(`${API}/api/users/profile/photo`, {
-                method: 'POST',
-                headers: { 'Authorization': `Bearer ${token}` },
-                body: formData,
-            });
-
-            if (res.ok) {
-                const data = await res.json();
-                const newURL = data.photoURL || data.url || data.photo_url;
-                if (newURL) {
-                    if (auth.currentUser) await updateProfile(auth.currentUser, { photoURL: newURL });
-                    setProfileData(prev => ({ ...prev, photoURL: newURL }));
-                }
-                toast.success('Photo updated successfully');
-            } else {
-                toast.success('Photo updated locally');
-            }
-        } catch (_err: any) {
-            toast.success('Photo updated locally');
+            if (!user?.id) throw new Error('Sign in again');
+            const image = await createImageBitmap(file);
+            const canvas = document.createElement('canvas');
+            const scale = Math.min(1, 384 / Math.max(image.width, image.height));
+            canvas.width = Math.max(1, Math.round(image.width * scale));
+            canvas.height = Math.max(1, Math.round(image.height * scale));
+            canvas.getContext('2d')!.drawImage(image, 0, 0, canvas.width, canvas.height);
+            image.close();
+            const photoUrl = canvas.toDataURL('image/jpeg', 0.82);
+            await userSettingsAPI.updateProfilePhoto(user.id, photoUrl);
+            setProfileData(prev => ({ ...prev, photoURL: photoUrl }));
+            updateUser({ photoUrl });
+        } catch {
+            setPhotoError('Could not save your photo.');
         } finally {
             setPhotoUploading(false);
             if (fileInputRef.current) fileInputRef.current.value = '';

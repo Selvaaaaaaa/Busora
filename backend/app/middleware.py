@@ -5,7 +5,7 @@ from starlette.middleware.base import BaseHTTPMiddleware
 
 class HTTPSRedirectMiddleware(BaseHTTPMiddleware):
     async def dispatch(self, request: Request, call_next):
-        if os.getenv("ENV", "development") == "production" and request.url.scheme != "https":
+        if os.getenv("ENV", "development") in ("production", "staging") and request.url.scheme != "https":
             url = request.url.replace(scheme="https")
             return RedirectResponse(url)
         return await call_next(request)

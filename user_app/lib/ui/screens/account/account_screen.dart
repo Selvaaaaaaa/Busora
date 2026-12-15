@@ -28,7 +28,7 @@ class _AccountScreenState extends ConsumerState<AccountScreen> {
   final _newPasswordController = TextEditingController();
   final _deletePasswordController = TextEditingController();
   final _deleteEmailOtpController = TextEditingController();
-  final _deleteTwofaOtpController = TextEditingController();
+  final _emailChangeCodeController = TextEditingController();
 
   bool _profileInitialized = false;
   bool _notificationsEnabled = true;
@@ -58,7 +58,7 @@ class _AccountScreenState extends ConsumerState<AccountScreen> {
     _newPasswordController.dispose();
     _deletePasswordController.dispose();
     _deleteEmailOtpController.dispose();
-    _deleteTwofaOtpController.dispose();
+    _emailChangeCodeController.dispose();
     super.dispose();
   }
 
@@ -116,6 +116,7 @@ class _AccountScreenState extends ConsumerState<AccountScreen> {
       return;
     }
 
+    final changingEmail = _emailController.text.trim() != user.email;
     final updatedUser = await ref
         .read(accountControllerProvider)
         .saveProfile(
@@ -123,9 +124,17 @@ class _AccountScreenState extends ConsumerState<AccountScreen> {
           firstName: _firstNameController.text.trim(),
           lastName: _lastNameController.text.trim(),
           email: _emailController.text.trim(),
+          emailOtp: changingEmail
+              ? _emailChangeCodeController.text.trim()
+              : null,
           language: _language,
         );
 
+    if (!mounted) return;
+    if (updatedUser != null && changingEmail) {
+      await auth.logout();
+      return;
+    }
     if (updatedUser != null) {
       ref.read(authControllerProvider).setUser(updatedUser);
       setState(() {
@@ -169,6 +178,11 @@ class _AccountScreenState extends ConsumerState<AccountScreen> {
     final applied = await ref
         .read(accountControllerProvider)
         .toggle2FA(userId: user.id, enabled: enabled);
+    if (!mounted || ref.read(accountControllerProvider).error != null) return;
+    if (applied) {
+      await ref.read(authControllerProvider).logout();
+      return;
+    }
     setState(() {
       _twoFactorEnabled = applied;
     });
@@ -228,6 +242,7 @@ class _AccountScreenState extends ConsumerState<AccountScreen> {
     if (ref.read(accountControllerProvider).error == null) {
       _currentPasswordController.clear();
       _newPasswordController.clear();
+      await ref.read(authControllerProvider).logout();
     }
   }
 
@@ -263,7 +278,7 @@ class _AccountScreenState extends ConsumerState<AccountScreen> {
         .deleteAccount(
           userId: user.id,
           emailOtp: _deleteEmailOtpController.text.trim(),
-          twofaOtp: _deleteTwofaOtpController.text.trim(),
+          currentPassword: _deletePasswordController.text,
         );
     if (!mounted) {
       return;
@@ -313,12 +328,42 @@ class _AccountScreenState extends ConsumerState<AccountScreen> {
                 const SizedBox(height: 12),
                 TextFormField(
                   controller: _emailController,
+                  onChanged: (_) =>
+                      setState(() => _emailChangeCodeController.clear()),
                   decoration: const InputDecoration(labelText: 'Email'),
                   validator: (value) => (value == null || value.trim().isEmpty)
                       ? 'Email is required'
                       : null,
                 ),
                 const SizedBox(height: 12),
+                if (_emailController.text.trim() !=
+                    ref.read(authControllerProvider).user?.email) ...[
+                  OutlinedButton(
+                    onPressed: account.performingAction
+                        ? null
+                        : () {
+                            final user = ref.read(authControllerProvider).user;
+                            if (user != null) {
+                              ref
+                                  .read(accountControllerProvider)
+                                  .sendEmailChangeCode(
+                                    user.id,
+                                    _emailController.text.trim(),
+                                  );
+                            }
+                          },
+                    child: const Text('Verify new email'),
+                  ),
+                  TextFormField(
+                    controller: _emailChangeCodeController,
+                    decoration: const InputDecoration(
+                      labelText: 'New email code',
+                    ),
+                    validator: (value) => value?.trim().length == 6
+                        ? null
+                        : 'Enter the six-digit code',
+                  ),
+                ],
                 DropdownButtonFormField<String>(
                   initialValue: _language,
                   decoration: const InputDecoration(labelText: 'Language'),
@@ -619,16 +664,14 @@ class _AccountScreenState extends ConsumerState<AccountScreen> {
                 decoration: const InputDecoration(labelText: 'Email OTP'),
               ),
               const SizedBox(height: 12),
-              TextFormField(
-                controller: _deleteTwofaOtpController,
-                decoration: const InputDecoration(labelText: '2FA OTP'),
+              const Text(
+                'Enter your current password above and the email code to confirm.',
               ),
-              const SizedBox(height: 12),
               Align(
                 alignment: Alignment.centerRight,
                 child: FilledButton(
                   onPressed: account.performingAction ? null : _deleteWithOtp,
-                  child: const Text('Delete account with OTPs'),
+                  child: const Text('Delete with password and code'),
                 ),
               ),
             ],

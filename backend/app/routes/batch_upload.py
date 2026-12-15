@@ -31,7 +31,18 @@ async def batch_upload(data_type: str, body: BatchUploadRequest):
     if data_type == "buses":
         ref = firestore_db.collection('buses')
     elif data_type == "users":
+        allowed = {'id', 'firstName', 'lastName', 'first_name', 'last_name', 'phone', 'city', 'address', 'state', 'zip'}
+        if any(not row.get('id') or not set(row) <= allowed for row in data):
+            raise HTTPException(400, "User imports require existing IDs and profile fields only. Use Add User for enrollment.")
         ref = firestore_db.collection('users')
+        batch = firestore_db.batch()
+        for row in data:
+            fields = {k: v for k, v in row.items() if k != 'id'}
+            if not fields or any(not isinstance(v, str) for v in fields.values()):
+                raise HTTPException(400, "Expected text profile fields")
+            batch.update(ref.document(str(row['id'])), fields)
+        batch.commit()
+        return {"success": True, "count": len(data)}
     elif data_type == "routes":
         ref = firestore_db.collection('routes')
     elif data_type == "lostfound":

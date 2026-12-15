@@ -9,6 +9,7 @@ export interface BusLocation {
 
 interface UseBusLocationWebSocketOptions {
   onError?: () => void;
+  onRecovery?: () => void;
   busNumber?: string;
 }
 
@@ -18,7 +19,7 @@ export function useBusLocationWebSocket(
   options?: UseBusLocationWebSocketOptions
 ): BusLocation | null {
   const TRACKING_DEBUG = import.meta.env.VITE_TRACKING_DEBUG === 'true';
-  const [location, setLocation] = useState<BusLocation | null>(null);
+  const [location, setLocation] = useState<(BusLocation & { busId: string }) | null>(null);
   const wsRef = useRef<WebSocket | null>(null);
   const reconnectTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const errorCalled = useRef(false);
@@ -100,11 +101,15 @@ export function useBusLocationWebSocket(
       };
 
       socket.onmessage = (event) => {
+        if (disposed || wsRef.current !== socket) return;
         try {
           const data = JSON.parse(event.data);
           if (typeof data.latitude === 'number' && typeof data.longitude === 'number') {
             receivedMessage.current = true;
+            if (errorCalled.current) options?.onRecovery?.();
+            errorCalled.current = false;
             setLocation({
+              busId: normalizedBusId,
               latitude: data.latitude,
               longitude: data.longitude,
               speed: data.speed,
@@ -117,6 +122,7 @@ export function useBusLocationWebSocket(
       };
 
       socket.onerror = () => {
+        if (disposed) return;
         if (TRACKING_DEBUG) {
           console.debug('[useBusLocationWebSocket] error:', {
             busId: normalizedBusId,
@@ -146,17 +152,10 @@ export function useBusLocationWebSocket(
           });
         }
 
-        // Only fire onError if we never received a valid location message
-        if (!errorCalled.current && options?.onError && !receivedMessage.current) {
+        if (disposed) return;
+        if (!errorCalled.current && options?.onError) {
           errorCalled.current = true;
           options.onError();
-        }
-
-        if (disposed) return;
-
-        // Do not reconnect immediately; backoff even for policy-close (1008).
-        if (event.code === 1000) {
-          return;
         }
 
         const delayMs = event.code === 1008
@@ -192,7 +191,18 @@ export function useBusLocationWebSocket(
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [TRACKING_DEBUG, busId, wsUrlBase, options?.busNumber]);
 
-  return location;
+  return location?.busId === busId ? location : null;
+}
+
+export function freshestLocation(...values: (BusLocation | null)[]): BusLocation | null {
+  function time(value: BusLocation) {
+    const raw = value.timestamp;
+    const n = Number(raw);
+    if (Number.isFinite(n)) return n < 1e11 ? n * 1000 : n;
+    return Date.parse(String(raw)) || 0;
+  }
+  return values.reduce<BusLocation | null>((best, value) =>
+    value && (!best || time(value) > time(best)) ? value : best, null);
 }
 
 /**
@@ -215,25 +225,19 @@ export function useMultiBusLocationWebSocket(
   }, []);
 
   useEffect(() => {
-    const currentIds = new Set(busIds);
-    const activeIds = new Set(Object.keys(wsRefs.current));
-
-    // Close WebSocket for buses no longer in the list
-    for (const id of activeIds) {
-      if (!currentIds.has(id)) {
-        wsRefs.current[id]?.close();
-        delete wsRefs.current[id];
-      }
-    }
-
-    // Open WebSocket for new buses
-    for (const busId of busIds) {
-      if (!busId || wsRefs.current[busId]) continue;
-      // wsUrlBase is already ws(s):// — do NOT double-replace
-      const url = `${wsUrlBase.replace(/\/$/, '')}/ws/bus-location/${busId}`;
+    let disposed = false;
+    const timers = new Map<string, ReturnType<typeof setTimeout>>();
+    const connect = (busId: string, attempt = 0) => {
+      if (disposed || !busId || !wsUrlBase || wsRefs.current[busId]) return;
+      const url = wsUrlBase.replace(/\/$/, '') + '/ws/bus-location/' + encodeURIComponent(busId);
+      const retry = () => {
+        if (!disposed) timers.set(busId, setTimeout(() => connect(busId, attempt + 1), Math.min(15000, 500 * 2 ** attempt)));
+      };
       try {
         const ws = new WebSocket(url);
         ws.onmessage = (event) => {
+          if (disposed) return;
+          attempt = 0;
           try {
             const data = JSON.parse(event.data);
             if (typeof data.latitude === 'number' && typeof data.longitude === 'number') {
@@ -248,13 +252,18 @@ export function useMultiBusLocationWebSocket(
         };
         ws.onerror = () => { /* handled by fallback logic in BusMap */ };
         ws.onclose = () => {
+          if (disposed || wsRefs.current[busId] !== ws) return;
           delete wsRefs.current[busId];
+          retry();
         };
         wsRefs.current[busId] = ws;
-      } catch { /* ignored */ }
-    }
+      } catch { retry(); }
+    };
+    for (const id of new Set(busIds)) connect(id);
 
     return () => {
+      disposed = true;
+      timers.forEach(timer => clearTimeout(timer));
       for (const ws of Object.values(wsRefs.current)) {
         ws?.close();
       }

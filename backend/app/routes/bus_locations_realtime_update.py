@@ -57,9 +57,10 @@ async def update_bus_location(data: LocationUpdateRequest, driver: dict = Depend
 
     require_bus_assignment(canonical_bus_id, driver)
     loc_data = {"latitude": data.latitude, "longitude": data.longitude, "speed": data.speed, "driver_id": driver["id"]}
-    if await run_in_threadpool(store_location, canonical_bus_id, loc_data, data.timestamp):
+    accepted = await run_in_threadpool(store_location, canonical_bus_id, loc_data, data.timestamp)
+    if accepted:
         await manager.broadcast(canonical_bus_id, {key: value for key, value in loc_data.items() if key != "driver_id"})
-    return {"success": True, "bus_id": canonical_bus_id, "location": loc_data}
+    return {"success": accepted, "accepted": accepted, "bus_id": canonical_bus_id, "location": loc_data}
 
 
 @router.post("/bus-location")
@@ -84,9 +85,10 @@ async def upsert_bus_location(data: BusLocationsUpsertRequest, driver: dict = De
 
     require_bus_assignment(canonical_bus_id, driver)
     loc_data = {"latitude": data.latitude, "longitude": data.longitude, "speed": data.speed}
-    if await run_in_threadpool(store_location, canonical_bus_id, loc_data, data.timestamp):
+    accepted = await run_in_threadpool(store_location, canonical_bus_id, loc_data, data.timestamp)
+    if accepted:
         await manager.broadcast(canonical_bus_id, loc_data)
-    return {"success": True, "bus_id": canonical_bus_id, "location": loc_data}
+    return {"success": accepted, "accepted": accepted, "bus_id": canonical_bus_id, "location": loc_data}
 
 
 @router.get("/bus-locations")
@@ -102,7 +104,6 @@ def get_bus_locations(limit: int = Query(default=100, ge=1, le=500), offset: int
                 "longitude": loc.get('longitude'),
                 "speed": loc.get('speed'),
                 "timestamp": loc.get('timestamp'),
-                "driver_id": loc.get('driver_id'),
                 "id": bus_id,
             }
         )
@@ -121,6 +122,5 @@ def get_bus_location(bus_id: str):
         "longitude": location.get('longitude'),
         "speed": location.get('speed'),
         "timestamp": location.get('timestamp'),
-        "driver_id": location.get('driver_id'),
         "id": bus_id,
     }

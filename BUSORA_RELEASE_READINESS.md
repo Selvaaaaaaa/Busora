@@ -2,7 +2,11 @@
 
 **NOT READY.** Local application regressions PASS. Android builds and controlled hosted integration are BLOCKED. Physical acceptance is NOT TESTED. No release, live sign-in or production database activity was performed. See [test evidence](BUSORA_DEBUG_REPORT.md) and [device checklist](BUSORA_DEVICE_TESTS.md).
 
-## Verification branch and CI
+## Local follow-up on main at f610209
+
+**HOLD.** The [latest local checks and owner checklist](BUSORA_DEBUG_REPORT.md) cover the working tree after the review. The remote results for earlier commits do not verify these changes. Confirm isolated accounts and endpoints before hosted testing. Physical GPS, SOS, real email delivery, Android signatures and fresh CI remain outstanding. No deployment is authorized by this report.
+
+## Historical verification branch and CI
 
 Local branch `codex/phase-4-verification` starts at `4230e6a`, an ancestor of local main `dfcd47a`. The newer main README remains on main. The working driver wrapper already uses the same Gradle 9.7.1 distribution as main, with a different generated timestamp. Keep that pre-existing local change out of this commit. No new commit exists yet.
 

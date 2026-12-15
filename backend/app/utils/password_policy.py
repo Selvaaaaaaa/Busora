@@ -13,6 +13,8 @@ def validate_password(password: str):
     Args:
         password (str): Password to validate.
     """
+    if len(password.encode("utf-8")) > 72:
+        raise HTTPException(400, "Password must be at most 72 bytes")
     if len(password) < 8:
         raise HTTPException(status_code=400, detail="Password must be at least 8 characters.")
     if not re.search(r"[A-Z]", password):

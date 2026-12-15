@@ -40,6 +40,7 @@ class AccountRepository {
     required String firstName,
     required String lastName,
     required String email,
+    String? emailOtp,
     required String language,
   }) async {
     await client.patch<Map<String, dynamic>>(
@@ -48,13 +49,25 @@ class AccountRepository {
         'firstName': firstName,
         'lastName': lastName,
         'email': email,
+        'emailOtp': ?emailOtp,
         'language': language,
       },
     );
+    if (emailOtp != null) {
+      return User.fromJson({
+        'id': userId,
+        'email': email,
+        'firstName': firstName,
+        'lastName': lastName,
+      });
+    }
     final user = await loadProfile(userId);
     await storage.writeUser(user);
     return user;
   }
+
+  Future<void> sendEmailChangeCode(String id, String email) =>
+      client.post<void>('/users/$id/email/send-otp', data: {'email': email});
 
   Future<void> resetPassword({
     required String userId,
@@ -121,11 +134,14 @@ class AccountRepository {
   Future<void> deleteAccount({
     required String userId,
     required String emailOtp,
-    required String twofaOtp,
+    required String currentPassword,
   }) {
     return client.post<void>(
       '/users/$userId/delete-account',
-      data: <String, dynamic>{'emailOtp': emailOtp, 'twofaOtp': twofaOtp},
+      data: <String, dynamic>{
+        'emailOtp': emailOtp,
+        'currentPassword': currentPassword,
+      },
     );
   }
 

@@ -1,5 +1,5 @@
 from fastapi import Depends
-from app.utils.permissions import require_admin
+from app.utils.permissions import require_admin, require_driver
 from fastapi import Body
 from fastapi import APIRouter, HTTPException, Query
 from app.firebase import firestore_db
@@ -30,6 +30,37 @@ def _invalidate_buses_cache() -> None:
     _buses_cache["expires_at"] = 0.0
     _buses_cache["key"] = None
 
+PUBLIC_BUS_FIELDS = {
+    "id", "number", "busNumber", "route", "routeIds", "routeName", "status",
+    "capacity", "currentOccupancy", "totalTrips", "utilization", "speed", "lastUpdated",
+    "type", "model", "amenities", "busId"
+}
+
+
+def public_bus(data):
+    return {key: value for key, value in data.items() if key in PUBLIC_BUS_FIELDS}
+
+
+@router.get("/drivers/assigned-bus")
+def assigned_bus(driver: dict = Depends(require_driver)):
+    for field in ("driverId", "driver_id"):
+        docs = firestore_db.collection("buses").where(field, "==", driver["id"]).stream()
+        for doc in docs:
+            bus = doc.to_dict()
+            if (bus.get("driverId") or bus.get("driver_id")) == driver["id"]:
+                return public_bus(bus) | {"id": doc.id}
+    raise HTTPException(404, "No assigned bus")
+
+
+@router.get("/admin/buses", dependencies=[Depends(require_admin)])
+def admin_buses():
+    result = []
+    for doc in firestore_db.collection("buses").stream():
+        bus = doc.to_dict()
+        result.append(public_bus(bus) | {"id": doc.id, "driverId": bus.get("driverId") or bus.get("driver_id")})
+    return result
+
+
 @router.get("/buses/{bus_id}")
 def get_bus_by_id(bus_id: str):
     """
@@ -45,7 +76,7 @@ def get_bus_by_id(bus_id: str):
         raise HTTPException(status_code=404, detail="Bus not found")
     bus = doc.to_dict()
     bus['id'] = doc.id
-    return bus
+    return public_bus(bus)
 
 @router.get("/buses")
 def get_buses(
@@ -89,7 +120,7 @@ def get_buses(
     for doc in buses_docs[:limit]:
         d = doc.to_dict()
         d['id'] = doc.id
-        buses.append(d)
+        buses.append(public_bus(d))
 
     has_more = len(buses_docs) > limit
     next_cursor = buses[-1]['id'] if has_more and buses else None
@@ -164,12 +195,13 @@ def update_bus(bus_id: str, bus: dict):
         dict: Updated bus data.
     """
     doc_ref = firestore_db.collection('buses').document(bus_id)
-    if not doc_ref.get().exists:
+    previous = doc_ref.get()
+    if not previous.exists:
         raise HTTPException(status_code=404, detail="Bus not found")
     doc_ref.update(bus)
     _invalidate_buses_cache()
     # Notify admin if bus status is changed
-    if 'status' in bus:
+    if 'status' in bus and bus['status'] != previous.to_dict().get('status'):
         push_notification(
             title="Bus Status Updated",
             message=f"Bus {bus_id} status changed to {bus['status']}.",
@@ -241,17 +273,5 @@ def assign_routes(bus_id: str, route_ids: List[str] = Body(..., embed=True)):
 
 @router.post("/buses/{bus_id}/change-status", dependencies=[Depends(require_admin)])
 def change_status(bus_id: str, status: str):
-    """
-    Change the status of a bus (e.g., active, delayed, cancelled).
-    Args:
-        bus_id (str): Bus ID.
-        status (str): New status.
-    Returns:
-        dict: Success status.
-    """
-    doc_ref = firestore_db.collection('buses').document(bus_id)
-    if not doc_ref.get().exists:
-        raise HTTPException(status_code=404, detail="Bus not found")
-    doc_ref.update({"status": status})
-    _invalidate_buses_cache()
+    update_bus(bus_id, {"status": status})
     return {"success": True}

@@ -1,7 +1,7 @@
 class AppConfig {
   static const String _rawApiBaseUrl = String.fromEnvironment(
     'API_BASE_URL',
-    defaultValue: 'https://bustracking-oxby.onrender.com/api',
+    defaultValue: '',
   );
 
   static String get apiBaseUrl => _normalizeApiBaseUrl(_rawApiBaseUrl);
@@ -15,6 +15,9 @@ class AppConfig {
 
   static String _normalizeApiBaseUrl(String url) {
     var trimmed = url.trim();
+    if (trimmed.isEmpty) {
+      throw StateError('Configure API_BASE_URL before signing in.');
+    }
     while (trimmed.endsWith('/')) {
       trimmed = trimmed.substring(0, trimmed.length - 1);
     }
@@ -23,5 +26,4 @@ class AppConfig {
     }
     return trimmed;
   }
-
 }

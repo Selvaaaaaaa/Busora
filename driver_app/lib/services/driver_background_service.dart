@@ -86,6 +86,11 @@ class DriverBackgroundService {
     return granted ?? true;
   }
 
+  static Stream<Map<String, dynamic>?> get status =>
+      _service.on('trackingStatus');
+  static Stream<Map<String, dynamic>?> get errors =>
+      _service.on('trackingError');
+
   static Future<bool> isRunning() => _service.isRunning();
 
   static Future<void> restoreTrackingIfEnabled() async {
@@ -247,6 +252,12 @@ class DriverBackgroundService {
         );
 
         if (generation != run) return;
+        if (response.statusCode >= 200 &&
+            response.statusCode < 300 &&
+            !ApiService.locationAccepted(response)) {
+          await updateForegroundNotification('Waiting for a newer GPS fix.');
+          return;
+        }
         if (response.statusCode >= 200 && response.statusCode < 300) {
           final lastUpdate =
               _formatClockTime(DateTime.fromMillisecondsSinceEpoch(
@@ -265,6 +276,15 @@ class DriverBackgroundService {
           return;
         }
 
+        if (response.statusCode == 403 || response.statusCode == 404) {
+          await SessionService.setDriverOnline(false);
+          await SessionService.clearBackgroundTrackingConfig();
+          service.invoke('trackingError', {
+            'message': 'Bus assignment unavailable. Recheck your assignment.'
+          });
+          await stopTrackingLoop(stopService: true, showInactiveMessage: false);
+          return;
+        }
         if (response.statusCode == 401) {
           await updateForegroundNotification(
               'Session expired. Reopen the app to sign in again.');
@@ -308,7 +328,8 @@ class DriverBackgroundService {
 
       positionSubscription = LocationService.getLocationStream(
         intervalSeconds: intervalSeconds,
-        distanceFilterMeters: LocationService.defaultDistanceFilterMeters,
+        // Stationary buses still need fresh fixes to stay visible.
+        distanceFilterMeters: 0,
         allowBackgroundUpdates: true,
       ).listen(
         (position) {

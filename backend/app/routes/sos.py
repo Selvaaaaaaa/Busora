@@ -28,7 +28,8 @@ async def send_sos(sos: SOSRequest, user: dict = Depends(current_user)):
     # Save to Firestore
     check_owner(user, sos.user_id)
     doc_ref = firestore_db.collection('sos_reports').document()
-    data = sos.dict()
+    data = sos.model_dump()
+    data["reporter_role"] = user.get("role") or "user"
     if not data.get('timestamp'):
         data['timestamp'] = datetime.utcnow()
     doc_ref.set(data)
@@ -71,6 +72,7 @@ async def report_incident(
     check_owner(user, user_id)
     data = {
         "user_id": user_id,
+        "reporter_role": user.get("role") or "user",
         "type": type,
         "description": description,
         "latitude": latitude,
