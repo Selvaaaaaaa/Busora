@@ -1,0 +1,48 @@
+name: Publish images to Docker Hub
+
+on:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: docker-hub-main
+  cancel-in-progress: false
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    env:
+      DOCKERHUB_USERNAME: ${{ secrets.DOCKERHUB_USERNAME }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Build backend and frontend
+        env:
+          FRONTEND_ENV: ${{ secrets.FRONTEND_ENV }}
+        run: |
+          : "${DOCKERHUB_USERNAME:?Set the DOCKERHUB_USERNAME repository secret}"
+          : "${FRONTEND_ENV:?Set the FRONTEND_ENV repository secret}"
+          docker build --target backend \
+            --tag "$DOCKERHUB_USERNAME/busora-api:$GITHUB_SHA" .
+          docker build --target frontend \
+            --secret id=frontend_env,env=FRONTEND_ENV \
+            --tag "$DOCKERHUB_USERNAME/busora-web:$GITHUB_SHA" .
+
+      - name: Sign in to Docker Hub
+        uses: docker/login-action@v3
+        with:
+          username: ${{ secrets.DOCKERHUB_USERNAME }}
+          password: ${{ secrets.DOCKERHUB_TOKEN }}
+
+      - name: Push commit and latest tags
+        run: |
+          for image in busora-api busora-web; do
+            docker push "$DOCKERHUB_USERNAME/$image:$GITHUB_SHA"
+          done
+          for image in busora-api busora-web; do
+            docker tag "$DOCKERHUB_USERNAME/$image:$GITHUB_SHA" "$DOCKERHUB_USERNAME/$image:latest"
+            docker push "$DOCKERHUB_USERNAME/$image:latest"
+          done
