@@ -22,7 +22,7 @@ import { AdminAnalytics } from '../../types';
 import BusMap from '../BusTracking/BusMap';
 import NotificationBell from '../notification/NotificationBell';
 
-const API = import.meta.env.VITE_API_BASE_URL;
+import { API_BASE_URL as API } from '../../config';
 
 const AdminDashboard: React.FC = () => {
   const { user } = useAuth();

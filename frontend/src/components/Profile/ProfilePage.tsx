@@ -6,7 +6,7 @@ import { useNavigate } from 'react-router-dom';
 import toast from 'react-hot-toast';
 import { userSettingsAPI } from '../../lib/api';
 
-const API = import.meta.env.VITE_API_BASE_URL;
+import { API_BASE_URL as API } from '../../config';
 
 // ✅ FIX 2: Safe initial getter
 const getInitial = (name: string): string => {

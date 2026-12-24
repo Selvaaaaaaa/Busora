@@ -6,7 +6,7 @@ import toast, { Toaster } from 'react-hot-toast';
 import { useTranslation } from 'react-i18next';
 import logoUrl from '/logo.png';
 
-const API = import.meta.env.VITE_API_BASE_URL;
+import { API_BASE_URL as API } from '../../config';
 
 const ContactForm: React.FC = () => {
   const [name, setName] = useState('');

@@ -2,7 +2,7 @@
 import { useEffect, useState } from 'react';
 import api, { reverseGeocodeAPI } from '../../lib/api';
 
-const API = import.meta.env.VITE_API_BASE_URL;
+import { API_BASE_URL as API } from '../../config';
 
 // Fetches live bus location from /bus-locations-realtime and uses it for ETA, address, and status
 export function useEtaCardData(bus: any, route: any) {

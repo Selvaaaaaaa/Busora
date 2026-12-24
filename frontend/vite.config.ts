@@ -33,6 +33,7 @@ export default defineConfig({
       includeAssets: ['Favicon.ico', 'logo.png', 'robots.txt'],
       manifest: pwaManifest,
       workbox: {
+        navigateFallbackDenylist: [/^\/(?:api|ws|docs|redoc|openapi\.json)(?:[/?]|$)/],
         globPatterns: ['**/*.{js,css,html,webp,png,svg,ico,json}'],
 
         // Skip waiting forces new service worker to activate immediately

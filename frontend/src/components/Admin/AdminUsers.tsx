@@ -3,7 +3,7 @@ import api, { userAPI } from '../../lib/api';
 import { User } from '../../types';
 import { Loader2, Trash2, UserCheck, UserX, Ban, ShieldCheck } from 'lucide-react';
 
-const API = import.meta.env.VITE_API_BASE_URL;
+import { API_BASE_URL as API } from '../../config';
 
 const roleOptions = [
   { value: 'user', label: 'User' },

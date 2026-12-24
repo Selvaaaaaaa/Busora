@@ -1,4 +1,4 @@
-const API = import.meta.env.VITE_API_BASE_URL;
+import { API_BASE_URL as API } from '../config';
 const AUTH = import.meta.env.VITE_SAME_ORIGIN_AUTH ? '/api/auth' : `${API}/auth`;
 
 // Timetable API

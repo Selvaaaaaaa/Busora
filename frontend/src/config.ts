@@ -6,7 +6,9 @@ const ACTIVE_THRESHOLD = import.meta.env.VITE_BUS_ACTIVE_THRESHOLD_MS as string 
 const FIREBASE_DB_URL = import.meta.env.VITE_FIREBASE_DATABASE_URL as string | undefined;
 
 
-export const API_BASE_URL = API ? API.trim().replace(/\/$/, '') : '';
+export const API_BASE_URL = API?.startsWith('/')
+  ? new URL(API, window.location.origin).href.replace(/\/$/, '')
+  : (API || '').trim().replace(/\/$/, '');
 export const WS_BASE_URL = WS?.trim()
 	? WS.trim().replace(/\/$/, '')
 	: API_BASE_URL
